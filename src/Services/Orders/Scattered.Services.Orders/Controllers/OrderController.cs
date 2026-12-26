@@ -13,16 +13,18 @@ public class OrderController
     private readonly IGetOrderService _getOrderService;
     private readonly IOrderPaidService _orderPaidService;
     private readonly IOrderDispatchedService _orderDispatchedService;
+    private readonly IOrderDeliveredService _orderDeliveredService;
 
 
     public OrderController(ICreateOrderService createOrderService,
         IGetOrderService getOrderService, IOrderPaidService orderPaidService,
-        IOrderDispatchedService orderDispatchedService)
+        IOrderDispatchedService orderDispatchedService, IOrderDeliveredService orderDeliveredService)
     {
         _createOrderService = createOrderService;
         _getOrderService = getOrderService;
         _orderPaidService = orderPaidService;
         _orderDispatchedService = orderDispatchedService;
+        _orderDeliveredService = orderDeliveredService;
     }
 
     [HttpGet("{orderId}")]
@@ -66,6 +68,6 @@ public class OrderController
     [HttpPut("markasdelivered")]
     [ProducesResponseType(typeof(ResultDto<bool>), (int)HttpStatusCode.Accepted)]
     public async Task OrderDelivered(Guid orderId, CancellationToken cancellationToken = default(CancellationToken))
-        => await _orderDispatchedService.Execute(orderId, cancellationToken)
+        => await _orderDeliveredService.Execute(orderId, cancellationToken)
             .Success().Async().ToActionResult();
 }

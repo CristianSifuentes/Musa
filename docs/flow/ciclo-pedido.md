@@ -6,7 +6,7 @@ Qué pasa cuando un pedido avanza de creado a pagado, enviado y entregado, y có
 
 ## Contenido
 
-[Estados y eventos](#estados-y-eventos) · [Cambiar de estado](#cambiar-de-estado) · [Leer un pedido](#leer-un-pedido) · [Qué se guarda en el event store](#qué-se-guarda-en-el-event-store) · [Ejecución real](#ejecución-real) · [Cómo reproducirlo](#cómo-reproducirlo) · [Observaciones del código](#observaciones-del-código)
+[Estados y eventos](#estados-y-eventos) · [Cambiar de estado](#cambiar-de-estado) · [Leer un pedido](#leer-un-pedido) · [Qué se guarda en el event store](#qué-se-guarda-en-el-event-store) · [Ejecución real](#ejecución-real) · [Cómo reproducirlo](#cómo-reproducirlo) · [Bugs corregidos](#bugs-corregidos) · [Observaciones del código](#observaciones-del-código)
 
 ## Estados y eventos
 
@@ -17,17 +17,16 @@ El agregado `OrderDetails` no guarda su estado: lo calcula aplicando eventos. Ca
 | `POST /order-ms/order/create` | `CreateOrderService` | `OrderCreated` | `Created` |
 | `PUT /order-ms/order/markaspaid?orderId=` | `OrderPaidService` | `OrderPaid` | `Paid` |
 | `PUT /order-ms/order/markasdispatched?orderId=` | `OrderDispatchedService` | `OrderDispatched` | `Dispatched` |
-| `PUT /order-ms/order/markasdelivered?orderId=` | `OrderDispatchedService` ⚠️ | `OrderDispatched` ⚠️ | `Dispatched` ⚠️ |
+| `PUT /order-ms/order/markasdelivered?orderId=` | `OrderDeliveredService` | `OrderCompleted` | `Completed` |
 
-La última fila es un bug: el controlador llama al servicio equivocado (ver [observaciones](#observaciones-del-código)). Lo que se pretendía es `OrderDeliveredService` → `OrderCompleted` → `Completed`. El enum `OrderStatus` también tiene un valor `Failed` que ningún evento produce.
+Hasta el commit que corrige el controlador, la última fila llamaba a `OrderDispatchedService` y guardaba un segundo `OrderDispatched` (ver [bugs corregidos](#bugs-corregidos)). El enum `OrderStatus` también tiene un valor `Failed` que ningún evento produce.
 
 ```mermaid
 stateDiagram-v2
     [*] --> Created: OrderCreated
     Created --> Paid: markaspaid
     Paid --> Dispatched: markasdispatched
-    Dispatched --> Completed: markasdelivered (previsto)
-    Dispatched --> Dispatched: markasdelivered (real, bug)
+    Dispatched --> Completed: markasdelivered
     Completed --> [*]
     note right of Paid
         No se valida la transición:
@@ -107,7 +106,7 @@ docker exec MongoDb mongosh -u scatteredUser -p scatteredPassword --authenticati
 
 ## Ejecución real
 
-Pedido `ca1c5721-18af-4a40-9a12-da35b052fe09`, creado con el producto 20 (Monitor 27) y llevado por todos los endpoints:
+Pedido `ca1c5721-18af-4a40-9a12-da35b052fe09`, creado con el producto 20 (Monitor 27) y llevado por todos los endpoints **antes de corregir** `markasdelivered` (la fila marcada con ⚠️ es el bug; tras la corrección esa llamada guarda `OrderCompleted` y el estado pasa a `Completed`):
 
 | Paso | Respuesta | Estado al leer | Evento guardado |
 |---|---|---|---|
@@ -145,10 +144,19 @@ for a in markaspaid markasdispatched markasdelivered; do
 done
 ```
 
+## Bugs corregidos
+
+Dos fallos encontrados al documentar este flujo, ya corregidos en el código:
+
+- **`markasdelivered` no marcaba el pedido como entregado.** `OrderController.OrderDelivered` llamaba a `_orderDispatchedService` porque el controlador no recibía `IOrderDeliveredService` (aunque sí estaba registrado en `Program.cs`). Guardaba un segundo `OrderDispatched` y el pedido nunca llegaba a `Completed`. Ahora el controlador recibe `IOrderDeliveredService` y lo usa.
+- **`OrderCompleted` no estaba registrado en `MongoMapping`.** Comprobado: con solo el primer arreglo, el pedido llegaba a `Completed`, pero tras reiniciar Orders, `GET` del pedido daba `500` con `Unknown discriminator value 'OrderCompleted'`. El evento se guardaba bien, pero un proceso nuevo no sabía a qué clase deserializarlo. Ahora `RegisterClasses` incluye `OrderCompleted`.
+
+Comprobación después de los dos arreglos: un pedido nuevo pasa por `Created → Paid → Dispatched → Completed`, sus eventos en `EventsOrders` son `OrderCreated`, `OrderPaid`, `OrderDispatched` y `OrderCompleted`, y después de reiniciar Orders el `GET` sigue devolviendo `200` con estado `Completed`.
+
+`src/Services/Orders/Scattered.Services.Orders/Controllers/OrderController.cs` · `Aggregates/MongoMapping.cs`
+
 ## Observaciones del código
 
-- **`markasdelivered` no marca el pedido como entregado.** `OrderController.OrderDelivered` llama a `_orderDispatchedService` porque el controlador no recibe `IOrderDeliveredService` (sí está registrado en `Program.cs`). El resultado es un segundo `OrderDispatched` y el pedido nunca llega a `Completed`.
-- **`OrderCompleted` no está registrado en `MongoMapping`.** Hoy no se nota porque nunca se guarda. Cuando se arregle el punto anterior, es probable que leer un pedido entregado falle tras reiniciar Orders, porque MongoDB no reconocerá el discriminador `OrderCompleted`. No está comprobado.
 - **No se validan las transiciones.** Cualquier endpoint funciona desde cualquier estado: en la ejecución, un pedido enviado volvió a `Paid`. El agregado aplica el evento sin comprobar el estado actual.
 - **`markaspaid` serializa un `Task`.** `_orderPaidService.Execute(...).Success()` envuelve el `Task<bool>` sin esperarlo, así que el cuerpo expone `status`, `isCompleted`, `asyncState`… del `Task`. Si falla, la excepción sale al serializar la respuesta.
 - **`markasdispatched` y `markasdelivered` descartan el resultado.** Devuelven `Task` en vez de `Task<IActionResult>`, así que responden `200` vacío en vez de `202` con `ResultDto`.
