@@ -119,12 +119,18 @@ Pedido `ca1c5721-18af-4a40-9a12-da35b052fe09`, creado con el producto 20 (Monito
 | `PUT markaspaid` sin `orderId` | `500` con la traza completa | | |
 | `GET getorderstatus/{id}` | `500` | | |
 
-Respuesta real de `markaspaid`:
+Respuesta real de `markaspaid` **antes** del arreglo (ver [bugs corregidos](#bugs-corregidos)):
 
 ```text
 202  {"value":{"result":true,"id":1,"exception":null,"status":5,"isCanceled":false,"isCompleted":true,
       "isCompletedSuccessfully":true,"creationOptions":0,"asyncState":null,"isFaulted":false},
       "errors":[],"success":true}
+```
+
+Después del arreglo:
+
+```text
+202  {"value":true,"errors":[],"success":true}
 ```
 
 ## Cómo reproducirlo
@@ -146,10 +152,11 @@ done
 
 ## Bugs corregidos
 
-Dos fallos encontrados al documentar este flujo, ya corregidos en el código:
+Fallos encontrados al documentar este flujo, ya corregidos en el código:
 
 - **`markasdelivered` no marcaba el pedido como entregado.** `OrderController.OrderDelivered` llamaba a `_orderDispatchedService` porque el controlador no recibía `IOrderDeliveredService` (aunque sí estaba registrado en `Program.cs`). Guardaba un segundo `OrderDispatched` y el pedido nunca llegaba a `Completed`. Ahora el controlador recibe `IOrderDeliveredService` y lo usa.
 - **`OrderCompleted` no estaba registrado en `MongoMapping`.** Comprobado: con solo el primer arreglo, el pedido llegaba a `Completed`, pero tras reiniciar Orders, `GET` del pedido daba `500` con `Unknown discriminator value 'OrderCompleted'`. El evento se guardaba bien, pero un proceso nuevo no sabía a qué clase deserializarlo. Ahora `RegisterClasses` incluye `OrderCompleted`.
+- **`markaspaid` serializaba un `Task`.** `_orderPaidService.Execute(...).Success()` envolvía el `Task<bool>` sin esperarlo, así que la respuesta exponía `status`, `isCompleted`, `asyncState`… de la tarea en vez del resultado. Ahora se espera primero y se envuelve el `bool`: `(await _orderPaidService.Execute(...)).Success().ToActionResult()`, el mismo patrón que `SubscriptionController`. El código de estado sigue siendo `202` y el cuerpo es `{"value":true,"errors":[],"success":true}`.
 
 Comprobación después de los dos arreglos: un pedido nuevo pasa por `Created → Paid → Dispatched → Completed`, sus eventos en `EventsOrders` son `OrderCreated`, `OrderPaid`, `OrderDispatched` y `OrderCompleted`, y después de reiniciar Orders el `GET` sigue devolviendo `200` con estado `Completed`.
 
@@ -158,7 +165,6 @@ Comprobación después de los dos arreglos: un pedido nuevo pasa por `Created �
 ## Observaciones del código
 
 - **No se validan las transiciones.** Cualquier endpoint funciona desde cualquier estado: en la ejecución, un pedido enviado volvió a `Paid`. El agregado aplica el evento sin comprobar el estado actual.
-- **`markaspaid` serializa un `Task`.** `_orderPaidService.Execute(...).Success()` envuelve el `Task<bool>` sin esperarlo, así que el cuerpo expone `status`, `isCompleted`, `asyncState`… del `Task`. Si falla, la excepción sale al serializar la respuesta.
 - **`markasdispatched` y `markasdelivered` descartan el resultado.** Devuelven `Task` en vez de `Task<IActionResult>`, así que responden `200` vacío en vez de `202` con `ResultDto`.
 - **Un pedido inexistente da `500`, no `404`.** Los tres servicios usan `GetById`, que lanza excepción. Con el entorno en `Development` la respuesta incluye la traza completa y las cabeceras.
 - **Los cambios de estado no publican eventos.** Solo la creación avisa por RabbitMQ; Orders.Consumer y cualquier otro servicio no se enteran de pagos ni envíos.

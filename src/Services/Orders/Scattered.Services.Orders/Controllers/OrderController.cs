@@ -56,8 +56,10 @@ public class OrderController
     [ProducesResponseType(typeof(ResultDto<bool>), (int)HttpStatusCode.Accepted)]
     public async Task<IActionResult> OrderPaid(Guid orderId,
         CancellationToken cancellationToken = default(CancellationToken))
-        => await _orderPaidService.Execute(orderId, cancellationToken)
-            .Success().Async().ToActionResult();
+        // Await first, then wrap the bool: .Success() on the Task<bool> itself wrapped the Task, and its fields
+        // (status, isCompleted, asyncState…) were serialized as the response body.
+        => (await _orderPaidService.Execute(orderId, cancellationToken))
+            .Success().ToActionResult();
 
     [HttpPut("markasdispatched")]
     [ProducesResponseType(typeof(ResultDto<bool>), (int)HttpStatusCode.Accepted)]
