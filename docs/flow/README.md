@@ -35,6 +35,7 @@ Documentos transversales, que se actualizan con cada capítulo:
 
 - [Resumen de los 17 capítulos](resumen.md): qué cambia y qué no cambia en cada uno, de un vistazo.
 - [Flujo de creación de productos y pedidos](creacion.md): qué hace cada servicio, cola y base de datos al crear un producto o un pedido, con diagramas de secuencia.
+- [Flujo de suscripciones](suscripciones.md): alta y baja por la API pública y por la Subscriptions API, y los tres arreglos que la hacen funcionar (VAULT-TOKEN, routing key y la baja).
 - [Ciclo de vida del pedido](ciclo-pedido.md): cómo un pedido pasa de creado a pagado, enviado y entregado, y cómo se reconstruye desde el event store.
 - [Contenedores de Docker por capítulo](contenedores.md): qué contenedor nace en cada capítulo, qué corre dentro y su estado actual.
 - PDF de cada guía y de los contenedores en [`docs/pdf/`](../pdf/): `flowN.pdf` (qué cambió y qué no, archivo por archivo), `resumen.pdf` y `contenedores.pdf`.
