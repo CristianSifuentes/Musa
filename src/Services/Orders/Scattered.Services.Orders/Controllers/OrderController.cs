@@ -52,25 +52,30 @@ public class OrderController
             .ToActionResult();
     }
 
+    // The three state changes return the service's Result<bool> (202 on success, 404 when the order does not exist),
+    // awaited and as Task<IActionResult>: before, markaspaid serialized a Task and the other two answered 200 with an empty body.
     [HttpPut("markaspaid")]
     [ProducesResponseType(typeof(ResultDto<bool>), (int)HttpStatusCode.Accepted)]
+    [ProducesResponseType(typeof(ResultDto<bool>), (int)HttpStatusCode.NotFound)]
     public async Task<IActionResult> OrderPaid(Guid orderId,
         CancellationToken cancellationToken = default(CancellationToken))
-        // Await first, then wrap the bool: .Success() on the Task<bool> itself wrapped the Task, and its fields
-        // (status, isCompleted, asyncState…) were serialized as the response body.
-        => (await _orderPaidService.Execute(orderId, cancellationToken))
-            .Success().ToActionResult();
+        => await _orderPaidService.Execute(orderId, cancellationToken)
+            .UseSuccessHttpStatusCode(HttpStatusCode.Accepted)
+            .ToActionResult();
 
     [HttpPut("markasdispatched")]
     [ProducesResponseType(typeof(ResultDto<bool>), (int)HttpStatusCode.Accepted)]
-    // Task<IActionResult>, not Task: with a plain Task, ASP.NET Core ignored the result and answered 200 with an empty body.
+    [ProducesResponseType(typeof(ResultDto<bool>), (int)HttpStatusCode.NotFound)]
     public async Task<IActionResult> OrderDispatched(Guid orderId, CancellationToken cancellationToken = default(CancellationToken))
-        => (await _orderDispatchedService.Execute(orderId, cancellationToken))
-            .Success().ToActionResult();
+        => await _orderDispatchedService.Execute(orderId, cancellationToken)
+            .UseSuccessHttpStatusCode(HttpStatusCode.Accepted)
+            .ToActionResult();
 
     [HttpPut("markasdelivered")]
     [ProducesResponseType(typeof(ResultDto<bool>), (int)HttpStatusCode.Accepted)]
+    [ProducesResponseType(typeof(ResultDto<bool>), (int)HttpStatusCode.NotFound)]
     public async Task<IActionResult> OrderDelivered(Guid orderId, CancellationToken cancellationToken = default(CancellationToken))
-        => (await _orderDeliveredService.Execute(orderId, cancellationToken))
-            .Success().ToActionResult();
+        => await _orderDeliveredService.Execute(orderId, cancellationToken)
+            .UseSuccessHttpStatusCode(HttpStatusCode.Accepted)
+            .ToActionResult();
 }

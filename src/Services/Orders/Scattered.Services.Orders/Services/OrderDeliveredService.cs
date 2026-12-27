@@ -6,7 +6,7 @@ namespace Scattered.Services.Orders.Services;
 
 public interface IOrderDeliveredService
 {
-    Task<bool> Execute(Guid orderId, CancellationToken cancellationToken = default(CancellationToken));
+    Task<Result<bool>> Execute(Guid orderId, CancellationToken cancellationToken = default(CancellationToken));
 }
 
 public class OrderDeliveredService : IOrderDeliveredService
@@ -19,10 +19,12 @@ public class OrderDeliveredService : IOrderDeliveredService
     }
 
 
-    public async Task<bool> Execute(Guid orderId, CancellationToken cancellationToken = default(CancellationToken))
-    { 
-        
-        OrderDetails orderDetails =  await _orderRepository.GetById(orderId, cancellationToken);
+    public async Task<Result<bool>> Execute(Guid orderId, CancellationToken cancellationToken = default(CancellationToken))
+    {
+        // GetByIdOrDefault, not GetById: an order that does not exist is a 404, not an exception (and a 500 with the stack trace).
+        OrderDetails? orderDetails = await _orderRepository.GetByIdOrDefault(orderId, cancellationToken);
+        if (orderDetails == null)
+            return Result.NotFound<bool>($"Order {orderId} not found");
         orderDetails.Apply(new OrderCompleted());
         await _orderRepository.Save(orderDetails, cancellationToken);
         return true;

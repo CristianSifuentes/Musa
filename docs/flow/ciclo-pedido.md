@@ -65,7 +65,7 @@ sequenceDiagram
 
 1. **El gateway reenvía la petición.** YARP quita el prefijo `order-ms` y llama a Orders. El `orderId` va en la query string porque el parámetro del controlador no está en la ruta.
    `src/Services/Orders/Scattered.Services.Orders/Controllers/OrderController.cs`
-2. **Se carga el agregado desde sus eventos.** `AggregateRepository.GetByIdAsync` lee los documentos de `EventsOrders` con ese `AggregateType` y `AggregateId`, ordenados por `AggregateVersion`. Crea un `OrderDetails` sin pasar por el constructor y llama a `LoadFromHistory`, que invoca el `Apply` de cada evento por reflexión. Si no hay eventos, lanza `ApplicationException`.
+2. **Se carga el agregado desde sus eventos.** `AggregateRepository.GetByIdOrDefaultAsync` lee los documentos de `EventsOrders` con ese `AggregateType` y `AggregateId`, ordenados por `AggregateVersion`. Crea un `OrderDetails` sin pasar por el constructor y llama a `LoadFromHistory`, que invoca el `Apply` de cada evento por reflexión. Si no hay eventos devuelve `null`, y el servicio responde `404` con `Result.NotFound` (antes usaba `GetById`, que lanzaba `ApplicationException`: ver [bugs corregidos](#bugs-corregidos)).
    `src/Shared/Scattered.Shared.EventSourcing/AggregateRepository.cs` · `Aggregate.cs`
 3. **Se aplica el evento nuevo.** Por ejemplo, `OrderPaidService` hace `Apply(new OrderPaid())`. `ApplyChange` sube la versión y marca el cambio como nuevo, con `TransactionId` = `{id}:{versión}`.
    `src/Services/Orders/Scattered.Services.Orders/Services/OrderPaidService.cs`
@@ -75,7 +75,7 @@ sequenceDiagram
 
 ## Leer un pedido
 
-`GET /order-ms/order/{id}` usa el mismo mecanismo de carga, pero con `GetByIdOrDefault`: si no hay eventos devuelve `404` con `ResultDto` en lugar de una excepción. Después completa cada producto con su nombre a través de `ProductNameService` (ver [creación](creacion.md#crear-un-pedido)).
+`GET /order-ms/order/{id}` usa el mismo mecanismo de carga y también `GetByIdOrDefault`: si no hay eventos devuelve `404` con `ResultDto`. Después completa cada producto con su nombre a través de `ProductNameService` (ver [creación](creacion.md#crear-un-pedido)).
 
 `src/Services/Orders/Scattered.Services.Orders/Services/GetOrderService.cs`
 
@@ -158,6 +158,7 @@ Fallos encontrados al documentar este flujo, ya corregidos en el código:
 - **`OrderCompleted` no estaba registrado en `MongoMapping`.** Comprobado: con solo el primer arreglo, el pedido llegaba a `Completed`, pero tras reiniciar Orders, `GET` del pedido daba `500` con `Unknown discriminator value 'OrderCompleted'`. El evento se guardaba bien, pero un proceso nuevo no sabía a qué clase deserializarlo. Ahora `RegisterClasses` incluye `OrderCompleted`.
 - **`markaspaid` serializaba un `Task`.** `_orderPaidService.Execute(...).Success()` envolvía el `Task<bool>` sin esperarlo, así que la respuesta exponía `status`, `isCompleted`, `asyncState`… de la tarea en vez del resultado. Ahora se espera primero y se envuelve el `bool`: `(await _orderPaidService.Execute(...)).Success().ToActionResult()`, el mismo patrón que `SubscriptionController`. El código de estado sigue siendo `202` y el cuerpo es `{"value":true,"errors":[],"success":true}`.
 - **`markasdispatched` y `markasdelivered` descartaban el resultado.** Las acciones devolvían `Task` en vez de `Task<IActionResult>`: ASP.NET Core ignoraba lo que calculaban y respondía `200` con el cuerpo vacío (y repetían el `.Success()` sobre la tarea sin esperar del punto anterior). Ahora devuelven `Task<IActionResult>` con el mismo patrón: `202` y `ResultDto`, igual que `markaspaid`.
+- **Un pedido inexistente daba `500`, no `404`.** Los tres servicios usaban `GetById`, que lanza `ApplicationException` si no hay eventos; con el entorno en `Development` la respuesta traía la traza completa y las cabeceras. Ahora usan `GetByIdOrDefault` y, si no hay pedido, devuelven `Result.NotFound` (como ya hacía `GetOrderService`); los servicios devuelven `Result<bool>` y el controlador lo pasa tal cual, con `202` si sale bien. Un id inexistente o un `PUT` sin `orderId` responden `404 {"value":false,"errors":[{"message":"Order … not found"}],"success":false}`.
 
 Comprobación después de los dos arreglos: un pedido nuevo pasa por `Created → Paid → Dispatched → Completed`, sus eventos en `EventsOrders` son `OrderCreated`, `OrderPaid`, `OrderDispatched` y `OrderCompleted`, y después de reiniciar Orders el `GET` sigue devolviendo `200` con estado `Completed`.
 
@@ -166,6 +167,5 @@ Comprobación después de los dos arreglos: un pedido nuevo pasa por `Created �
 ## Observaciones del código
 
 - **No se validan las transiciones.** Cualquier endpoint funciona desde cualquier estado: en la ejecución, un pedido enviado volvió a `Paid`. El agregado aplica el evento sin comprobar el estado actual.
-- **Un pedido inexistente da `500`, no `404`.** Los tres servicios usan `GetById`, que lanza excepción. Con el entorno en `Development` la respuesta incluye la traza completa y las cabeceras.
 - **Los cambios de estado no publican eventos.** Solo la creación avisa por RabbitMQ; Orders.Consumer y cualquier otro servicio no se enteran de pagos ni envíos.
 - **Los datos de la tarjeta se guardan y se devuelven en claro.** El número y el código de seguridad quedan en el evento `OrderCreated` y aparecen en cada `GET` del pedido. Al ser un event store, no se pueden borrar sin romper el historial.
