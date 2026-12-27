@@ -1,8 +1,11 @@
 using Scattered.Services.Products.Dtos;
 using Scattered.Shared.Databases.MongoDb;
 using Microsoft.Extensions.Options;
+using System.Globalization;
 using MongoDB.Bson;
+using MongoDB.Bson.Serialization;
 using MongoDB.Bson.Serialization.Attributes;
+using MongoDB.Bson.Serialization.Serializers;
 using MongoDB.Driver;
 
 namespace Scattered.Services.Products.BusinessLogic.DataAccess;
@@ -106,7 +109,7 @@ public class ProductsReadStore : IProductsReadStore
             ;
 
 
-        entity.Price = (double)price;
+        entity.Price = price;
         var replaceOne = await collection.ReplaceOneAsync(filter,
             entity,
             new ReplaceOptions()
@@ -123,7 +126,9 @@ public class ProductsReadStore : IProductsReadStore
         public int? Id { get; set; }
         public ProductDetails? Details { get; set; }
         public int Stock { get; set; }
-        public double Price { get; set; }
+        // Money is a decimal: stored as a double, 219.99 was read back as 219.99000000000000909… and 19.95 as 19.9499999…
+        [BsonSerializer(typeof(PrecioSerializer))]
+        public decimal Price { get; set; }
 
         public FullProductResponseEntity()
         {
@@ -132,7 +137,32 @@ public class ProductsReadStore : IProductsReadStore
 
         public FullProductResponse ToFullProductResponse()
         {
-            return new FullProductResponse((int)Id!, Details!, Stock, (decimal)Price);
+            return new FullProductResponse((int)Id!, Details!, Stock, Price);
         }
+    }
+
+    /// <summary>
+    /// Writes the price as Decimal128 (exact). Reads Decimal128 and also the documents saved before as a double, converting
+    /// them through their shortest round-trip text ("R"): 219.99 stays 219.99 instead of the double's exact binary value.
+    /// An old document becomes Decimal128 the next time it is rewritten.
+    /// </summary>
+    private sealed class PrecioSerializer : SerializerBase<decimal>
+    {
+        public override decimal Deserialize(BsonDeserializationContext context, BsonDeserializationArgs args)
+        {
+            var reader = context.Reader;
+            return reader.GetCurrentBsonType() switch
+            {
+                BsonType.Decimal128 => (decimal)reader.ReadDecimal128(),
+                BsonType.Double => decimal.Parse(reader.ReadDouble().ToString("R", CultureInfo.InvariantCulture),
+                                                 NumberStyles.Float, CultureInfo.InvariantCulture),
+                BsonType.Int32 => reader.ReadInt32(),
+                BsonType.Int64 => reader.ReadInt64(),
+                var otro => throw new FormatException($"Price cannot be read from a BSON {otro}."),
+            };
+        }
+
+        public override void Serialize(BsonSerializationContext context, BsonSerializationArgs args, decimal value) =>
+            context.Writer.WriteDecimal128(new Decimal128(value));
     }
 }

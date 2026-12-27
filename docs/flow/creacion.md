@@ -69,6 +69,8 @@ GET :60321/product/20
 200  {"id":20,"details":{"name":"Monitor 27","description":"IPS 144Hz"},"stock":7,"price":219.99000000000000909494701773}
 ```
 
+Esa lectura es de **antes** del arreglo del precio (ver [bugs corregidos](#bugs-corregidos)). Hoy el mismo producto se lee `"price":219.99`.
+
 ## Crear un pedido
 
 Entra por el gateway público (YARP). El pedido no se guarda como una fila sino como una secuencia de eventos en MongoDB, y la respuesta se completa con los nombres de producto.
@@ -178,9 +180,13 @@ docker exec MongoDb mongosh -u scatteredUser -p scatteredPassword --authenticati
 - **La `location` del pedido apuntaba a un endpoint sin implementar.** La creación responde `location: order/getorderstatus/{id}`, pero ese endpoint lanzaba `NotImplementedException` (`500`). Ahora está implementado y devuelve **solo el estado**: `200 {"value":{"orderId":"…","orderStatus":"Created"},"errors":[],"success":true}`, y `404` si el pedido no existe. No devuelve el pedido completo a propósito: `GET order/{id}` incluye el número y el código de la tarjeta, y quien consulta el estado no los necesita. Reutiliza la carga del pedido de `GetOrderService` (`GetStatus`), sin resolver los nombres de producto.
   `src/Services/Orders/Scattered.Services.Orders/Controllers/OrderController.cs` · `Services/GetOrderService.cs` · `Scattered.Services.Orders.Dto/OrderResponse.cs` (`OrderStatusResponse`)
 
+- **El precio perdía precisión al leerlo.** El store de lectura guardaba el precio en Mongo como `double` y lo convertía con `(decimal)` al leerlo: la conversión da el valor binario exacto del `double`, así que `219.99` salía `219.99000000000000909…` y `19.95` salía `19.9499999…` (por debajo del precio real). Ahora la entidad usa `decimal` y un serializador propio (`PrecioSerializer`) que **escribe `Decimal128`** (exacto) y **lee también los documentos antiguos** guardados como `double`, convirtiéndolos por su texto más corto (`"R"`): `219.99` vuelve a ser `219.99`. No hace falta migrar: un documento antiguo pasa a `Decimal128` la próxima vez que se reescribe. Comprobado: el producto 20 (antiguo, `double`) se lee `219.99`; productos nuevos de `19.95`, `0.07` y `1234567.89` quedan en Mongo como `Decimal128` y se leen exactos.
+  `src/Services/Products/Scattered.Services.Products.BusinessLogic/DataAccess/ProductsReadStore.cs`
+
 ## Observaciones del código
 
 - **La caché de nombres no se comparte.** Orders usa `AddDistributedMemoryCache`, que vive dentro de cada proceso. Lo que Orders.Consumer escribe en la caché no lo ve la API de Orders; lo que sí comparten es la colección `ProductName` en MongoDB.
+- **Actualizar un producto deja su stock y su precio en 0** (sin corregir). `UpsertProductViewDetails` asigna `Stock = 0` y `Price = 0` también cuando el producto ya existe. En la creación no se nota, porque el consumer escribe stock y precio justo después; pero `ProductUpdatedHandler` solo llama a ese método, así que tras `PUT /product/updateproductdetails/{id}` la vista de lectura queda con `"stock":0,"price":0`. Visto en la ejecución del 27/12/2026 (producto 21: creado con stock 3 y precio 450).
+- **Durante un instante, un producto recién creado se lee con stock o precio 0.** El consumer guarda detalles, stock y precio en tres escrituras seguidas.
 - **La creación del producto no es atómica.** Si la publicación en RabbitMQ falla después del INSERT, MySQL tiene el producto pero MongoDB nunca lo recibe. No hay outbox.
 - **La `location` es relativa al servicio, no al gateway.** `order/getorderstatus/{id}` funciona contra Orders; quien entra por la API pública tiene que anteponer `order-ms/`.
-- **El precio pierde precisión en la lectura.** Api.Read devuelve `219.99000000000000909494701773`: parece que se guarda como `double` y se convierte a `decimal`.
