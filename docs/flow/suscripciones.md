@@ -121,5 +121,6 @@ curl -s -u ScatteredAdmin:ScatteredPass http://localhost:15672/api/exchanges/%2F
 - **Los handlers solo escriben en consola.** Ninguno guarda nada; `UnSubscriptionHandler` lo deja dicho con `//TODO: Full use case`. El flujo llega hasta el consumer; lo que haría con el alta o la baja no existe.
 - **`IDependenciaTest`.** `SubscriptionHandler` usa una dependencia de prueba del curso (siempre devuelve 1): es la «y la dependencia es 1» del mensaje.
 - **El email no se valida.** Ninguno de los dos caminos comprueba el formato.
-- **Sin API key, el gateway privado responde `500`, no `401`.** `ApiKeyMiddleware` lanza `UnauthorizedAccessException` y nada la convierte en `401`. El acceso se rechaza igual; es un detalle del original que este documento no corrige.
+- **El gateway privado ya responde `401` sin API key** (antes `500`). `ApiKeyMiddleware` lanzaba `UnauthorizedAccessException` y nada la convertía en `401`, y usaba el mismo mensaje si faltaba la key o si era incorrecta. Ahora responde `401` con el formato de `ResultDto`: «The API Key is missing» o «The API Key is not valid». `/health` sigue sin pedir key.
+  `src/Shared/Scattered.Shared.Setup/API/Key/ApiKeyMiddleware.cs`
 - **Docker con poca memoria.** El stack completo (con Graylog y su Elasticsearch) puede agotar los 4 GB de Docker Desktop y cortar las conexiones a RabbitMQ. Para estos flujos basta con `docker compose start rabbitmq consul vault mysql mongodb`.
