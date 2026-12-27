@@ -71,7 +71,7 @@ sequenceDiagram
    `src/Services/Orders/Scattered.Services.Orders/Services/OrderPaidService.cs`
 4. **Se guardan solo los cambios nuevos.** `SaveAsync` toma los cambios sin confirmar y `MongoEventStoreManager.SaveEvents` los inserta. Antes comprueba la concurrencia: si la última versión guardada es mayor o igual a la del agregado, lanza `DBConcurrencyException`. Además, el índice único `_Aggregate_Type_Id_Version_` impide dos eventos con la misma versión.
    `src/Shared/Scattered.Shared.EventSourcing/EventStores/MongoEventStoreManager.cs`
-5. **Responde.** `markaspaid` devuelve `202`. `markasdispatched` y `markasdelivered` devuelven `200` sin cuerpo.
+5. **Responde.** Los tres endpoints devuelven `202` con `{"value":true,"errors":[],"success":true}` (hasta los arreglos de [bugs corregidos](#bugs-corregidos), `markaspaid` serializaba un `Task` y los otros dos respondían `200` sin cuerpo).
 
 ## Leer un pedido
 
@@ -106,7 +106,7 @@ docker exec MongoDb mongosh -u scatteredUser -p scatteredPassword --authenticati
 
 ## Ejecución real
 
-Pedido `ca1c5721-18af-4a40-9a12-da35b052fe09`, creado con el producto 20 (Monitor 27) y llevado por todos los endpoints **antes de corregir** `markasdelivered` (la fila marcada con ⚠️ es el bug; tras la corrección esa llamada guarda `OrderCompleted` y el estado pasa a `Completed`):
+Pedido `ca1c5721-18af-4a40-9a12-da35b052fe09`, creado con el producto 20 (Monitor 27) y llevado por todos los endpoints **antes de los arreglos** de [bugs corregidos](#bugs-corregidos), así que las respuestas son las de entonces (la fila marcada con ⚠️ es el bug de `markasdelivered`; tras la corrección esa llamada guarda `OrderCompleted` y el estado pasa a `Completed`):
 
 | Paso | Respuesta | Estado al leer | Evento guardado |
 |---|---|---|---|
@@ -157,6 +157,7 @@ Fallos encontrados al documentar este flujo, ya corregidos en el código:
 - **`markasdelivered` no marcaba el pedido como entregado.** `OrderController.OrderDelivered` llamaba a `_orderDispatchedService` porque el controlador no recibía `IOrderDeliveredService` (aunque sí estaba registrado en `Program.cs`). Guardaba un segundo `OrderDispatched` y el pedido nunca llegaba a `Completed`. Ahora el controlador recibe `IOrderDeliveredService` y lo usa.
 - **`OrderCompleted` no estaba registrado en `MongoMapping`.** Comprobado: con solo el primer arreglo, el pedido llegaba a `Completed`, pero tras reiniciar Orders, `GET` del pedido daba `500` con `Unknown discriminator value 'OrderCompleted'`. El evento se guardaba bien, pero un proceso nuevo no sabía a qué clase deserializarlo. Ahora `RegisterClasses` incluye `OrderCompleted`.
 - **`markaspaid` serializaba un `Task`.** `_orderPaidService.Execute(...).Success()` envolvía el `Task<bool>` sin esperarlo, así que la respuesta exponía `status`, `isCompleted`, `asyncState`… de la tarea en vez del resultado. Ahora se espera primero y se envuelve el `bool`: `(await _orderPaidService.Execute(...)).Success().ToActionResult()`, el mismo patrón que `SubscriptionController`. El código de estado sigue siendo `202` y el cuerpo es `{"value":true,"errors":[],"success":true}`.
+- **`markasdispatched` y `markasdelivered` descartaban el resultado.** Las acciones devolvían `Task` en vez de `Task<IActionResult>`: ASP.NET Core ignoraba lo que calculaban y respondía `200` con el cuerpo vacío (y repetían el `.Success()` sobre la tarea sin esperar del punto anterior). Ahora devuelven `Task<IActionResult>` con el mismo patrón: `202` y `ResultDto`, igual que `markaspaid`.
 
 Comprobación después de los dos arreglos: un pedido nuevo pasa por `Created → Paid → Dispatched → Completed`, sus eventos en `EventsOrders` son `OrderCreated`, `OrderPaid`, `OrderDispatched` y `OrderCompleted`, y después de reiniciar Orders el `GET` sigue devolviendo `200` con estado `Completed`.
 
@@ -165,7 +166,6 @@ Comprobación después de los dos arreglos: un pedido nuevo pasa por `Created �
 ## Observaciones del código
 
 - **No se validan las transiciones.** Cualquier endpoint funciona desde cualquier estado: en la ejecución, un pedido enviado volvió a `Paid`. El agregado aplica el evento sin comprobar el estado actual.
-- **`markasdispatched` y `markasdelivered` descartan el resultado.** Devuelven `Task` en vez de `Task<IActionResult>`, así que responden `200` vacío en vez de `202` con `ResultDto`.
 - **Un pedido inexistente da `500`, no `404`.** Los tres servicios usan `GetById`, que lanza excepción. Con el entorno en `Development` la respuesta incluye la traza completa y las cabeceras.
 - **Los cambios de estado no publican eventos.** Solo la creación avisa por RabbitMQ; Orders.Consumer y cualquier otro servicio no se enteran de pagos ni envíos.
 - **Los datos de la tarjeta se guardan y se devuelven en claro.** El número y el código de seguridad quedan en el evento `OrderCreated` y aparecen en cada `GET` del pedido. Al ser un event store, no se pueden borrar sin romper el historial.

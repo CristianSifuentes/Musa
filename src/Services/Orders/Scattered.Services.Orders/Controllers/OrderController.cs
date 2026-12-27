@@ -63,13 +63,14 @@ public class OrderController
 
     [HttpPut("markasdispatched")]
     [ProducesResponseType(typeof(ResultDto<bool>), (int)HttpStatusCode.Accepted)]
-    public async Task OrderDispatched(Guid orderId, CancellationToken cancellationToken = default(CancellationToken))
-        => await _orderDispatchedService.Execute(orderId, cancellationToken)
-            .Success().Async().ToActionResult();
+    // Task<IActionResult>, not Task: with a plain Task, ASP.NET Core ignored the result and answered 200 with an empty body.
+    public async Task<IActionResult> OrderDispatched(Guid orderId, CancellationToken cancellationToken = default(CancellationToken))
+        => (await _orderDispatchedService.Execute(orderId, cancellationToken))
+            .Success().ToActionResult();
 
     [HttpPut("markasdelivered")]
     [ProducesResponseType(typeof(ResultDto<bool>), (int)HttpStatusCode.Accepted)]
-    public async Task OrderDelivered(Guid orderId, CancellationToken cancellationToken = default(CancellationToken))
-        => await _orderDeliveredService.Execute(orderId, cancellationToken)
-            .Success().Async().ToActionResult();
+    public async Task<IActionResult> OrderDelivered(Guid orderId, CancellationToken cancellationToken = default(CancellationToken))
+        => (await _orderDeliveredService.Execute(orderId, cancellationToken))
+            .Success().ToActionResult();
 }
