@@ -9,6 +9,9 @@ namespace Scattered.Services.Orders.Services;
 public interface IGetOrderService
 {
     Task<Result<OrderResponse>> Execute(Guid orderId, CancellationToken cancellationToken = default(CancellationToken));
+
+    /// <summary>Only the status: no product names to resolve and no payment details in the response.</summary>
+    Task<Result<OrderStatusResponse>> GetStatus(Guid orderId, CancellationToken cancellationToken = default(CancellationToken));
 }
 
 public class GetOrderService : IGetOrderService
@@ -28,6 +31,13 @@ public class GetOrderService : IGetOrderService
     {
         return await GetOrderDetails(orderId, cancellationToken)
             .Bind(x => MapToOrderResponse(x, cancellationToken));
+    }
+
+    public async Task<Result<OrderStatusResponse>> GetStatus(Guid orderId,
+        CancellationToken cancellationToken = default(CancellationToken))
+    {
+        return await GetOrderDetails(orderId, cancellationToken)
+            .Map(x => new OrderStatusResponse(x.Id, x.Status.ToString()));
     }
 
     private async Task<Result<OrderDetails>> GetOrderDetails(Guid orderId,

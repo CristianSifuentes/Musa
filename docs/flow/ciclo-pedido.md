@@ -117,7 +117,7 @@ Pedido `ca1c5721-18af-4a40-9a12-da35b052fe09`, creado con el producto 20 (Monito
 | `PUT markaspaid` otra vez | `202` | `Paid` | v5 `OrderPaid` |
 | `PUT markaspaid` con id inexistente | `500` | | |
 | `PUT markaspaid` sin `orderId` | `500` con la traza completa | | |
-| `GET getorderstatus/{id}` | `500` | | |
+| `GET getorderstatus/{id}` | `500` (hoy `200` con el estado: ver [creación](creacion.md#bugs-corregidos)) | | |
 
 Respuesta real de `markaspaid` **antes** del arreglo (ver [bugs corregidos](#bugs-corregidos)):
 

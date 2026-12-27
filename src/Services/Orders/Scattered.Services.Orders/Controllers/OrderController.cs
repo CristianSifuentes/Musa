@@ -36,11 +36,15 @@ public class OrderController
             .ToActionResult();
 
 
+    // The location returned by create points here: it used to throw NotImplementedException (500).
+    // It returns only the status, so whoever polls it does not get the card details that GetOrder includes.
     [HttpGet("getorderstatus/{orderId}")]
-    public Task<OrderResponse> GetOrderStatus(Guid orderId)
-    {
-        throw new NotImplementedException();
-    }
+    [ProducesResponseType(typeof(ResultDto<OrderStatusResponse>), (int)HttpStatusCode.OK)]
+    [ProducesResponseType(typeof(ResultDto<OrderStatusResponse>), (int)HttpStatusCode.NotFound)]
+    public async Task<IActionResult> GetOrderStatus(Guid orderId, CancellationToken cancellationToken = default(CancellationToken))
+        => await _getOrderService.GetStatus(orderId, cancellationToken)
+            .UseSuccessHttpStatusCode(HttpStatusCode.OK)
+            .ToActionResult();
 
     [HttpPost("create")]
     [ProducesResponseType(typeof(ResultDto<CreateOrderResponse>), (int)HttpStatusCode.Created)]

@@ -6,7 +6,7 @@ Qué pasa, servicio a servicio, cuando se crea un producto y cuando se crea un p
 
 ## Contenido
 
-[Crear un producto](#crear-un-producto) · [Crear un pedido](#crear-un-pedido) · [Mensajes en RabbitMQ](#mensajes-en-rabbitmq) · [Dónde queda cada dato](#dónde-queda-cada-dato) · [Cómo reproducirlo](#cómo-reproducirlo) · [Observaciones del código](#observaciones-del-código)
+[Crear un producto](#crear-un-producto) · [Crear un pedido](#crear-un-pedido) · [Mensajes en RabbitMQ](#mensajes-en-rabbitmq) · [Dónde queda cada dato](#dónde-queda-cada-dato) · [Cómo reproducirlo](#cómo-reproducirlo) · [Bugs corregidos](#bugs-corregidos) · [Observaciones del código](#observaciones-del-código)
 
 ## Crear un producto
 
@@ -173,9 +173,14 @@ docker exec MongoDb mongosh -u scatteredUser -p scatteredPassword --authenticati
   --quiet --eval 'db.getCollectionNames()'        # [ 'EventsOrders', 'ProductName', 'Products' ]
 ```
 
+## Bugs corregidos
+
+- **La `location` del pedido apuntaba a un endpoint sin implementar.** La creación responde `location: order/getorderstatus/{id}`, pero ese endpoint lanzaba `NotImplementedException` (`500`). Ahora está implementado y devuelve **solo el estado**: `200 {"value":{"orderId":"…","orderStatus":"Created"},"errors":[],"success":true}`, y `404` si el pedido no existe. No devuelve el pedido completo a propósito: `GET order/{id}` incluye el número y el código de la tarjeta, y quien consulta el estado no los necesita. Reutiliza la carga del pedido de `GetOrderService` (`GetStatus`), sin resolver los nombres de producto.
+  `src/Services/Orders/Scattered.Services.Orders/Controllers/OrderController.cs` · `Services/GetOrderService.cs` · `Scattered.Services.Orders.Dto/OrderResponse.cs` (`OrderStatusResponse`)
+
 ## Observaciones del código
 
 - **La caché de nombres no se comparte.** Orders usa `AddDistributedMemoryCache`, que vive dentro de cada proceso. Lo que Orders.Consumer escribe en la caché no lo ve la API de Orders; lo que sí comparten es la colección `ProductName` en MongoDB.
-- **La `location` del pedido apunta a un endpoint sin implementar.** `GET order/getorderstatus/{id}` lanza `NotImplementedException`. El que funciona es `GET order/{id}`.
 - **La creación del producto no es atómica.** Si la publicación en RabbitMQ falla después del INSERT, MySQL tiene el producto pero MongoDB nunca lo recibe. No hay outbox.
+- **La `location` es relativa al servicio, no al gateway.** `order/getorderstatus/{id}` funciona contra Orders; quien entra por la API pública tiene que anteponer `order-ms/`.
 - **El precio pierde precisión en la lectura.** Api.Read devuelve `219.99000000000000909494701773`: parece que se guarda como `double` y se convierte a `decimal`.
