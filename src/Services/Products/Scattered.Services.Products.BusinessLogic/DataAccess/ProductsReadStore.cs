@@ -55,14 +55,12 @@ public class ProductsReadStore : IProductsReadStore
 
         FilterDefinition<FullProductResponseEntity> filter = Builders<FullProductResponseEntity>.Filter.Eq("Id", id);
 
-        FullProductResponseEntity entity =
-            await collection.Find(filter).FirstOrDefaultAsync(cancellationToken)
-            ?? new FullProductResponseEntity();
+        FullProductResponseEntity? entity = await collection.Find(filter).FirstOrDefaultAsync(cancellationToken);
 
-        entity.Id ??= id;
+        // Stock and price start at 0 only for a NEW product (creation writes them right after).
+        // Updating the details of an existing product used to reset them to 0 too.
+        entity ??= new FullProductResponseEntity { Id = id, Stock = 0, Price = 0 };
         entity.Details = details;
-        entity.Stock = 0; //default
-        entity.Price = 0; //Default
 
         var replaceOne = await collection.ReplaceOneAsync(filter,
             entity,
