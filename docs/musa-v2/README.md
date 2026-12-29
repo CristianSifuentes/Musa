@@ -8,10 +8,11 @@ El trabajo sigue el *Plan estratégico FDE v2*: diez estaciones, cada una con su
 |---|---|---|
 | 1 · Intención | [Ficha de oportunidad](01-intencion.md) | **Firmada** el 28/12/2026 |
 | 2 · Descubrimiento | [Bitácora, glosario y alcance](02-descubrimiento.md) | **Confirmada** el 28/12/2026 |
-| 3 · Auditoría | [Tabla de auditoría](03-auditoria.md) | Borrador |
-| 4 · Tamaño justo y decisiones | [Registro de decisiones y riesgos](04-decisiones.md) | Borrador |
+| 3 · Auditoría | [Tabla de auditoría](03-auditoria.md) | Cerrada |
+| 4 · Tamaño justo y decisiones | [Registro de decisiones y riesgos](04-decisiones.md) | **Aprobada** el 28/12/2026 (D1–D16) |
 | 6 · Arquitectura | [`ARCHITECTURE.md`](../../ARCHITECTURE.md) en la raíz | v0 |
-| 7–11 | Construir, blindar, desplegar y medir | Pendiente |
+| 7 · Construir, paso 1 · Plataforma | .NET 10 LTS, versiones fijas, perfiles de compose | Siguiente |
+| 8–11 | Blindar, desplegar y medir | Pendiente |
 
 Reglas que gobiernan todo el recorrido:
 - **Diagnostica antes de recetar.**

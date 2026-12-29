@@ -2,7 +2,7 @@
 
 [← Scattered v2](README.md) · [Estación 3](03-auditoria.md)
 
-Cada decisión grande compara al menos tres alternativas (hoja K.6): **reusar o comprar**, **la propuesta de la IA** y **una simplificada**. Registra lo que se acepta y la función de aptitud que la vigila. Cada riesgo tiene respuesta y dueño (hoja K.7). Fecha de corte para comentarios: la puerta de la estación 4.
+**Aprobadas por el cliente el 28/12/2026: D1 a D16.** Cada decisión grande compara al menos tres alternativas (hoja K.6): **reusar o comprar**, **la propuesta de la IA** y **una simplificada**. Registra lo que se acepta y la función de aptitud que la vigila. Cada riesgo tiene respuesta y dueño (hoja K.7). Fecha de corte para comentarios: la puerta de la estación 4.
 
 ## Tamaño justo: un servicio por contexto, nunca por tabla
 La auditoría mostró ≈ 0,3 pedidos al día: el volumen no pide distribuir. Lo pide el objetivo (aprender a operar un sistema distribuido que crezca en la nube), así que se distribuye **lo mínimo que el dominio justifica**:
@@ -54,5 +54,7 @@ La auditoría mostró ≈ 0,3 pedidos al día: el volumen no pide distribuir. Lo
 
 ## Puerta de salida
 - [x] Cada contexto tiene su escalón (proceso propio) y su porqué.
-- [ ] El decisor revisó las decisiones D1–D13 antes de la fecha de corte.
+- [x] El decisor revisó y aprobó las decisiones D1–D16 (D7–D9 explicadas una por una).
 - [x] Cada riesgo tiene respuesta y dueño.
+
+**Aprobado por Cristian Sifuentes, 28/12/2026.**

@@ -1,6 +1,6 @@
 # ARCHITECTURE.md · Scattered v2 (dominio Musa)
 
-> **v0, estación 4 cerrada en borrador.** Describe el destino de la rama `features/musa-v2`; lo que ya existe en `integration-flow` se marca como «hoy». Se actualiza en el mismo commit que cambia la estructura. Recorrido completo: [`docs/musa-v2/`](docs/musa-v2/README.md).
+> **v0, estaciones 1 a 4 aprobadas el 28/12/2026.** Describe el destino de la rama `features/musa-v2`; lo que ya existe en `integration-flow` se marca como «hoy». Se actualiza en el mismo commit que cambia la estructura. Recorrido completo: [`docs/musa-v2/`](docs/musa-v2/README.md).
 
 ## Propósito
 Un sistema distribuido para **Musa**, una tienda de arte con 20 sucursales en 12 países: catálogo, clientes, organización, ventas, notificaciones y reportes, sobre las 9 tablas de [SQLDeep](https://github.com/CristianSifuentes/SQLDeep). Debe evolucionar sin romper lo que ya funciona y poder crecer en la nube sin atarse a un proveedor. El éxito se mide con el criterio firmado en la [estación 1](docs/musa-v2/01-intencion.md#criterio-de-éxito-firmado).
@@ -102,7 +102,7 @@ Si el paso 4 falla, Ventas **compensa** liberando el stock reservado.
 - Ningún secreto en el repositorio: Vault en local, Key Vault en la nube.
 
 ## Decisiones
-D1 a D13, con sus alternativas descartadas: [estación 4](docs/musa-v2/04-decisiones.md#decisiones).
+D1 a D16, con sus alternativas descartadas: [estación 4](docs/musa-v2/04-decisiones.md#decisiones).
 
 ## Riesgos conocidos
 Tabla de severidad y frecuencia con respuesta y dueño: [estación 4](docs/musa-v2/04-decisiones.md#riesgos-hoja-k7).
