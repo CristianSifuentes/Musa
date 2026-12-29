@@ -1,6 +1,7 @@
 using Scattered.Services.Products.BusinessLogic.DataAccess;
 using Scattered.Services.Products.Dtos;
-using Scattered.Shared.Communication.Publisher.Domain;
+using Scattered.Shared.Communication.Outbox;
+using Scattered.Shared.Serialization;
 using Scattered.Shared.Discovery;
 
 namespace Scattered.Services.Products.BusinessLogic.UseCases;
@@ -14,15 +15,15 @@ public interface ICreateProductDetails
 public class CreateProductDetails : ICreateProductDetails
 {
     private readonly IProductsWriteStore _writeStore;
-    private readonly IDomainMessagePublisher _domainMessagePublisher;
+    private readonly ISerializer _serializer;
     private readonly IServiceDiscovery _discovery;
     private readonly IStockApi _stockApi;
     private readonly IWarehouseApi _warehouseApi;
 
-    public CreateProductDetails(IProductsWriteStore writeStore, IDomainMessagePublisher domainMessagePublisher, IServiceDiscovery discovery, IStockApi stockApi, IWarehouseApi warehouseApi)
+    public CreateProductDetails(IProductsWriteStore writeStore, ISerializer serializer, IServiceDiscovery discovery, IStockApi stockApi, IWarehouseApi warehouseApi)
     {
         _writeStore = writeStore;
-        _domainMessagePublisher = domainMessagePublisher;
+        _serializer = serializer;
         _discovery = discovery;
         _stockApi = stockApi;
         _warehouseApi = warehouseApi;
@@ -31,13 +32,14 @@ public class CreateProductDetails : ICreateProductDetails
     
     public async Task<CreateProductResponse> Execute(CreateProductRequest productRequest)
     {
-       int productId = await _writeStore.CreateRecord(productRequest.Details);
+       // Producto y mensaje en una transacción (outbox, paso 3.4): el relevo publica ProductCreated cuando RabbitMQ esté.
+       int productId = await _writeStore.CreateRecord(productRequest.Details,
+           id => OutboxMessage.Domain(new ProductCreated(id, productRequest), "internal", _serializer));
 
        await _stockApi.AddStockToProduct(productId, productRequest.Stock);
 
        await _warehouseApi.ModifySalesPrice(productId, productRequest.Price);
         
-        await _domainMessagePublisher.Publish(new ProductCreated(productId, productRequest), routingKey: "internal");
         
         string getUrl = await _discovery.GetFullAddress(DiscoveryServices.Microservices.ProductsApi.ApiRead);
 

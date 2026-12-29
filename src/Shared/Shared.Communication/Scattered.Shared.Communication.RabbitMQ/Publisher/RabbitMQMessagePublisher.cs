@@ -14,6 +14,12 @@ public class RabbitMQMessagePublisher<TMessage> : IExternalMessagePublisher<TMes
     private readonly RabbitMQSettings _settings;
     private readonly ConnectionFactory _connectionFactory;
 
+    /// <summary>
+    /// Cuánto se espera la confirmación de RabbitMQ (paso 3.4). Antes se publicaba sin confirmación: si el broker aceptaba la
+    /// conexión pero perdía el mensaje, nadie se enteraba, y el outbox lo habría marcado como publicado sin serlo.
+    /// </summary>
+    private static readonly TimeSpan Confirmacion = TimeSpan.FromSeconds(5);
+
     public RabbitMQMessagePublisher(ISerializer serializer, IOptions<RabbitMQSettings> settings)
     {
         _settings = settings.Value;
@@ -30,8 +36,10 @@ public class RabbitMQMessagePublisher<TMessage> : IExternalMessagePublisher<TMes
     {
         using IConnection connection = _connectionFactory.CreateConnection();
         using IModel model = connection.CreateModel();
+        model.ConfirmSelect();
 
         PublishSingle(message, model, routingKey);
+        model.WaitForConfirmsOrDie(Confirmacion);   // publisher confirms: sin confirmación del broker no hay «publicado»
 
         return Task.CompletedTask;
     }
@@ -40,10 +48,12 @@ public class RabbitMQMessagePublisher<TMessage> : IExternalMessagePublisher<TMes
     {
         using IConnection connection = _connectionFactory.CreateConnection();
         using IModel model = connection.CreateModel();
+        model.ConfirmSelect();
         foreach (TMessage message in messages)
         {
             PublishSingle(message, model, routingKey);
         }
+        model.WaitForConfirmsOrDie(Confirmacion);
 
         return Task.CompletedTask;
     }

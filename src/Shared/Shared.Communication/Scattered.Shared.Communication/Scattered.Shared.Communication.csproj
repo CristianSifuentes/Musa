@@ -4,6 +4,8 @@
     </PropertyGroup>
 
     <ItemGroup>
+      <!-- El outbox (paso 3.4) guarda el sobre serializado con el mismo serializador que publica. -->
+      <ProjectReference Include="../../Scattered.Shared.Serialization/Scattered.Shared.Serialization.csproj" />
     </ItemGroup>
 
     <Import Project="../../../../GlobalSettings.msbuild"/>
