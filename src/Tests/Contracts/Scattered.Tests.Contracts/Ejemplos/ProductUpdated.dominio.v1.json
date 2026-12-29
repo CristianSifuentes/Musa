@@ -1,0 +1,23 @@
+{
+  "contrato": "ProductUpdated.dominio.v1",
+  "origen": "products.exchange · internal",
+  "type": "Scattered.Shared.Communication.Messages.DomainMessage`1[[Scattered.Services.Products.Dtos.ProductUpdated, Scattered.Services.Products.Dtos]], Scattered.Shared.Communication",
+  "nota": "Capturado de RabbitMQ el 29/12/2026 con el sobre v2 (paso 3.1).",
+  "cuerpo": {
+    "Content": {
+      "ProductId": 80,
+      "Details": {
+        "Name": "Base 1798583416 (editado)",
+        "Description": "línea base"
+      }
+    },
+    "Metadata": {
+      "CorrelationId": "e2e7543f-f482-4ee6-bc88-16b0f0e1f0b8",
+      "CreatedUtc": "2026-12-29T22:30:17.106877Z",
+      "Traceparent": "00-55247ef3d60dbfaa04820d4143781372-47c81a6ed16ee808-03"
+    },
+    "MessageIdentifier": "1df06d17-93d2-4a3f-9dc9-6c9db0e84c57",
+    "Name": "ProductUpdated",
+    "Version": 1
+  }
+}

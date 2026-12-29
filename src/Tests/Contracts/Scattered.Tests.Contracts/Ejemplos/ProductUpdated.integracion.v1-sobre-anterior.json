@@ -1,0 +1,21 @@
+{
+  "contrato": "ProductUpdated.integracion.v1-sobre-anterior",
+  "origen": "products.exchange · external (respaldo de product-queue, paso 1.5)",
+  "type": "Scattered.Shared.Communication.Messages.IntegrationMessage`1[[Scattered.Services.Products.Dtos.ProductUpdated, Scattered.Services.Products.Dtos]], Scattered.Shared.Communication",
+  "nota": "Publicado el 20/11/2026, antes del sobre v2: sin Version ni Traceparent. Prueba que la v1 se sigue leyendo (regla de versión 4/5).",
+  "cuerpo": {
+    "Content": {
+      "ProductId": 15,
+      "Details": {
+        "Name": "Micrófono",
+        "Description": "USB"
+      }
+    },
+    "Metadata": {
+      "CorrelationId": "874057fc-97e3-429b-9624-a7235ed909f8",
+      "CreatedUtc": "2026-11-20T12:48:16.803947Z"
+    },
+    "MessageIdentifier": "04d32532-ee7a-4e91-9507-4067989e2e61",
+    "Name": "ProductUpdated"
+  }
+}

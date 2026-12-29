@@ -1,0 +1,33 @@
+{
+  "contrato": "OrderResponse.dominio.v1",
+  "origen": "order.exchange · order",
+  "type": "Scattered.Shared.Communication.Messages.DomainMessage`1[[Scattered.Services.Orders.Dto.OrderResponse, Scattered.Services.Orders.Dto]], Scattered.Shared.Communication",
+  "nota": "Capturado de RabbitMQ el 29/12/2026 con el sobre v2 (paso 3.1).",
+  "cuerpo": {
+    "Content": {
+      "OrderId": "6df08926-94bd-497d-9de5-d4aa1cd3ac88",
+      "orderStatus": "Created",
+      "DeliveryDetails": {
+        "Street": "Calle 1",
+        "City": "Lima",
+        "Country": "Perú"
+      },
+      "PaymentInformation": null,
+      "Products": [
+        {
+          "ProductId": 80,
+          "Quantity": 1,
+          "Name": "Base 1798583416 (editado)"
+        }
+      ]
+    },
+    "Metadata": {
+      "CorrelationId": "2e6380e7-1867-4d5d-869d-a0f7ad9bafa3",
+      "CreatedUtc": "2026-12-29T22:30:17.341253Z",
+      "Traceparent": "00-9a04b0ff604eac6c82814144f0daf9dc-6c048ddc587d755b-03"
+    },
+    "MessageIdentifier": "3229fece-6022-4ab2-ac46-30a67bebe9c2",
+    "Name": "OrderResponse",
+    "Version": 1
+  }
+}

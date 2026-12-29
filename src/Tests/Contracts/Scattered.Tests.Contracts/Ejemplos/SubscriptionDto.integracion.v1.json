@@ -1,0 +1,19 @@
+{
+  "contrato": "SubscriptionDto.integracion.v1",
+  "origen": "api.public.exchange · subscription",
+  "type": "Scattered.Shared.Communication.Messages.IntegrationMessage`1[[Scattered.Services.Subscriptions.Dtos.SubscriptionDto, Scattered.Services.Subscriptions.Dtos]], Scattered.Shared.Communication",
+  "nota": "Capturado de RabbitMQ el 29/12/2026 con el sobre v2 (paso 3.1).",
+  "cuerpo": {
+    "Content": {
+      "Email": "base-publico-1798583416@example.com"
+    },
+    "Metadata": {
+      "CorrelationId": "343e465d-c710-4de7-a21b-3437360607db",
+      "CreatedUtc": "2026-12-29T22:30:18.772145Z",
+      "Traceparent": "00-5bf482b1913bc163166b5f7e80388c37-6cdc6a517c50ba36-03"
+    },
+    "MessageIdentifier": "e93b86c6-071a-44fc-85c0-22bf1f2e582e",
+    "Name": "SubscriptionDto",
+    "Version": 1
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "contrato": "UnSubscriptionDto.integracion.v1",
+  "origen": "subscription.exchange · subscription",
+  "type": "Scattered.Shared.Communication.Messages.IntegrationMessage`1[[Scattered.Services.Subscriptions.Dtos.UnSubscriptionDto, Scattered.Services.Subscriptions.Dtos]], Scattered.Shared.Communication",
+  "nota": "Capturado de RabbitMQ el 29/12/2026 con el sobre v2 (paso 3.1).",
+  "cuerpo": {
+    "Content": {
+      "Email": "base-1798583416@example.com"
+    },
+    "Metadata": {
+      "CorrelationId": "ac3bc01c-1bb4-4604-a71a-6042eadd9b83",
+      "CreatedUtc": "2026-12-29T22:30:18.884775Z",
+      "Traceparent": "00-9dcf0d726e736ff990bcd7e5895139c7-40a41bbd6641ba83-03"
+    },
+    "MessageIdentifier": "5a034a90-0cfa-4476-b2b0-3010b3e8d05c",
+    "Name": "UnSubscriptionDto",
+    "Version": 1
+  }
+}

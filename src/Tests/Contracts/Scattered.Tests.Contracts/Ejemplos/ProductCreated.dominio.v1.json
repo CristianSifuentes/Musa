@@ -1,0 +1,27 @@
+{
+  "contrato": "ProductCreated.dominio.v1",
+  "origen": "products.exchange · internal",
+  "type": "Scattered.Shared.Communication.Messages.DomainMessage`1[[Scattered.Services.Products.Dtos.ProductCreated, Scattered.Services.Products.Dtos]], Scattered.Shared.Communication",
+  "nota": "Capturado de RabbitMQ el 29/12/2026 con el sobre v2 (paso 3.1).",
+  "cuerpo": {
+    "Content": {
+      "Id": 80,
+      "ProductRequest": {
+        "Details": {
+          "Name": "Base 1798583416",
+          "Description": "línea base"
+        },
+        "Stock": 7,
+        "Price": 19.95
+      }
+    },
+    "Metadata": {
+      "CorrelationId": "2f2e534c-e812-434c-be9d-d01d0e6472dc",
+      "CreatedUtc": "2026-12-29T22:30:16.825334Z",
+      "Traceparent": "00-2d8eb12cdf2603c84ef7d72cfd4c7639-6aaec1552d000368-03"
+    },
+    "MessageIdentifier": "a7f0cadf-b640-4329-a77f-1ce2889e935d",
+    "Name": "ProductCreated",
+    "Version": 1
+  }
+}
