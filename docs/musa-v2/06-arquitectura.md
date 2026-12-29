@@ -2,7 +2,7 @@
 
 [← Scattered v2](README.md) · [Spec](05-spec.md) · [Contratos](05-contratos.md) · **[`ARCHITECTURE.md`](../../ARCHITECTURE.md)**
 
-> **En revisión, 29/12/2026.** Aprobado por el decisor: secciones 1 a 7. Traduce la [spec firmada](05-spec.md) a un diseño que se puede construir. Las siete secciones son las de la plantilla FDE, adaptadas de un agente a un sistema distribuido. `ARCHITECTURE.md` resume esto para quien llega sin contexto.
+> **Aprobada por el decisor, 29/12/2026:** secciones 1 a 7, ambigüedades AA1 (D20), AA2 y AA3, y la puerta (ver abajo). Traduce la [spec firmada](05-spec.md) a un diseño que se puede construir. Las siete secciones son las de la plantilla FDE, adaptadas de un agente a un sistema distribuido. `ARCHITECTURE.md` resume esto para quien llega sin contexto.
 
 ## 1 · Resumen
 **Estilo:** servicios por contexto con contratos, comunicados por eventos; una sola llamada síncrona (la reserva de stock). Es el más simple que cumple la spec: Musa vende ≈ 0,3 pedidos al día, así que no hay presión de volumen. Lo que obliga a distribuir es el objetivo de aprender a operar un sistema distribuido, escrito desde la estación 1.
@@ -96,6 +96,10 @@ Lo que la spec dejó fuera sigue fuera: pagos reales, autenticación de usuarios
 | AA3 | **¿Qué ve el operador de la cola de muertos?** Reenviar exige aprobación humana, pero hoy solo existe la UI de RabbitMQ | Sin una vista clara, la aprobación es a ciegas | **Resuelta** (29/12/2026): un script en `tools/` con dos pasos. *Listar* muestra tipo, versión, clave de negocio (`OrderId`…), motivo del error, intentos y antigüedad de cada mensaje. *Reenviar* recibe un `MessageIdentifier` concreto y pide confirmación escrita; el inbox ignora lo ya procesado. Sin pantalla: es poco frecuente, y un script se versiona y se prueba |
 
 ## Puerta de salida
-- [ ] Cada operación tiene entradas y salidas; ninguna compensación se ejecuta directamente; los datos cubren cada caso; los topes y la identidad los controla el sistema; lo que la spec dejó fuera sigue fuera.
-- [ ] Las reglas de negocio se prueban sin base de datos ni red (lo garantiza la forma Dominio → Aplicación → Infraestructura; se comprueba en el paso 3 con el primer código).
-- [ ] Alguien que no participó en el diseño leyó `ARCHITECTURE.md` y supo explicar dónde iría un cambio y qué riesgo lo vigila.
+- [x] Cada operación tiene entradas y salidas; ninguna compensación se ejecuta directamente; los datos cubren cada caso; los topes y la identidad los controla el sistema; lo que la spec dejó fuera sigue fuera.
+- [x] Las reglas de negocio se prueban sin base de datos ni red: lo garantiza la forma Dominio → Aplicación → Infraestructura, y ya hay una primera muestra (las 3 pruebas `R_sin_datos_de_pago`, sin contenedores). Se comprueba del todo con el código del paso 3.
+- [x] Prueba de lectura con `ARCHITECTURE.md`, **hecha por el diseñador** (Claude) a pedido del decisor, el 29/12/2026. **Pendiente: repetirla con un lector que no haya participado**, cuando lo haya.
+  - *«Un pedido en línea con teléfono de contacto»*: se responde combinando tres filas de «Dónde va un cambio» (regla, contrato, columna). **Encontró un hueco:** el teléfono es un dato personal y la tabla no lo decía; se agregó la fila «Agregar un dato personal» y un ejemplo de cambio que toca varias filas.
+  - *«Reportes necesita el país de cada empleado»*: no consulta la base de Organización (lo impiden «Conceptos clave» y `fronteras.sh`); es un JOIN dentro de `musa_reportes`, alimentada por eventos, que vigila `ejercicios.sh`.
+
+**Estación 6 cerrada por el decisor, Cristian Sifuentes, el 29/12/2026**, con la prueba de lectura externa pendiente.

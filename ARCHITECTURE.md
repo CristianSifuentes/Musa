@@ -125,6 +125,9 @@ Tabla de severidad y frecuencia con respuesta y dueño: [estación 4](docs/musa-
 | Un reporte nuevo | Una consulta sobre `musa_reportes` | `ejercicios.sh` (89/89) |
 | Un servicio nuevo | `src/Services/<Context>`, su base y su usuario, y una línea en `tools/verificacion/servicios.sh` | `flujos.sh`; `memoria.sh` |
 | Una imagen o un paquete | `docker-compose.yaml` o `Directory.Packages.props`, con versión fija | `verificar.sh`; la auditoría de NuGet |
+| **Agregar un dato personal** (un teléfono, una dirección…) | Lo anterior que aplique (regla, contrato, columna) **y** la política de retención; nunca datos de pago | La retención (condición antes de la nube); «Sin datos de pago» |
+
+Un cambio real suele tocar **varias filas**. Ejemplo: «un pedido en línea lleva un teléfono de contacto» es una regla del dominio de Ventas (con su identificador y su prueba), un campo opcional en `OrderCreated` (compatible, sin versión nueva), una columna en `musa_sales.Orders` y un dato personal. «Reportes necesita el país de cada empleado» **no** consulta la base de Organización: es un JOIN dentro de `musa_reportes` (`Empleados` → `Sucursales` → `Paises`), alimentada por eventos.
 
 ## Flujos de trabajo
 - Rama `features/musa-v2` → `develop` → `main`.
