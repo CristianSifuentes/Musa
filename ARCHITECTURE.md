@@ -1,6 +1,6 @@
 # ARCHITECTURE.md · Scattered v2 (dominio Musa)
 
-> **v0, estaciones 1 a 4 aprobadas el 28/12/2026.** Describe el destino de la rama `features/musa-v2`; lo que ya existe en `integration-flow` se marca como «hoy». Se actualiza en el mismo commit que cambia la estructura. Recorrido completo: [`docs/musa-v2/`](docs/musa-v2/README.md).
+> **v0, estaciones 1 a 4 aprobadas el 28/12/2026. Construido al 29/12/2026: paso 1 (plataforma) y paso 2 (datos); avance en [`docs/musa-v2/README.md`](docs/musa-v2/README.md).** Describe el destino de la rama `features/musa-v2`; lo que ya existe en `integration-flow` se marca como «hoy». Se actualiza en el mismo commit que cambia la estructura. Recorrido completo: [`docs/musa-v2/`](docs/musa-v2/README.md).
 
 ## Propósito
 Un sistema distribuido para **Musa**, una tienda de arte con 20 sucursales en 12 países: catálogo, clientes, organización, ventas, notificaciones y reportes, sobre las 9 tablas de [SQLDeep](https://github.com/CristianSifuentes/SQLDeep). Debe evolucionar sin romper lo que ya funciona y poder crecer en la nube sin atarse a un proveedor. El éxito se mide con el criterio firmado en la [estación 1](docs/musa-v2/01-intencion.md#criterio-de-éxito-firmado).
@@ -125,4 +125,4 @@ Tabla de severidad y frecuencia con respuesta y dueño: [estación 4](docs/musa-
 | Contratos | Ejemplos grabados de cada evento (v1 y v2) | 100 % leídos | Cada build |
 | Memoria | [`tools/verificacion/memoria.sh`](tools/verificacion/README.md): el núcleo (los servicios de compose sin perfil) medido con `docker stats` | ≤ 3 GB | Cada cambio de infraestructura |
 | Sin datos de pago | Escaneo de eventos y tablas | 0 tarjetas | Cada build |
-| Reproducible | Levantar desde cero en una máquina limpia | Un comando | Cada versión |
+| Reproducible | Clon nuevo, sin `.env`, binarios ni volúmenes: `tools/verificacion/levantar.sh` y luego `verificar.sh` | Un comando; todo en verde | Cada versión |
