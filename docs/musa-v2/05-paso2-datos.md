@@ -24,6 +24,7 @@ Cada uno es un commit atómico; la línea base (35/35) y `memoria.sh` corren en 
 | 2.2 | **Hecho** | `musa_organizacion`: Paises 12, Sucursales 20, Empleados 40 = **72 filas**, iguales a la referencia (`datos.sh`). Las FK internas, los `UNIQUE` y los IDs se conservan |
 | 2.3 | **Hecho** | `musa_clientes`: TiposCliente 4, Clientes 100 = **104 filas**, iguales a la referencia. `PaisID` sin FK |
 | 2.4 | **Hecho** | `musa_catalogo`: Categorias 8, Productos 39 = **47 filas**, iguales a la referencia (stock 9 763). Código único, `CHECK` de precio y stock, FK a categoría: probados. Products (MySQL) sin cambios: 35/35 |
+| 2.5 | **Hecho** | `musa_ventas`: esquema de la proyección, **vacío** (D18). Los 200 pedidos y 597 líneas de la historia caben (probado dentro de una transacción que se deshace) |
 
 **Lo que encontró el 2.1:**
 - La extracción del PDF partió una cadena en el ejercicio 97 (`'2024-04-` / `01'`). Se buscaron todas las líneas con comillas desbalanceadas: solo esa estaba rota (las del 79 y el 90 son SQL dinámico de varias líneas, legítimo). Se unió y quedó anotado en el archivo.
@@ -36,6 +37,16 @@ Cada uno es un commit atómico; la línea base (35/35) y `memoria.sh` corren en 
 - La prueba de las reglas: una sucursal con un país inexistente, un email de empleado repetido y un código de país repetido se rechazan.
 
 **Lo que dejó el 2.3:** `Clientes.PaisID` ya no tiene FK porque los países son de Organización. Probado: un `PaisID` inexistente (99) **se acepta** en la base. Es la consecuencia esperada de D3, y hoy no es un riesgo porque ningún servicio escribe clientes. **Queda como condición del paso de Clientes:** el servicio valida el país contra su copia local (D4) antes de guardar. El email repetido y el tipo de cliente inexistente se siguen rechazando.
+
+**Lo que decidió el 2.5:**
+- **Los IDs de Ventas no son `IDENTITY`.** La proyección se deriva de los eventos (D7), así que el ID tiene que viajar en el evento: si la tabla lo generara, reconstruirla desde los eventos daría otros IDs. Ventas asigna los nuevos con dos secuencias, `PedidoID_Secuencia` (empieza en 201) y `DetalleID_Secuencia` (empieza en 598), justo después de la historia (D8).
+- **Reglas nuevas en la base:**
+  - el estado es uno de los seis textos de Musa (D14);
+  - sucursal y empleado van los dos o ninguno;
+  - la dirección de envío va completa o no va, y es obligatoria en un pedido en línea (D15);
+  - el total y el precio de línea no pueden ser negativos.
+- **Reglas que no caben en un `CHECK` y le tocan al servicio:** que el total de un pedido nuevo sea la suma de sus líneas (D16), las transiciones de estado válidas, y que cliente, sucursal, empleado y producto existan (con copias locales, D4).
+- Probado: la historia entera cabe; las 11 pruebas de reglas dan lo esperado (3 aceptadas y 8 rechazadas).
 
 ## Por qué el arnés no usa el SQL Server de SQLDeep
 Los dos SQL Server no caben juntos en memoria (paso 1.7). La referencia vive en la misma instancia, cargada con los mismos scripts y CSV, así que la comparación es en vivo: también sirve para los ejercicios que dependen de la fecha de hoy (`GETDATE()`), que unos resultados guardados no podrían comparar.
