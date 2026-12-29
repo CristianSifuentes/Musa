@@ -33,6 +33,6 @@ public class DefaultIntegrationMessagePublisher : IIntegrationMessagePublisher
 
     private Metadata CalculateMetadata(Metadata? metadata)
     {
-        return metadata ?? new Metadata(Guid.NewGuid().ToString(), DateTime.UtcNow);
+        return MetadataFactory.ForPublish(metadata);   // sobre v2: completa la traza actual (Traceparent)
     }
 }

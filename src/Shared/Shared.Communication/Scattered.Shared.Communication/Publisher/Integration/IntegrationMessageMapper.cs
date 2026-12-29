@@ -30,6 +30,9 @@ public static class IntegrationMessageMapper
     
     private static IntegrationMessage<T> ToTypedIntegrationEvent<T>(T message, Metadata metadata)
     {
-        return new IntegrationMessage<T>(Guid.NewGuid().ToString(), typeof(T).Name, message, metadata);
+        return new IntegrationMessage<T>(Guid.NewGuid().ToString(), typeof(T).Name, message, metadata)
+        {
+            Version = ContractVersionAttribute.Of(typeof(T))
+        };
     }
 }

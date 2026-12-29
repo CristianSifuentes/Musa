@@ -23,3 +23,6 @@ Orden: 3.1 y 3.2 primero (compatibles, sin riesgo); 3.3 y 3.4 son el corazón; 3
 ## Avance
 | # | Estado | Resultado |
 |---|---|---|
+| 3.1 | **Hecho** | El sobre lleva `Version` (del atributo `[ContractVersion(n)]`, 1 por defecto) y `Metadata.Traceparent` (la traza W3C actual). Compatible en los dos sentidos: 6 pruebas `R_sobre_v2_…` (un mensaje v1 se lee con el sobre nuevo; un consumer viejo lee el sobre nuevo). En vivo: 37/37, y un mensaje publicado desde HTTP lleva su traza (`00-829c…-03`) |
+
+**Pendiente que dejó el 3.1:** el consumer todavía no **continúa** la traza que recibe, así que lo que publica un consumer (por ejemplo, el `ProductUpdated` de Products.Consumer) sale sin `Traceparent`. Se resuelve abriendo, al recibir, una actividad hija del `Traceparent` del mensaje; va con el outbox (3.4), que es donde se publica.

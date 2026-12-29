@@ -30,6 +30,9 @@ public class DomainMessageMapper
     
     private static DomainMessage<T> ToTypedIntegrationEvent<T>(T message, Metadata metadata)
     {
-        return new DomainMessage<T>(Guid.NewGuid().ToString(), typeof(T).Name, message, metadata);
+        return new DomainMessage<T>(Guid.NewGuid().ToString(), typeof(T).Name, message, metadata)
+        {
+            Version = ContractVersionAttribute.Of(typeof(T))
+        };
     }
 }
