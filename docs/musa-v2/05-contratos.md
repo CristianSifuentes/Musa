@@ -2,7 +2,7 @@
 
 [← Spec](05-spec.md) · [Decisiones](04-decisiones.md) · [Mitigaciones](#escrituras-qué-pasa-si-se-usan-por-error)
 
-> **En revisión, 29/12/2026.** Aprobado por el decisor: regla de nombres y tabla de equivalencias; escrituras y mitigaciones; sobre de los mensajes v2; reglas de versión. Es lo que cada contexto promete a los demás. Una vez aprobado, cambiarlo sigue las reglas de versión de abajo (D10). Los tipos son los de C#; `?` marca un campo opcional.
+> **En revisión, 29/12/2026.** Aprobado por el decisor: regla de nombres y tabla de equivalencias; escrituras y mitigaciones; sobre de los mensajes v2; reglas de versión; catálogo de eventos. Es lo que cada contexto promete a los demás. Una vez aprobado, cambiarlo sigue las reglas de versión de abajo (D10). Los tipos son los de C#; `?` marca un campo opcional.
 
 ## Regla de nombres (punto 3 de la spec, D19)
 - **Todo lo que el sistema nombra va en inglés:** código, eventos, campos, estados, rutas, exchanges, y también las bases y tablas de cada contexto (`musa_sales.dbo.Orders`).
@@ -72,7 +72,8 @@ Cada contexto publica en su exchange `musa.<context>` (tipo *topic*), con la cla
 | Customers | `CustomerTypeCreated` | `CustomerTypeId`, `Name`, `Description?` | Reportes |
 | | `CustomerRegistered`, `CustomerUpdated` | `CustomerId`, `FirstName`, `LastName`, `Email`, `Phone?`, `CountryId`, `City`, `CustomerTypeId`, `RegisteredOn`, `IsActive` | Sales (copia), Notifications, Reportes |
 | Catalog | `CategoryCreated` | `CategoryId`, `Name`, `Description?` | Reportes |
-| | `ProductCreated`, `ProductUpdated` | `ProductId`, `ProductCode`, `Name`, `CategoryId`, `Price`, `Stock`, `Description?`, `IsActive` | Sales (copia), Reportes |
+| | `ProductCreated` | `ProductId`, `ProductCode`, `Name`, `CategoryId`, `Price`, `Stock`, `Description?`, `IsActive` (la foto inicial) | Sales (copia), Reportes |
+| | `ProductUpdated` | `ProductId`, `ProductCode`, `Name`, `CategoryId`, `Description?`: **solo los detalles**. El precio cambia únicamente por `PriceChanged` y el stock por `StockChanged`: cada dato tiene un solo evento que lo cambia, y un mensaje atrasado no pisa uno más nuevo | Sales (copia), Reportes |
 | | `PriceChanged` | `ProductId`, `OldPrice`, `NewPrice` | Sales (copia), Reportes |
 | | `StockChanged` | `ProductId`, `OldStock`, `NewStock`, `Reason` (`Reservation`, `Release`, `Adjustment`), `OrderId?` | Reportes |
 | | `ProductRetired` | `ProductId` | Sales (copia), Reportes |
