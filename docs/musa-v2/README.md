@@ -7,7 +7,7 @@ El trabajo sigue el *Plan estratégico FDE v2*: diez estaciones, cada una con su
 | Estación | Entregable | Estado |
 |---|---|---|
 | 1 · Intención | [Ficha de oportunidad](01-intencion.md) | **Firmada** el 28/12/2026 |
-| 2 · Descubrimiento | [Bitácora, glosario y alcance](02-descubrimiento.md) | Borrador |
+| 2 · Descubrimiento | [Bitácora, glosario y alcance](02-descubrimiento.md) | Ambigüedades respondidas el 28/12/2026; falta confirmar la bitácora |
 | 3 · Auditoría | [Tabla de auditoría](03-auditoria.md) | Borrador |
 | 4 · Tamaño justo y decisiones | [Registro de decisiones y riesgos](04-decisiones.md) | Borrador |
 | 6 · Arquitectura | [`ARCHITECTURE.md`](../../ARCHITECTURE.md) en la raíz | v0 |

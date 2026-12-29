@@ -46,10 +46,12 @@ Una persona: diseña, construye, opera y decide. Revisa cada cambio en VS Code a
 | Order | **Pedido** | Una venta: cliente + sucursal + empleado + líneas + estado + total | El «carrito» (no existe) |
 | (líneas dentro de `OrderCreated`) | **Detalle del pedido** | Producto × cantidad × **precio unitario al momento de la venta** | `Productos.Precio`, que es el precio de hoy |
 | Created | **En proceso** | Recién creado | — |
-| Dispatched | **Enviado** | Salió de la sucursal | — |
+| Paid | **Pagado** | Pagado y pendiente de despacho. Musa no lo tenía; se conserva de Scattered (A2) | El pago en sí (no se guardan datos de tarjeta) |
+| Dispatched | **Enviado** | Salió de la sucursal o del almacén | — |
 | Completed | **Completado** | Entregado | — |
-| Paid | *(no existe)* | Ver la ambigüedad A2 | — |
-| — | **Cancelado** | Anulado; si no se había entregado, devuelve el stock | Un pedido borrado (nunca se borra) |
+| Cancelled *(nuevo)* | **Cancelado** | Anulado; si no se había entregado, devuelve el stock. Se agrega porque el historial tiene 25 | Un pedido borrado (nunca se borra) |
+| Failed | **Fallido** | Estado técnico de Scattered: el pedido no pudo completarse | Cancelado (decisión de negocio) |
+| DeliveryDetails | **Dirección de envío** | Calle, ciudad y país de un pedido en línea (A3) | La sucursal (pedido de mostrador) |
 | ProductName (copia en Orders) | **Copia local** o **foto de referencia** | Lo que un contexto guarda de otro para no depender de él en cada operación | Una caché (la copia es parte del modelo) |
 | Subscription | **Suscripción** | Un email que pidió novedades | Un cliente (puede no serlo) |
 | — | **Sucursal** / **Empleado** | Dónde y quién vendió | Vendedor de una plataforma (eso es «después») |
@@ -58,7 +60,8 @@ Una persona: diseña, construye, opera y decide. Revisa cada cambio en VS Code a
 ## Alcance (hoja K.4 · urgente e importante)
 | v1 (importante y urgente) | Después (importante, no urgente) | Fuera |
 |---|---|---|
-| Las 9 tablas repartidas por contexto, con sus datos de SQLDeep | Dirección de envío y pedidos en línea | Kafka |
+| Las 9 tablas repartidas por contexto, con sus datos de SQLDeep | Varios vendedores (marketplace) | Kafka |
+| Venta de mostrador **y en línea** con dirección de envío (A3) | | |
 | Catálogo, Ventas, Clientes, Organización, Notificaciones y Reportes | Pago con pasarela (con aprobación humana) | Transacciones distribuidas (2PC) |
 | Outbox e inbox idempotente | Kubernetes | Microservicio por tabla |
 | .NET 10 LTS, imágenes, versiones fijas | Autenticación de usuarios (JWT) | |
@@ -66,18 +69,20 @@ Una persona: diseña, construye, opera y decide. Revisa cada cambio en VS Code a
 | Despliegue de referencia en Azure | Varios países con equipos propios | |
 
 ## Ambigüedades (se marcan; no se inventan respuestas)
-| # | Ambigüedad | Lo que hace la v1 mientras el cliente decide |
-|---|---|---|
-| A1 | En 190 de los 200 pedidos el empleado es de otra sucursal (H3). ¿Es un dato erróneo, o los empleados atienden en varias sucursales? | **No se valida** «empleado de la sucursal»: el historial no se reescribe. Reportes lo muestra (ejercicio 89) |
-| A2 | Scattered tiene «Pagado» y Musa no (H7). ¿El pago es un estado del pedido o un hecho aparte? | Se adoptan los estados de Musa. `markaspaid` queda como ruta obsoleta que no cambia el estado y avisa su retiro |
-| A3 | El pedido de Musa no tiene dirección ni pago (H6). ¿Hay venta en línea? | v1 = venta de mostrador, como en SQLDeep. La dirección pasa a «después» |
-| A4 | ¿El óleo «original» con 399 unidades es un original o una reproducción? (H4) | Se respeta el dato. Es una pregunta para el cliente, no una regla en el código |
-| A5 | `Pedidos.Total` es un dato derivado de las líneas. ¿Qué gana si no coinciden? | Gana la suma de las líneas al crear; para el historial, el ejercicio 77 detecta los descuadres |
+Respondidas por el cliente el 28/12/2026.
+
+| # | Ambigüedad | Decisión del cliente | Consecuencia en el diseño |
+|---|---|---|---|
+| A1 | En 190 de los 200 pedidos el empleado es de otra sucursal (H3) | **No se valida**; Reportes lo muestra | El historial se importa tal cual; los pedidos nuevos tampoco exigen la regla. El ejercicio 89 sigue mostrando el caso |
+| A2 | Scattered tiene «Pagado» y Musa no (H7) | **Se conservan los estados de Scattered** | Ventas usa Created → Paid → Dispatched → Completed, más `Failed`, y **se agrega `Cancelled`**, porque el historial tiene 25 cancelados (D14). `markaspaid` sigue siendo una ruta válida |
+| A3 | El pedido de Musa no tiene dirección ni pago (H6) | **Mostrador y en línea** | Sucursal y empleado pasan a ser opcionales, **los dos o ninguno**; se reutiliza `DeliveryDetails` de Scattered como dirección de envío opcional. La tarjeta sigue sin guardarse (D13, D15) |
+| A4 | ¿El óleo «original» con 399 unidades es un original o una reproducción? (H4) | Se respeta el dato | Pregunta de negocio; ninguna regla en el código |
+| A5 | `Pedidos.Total` es un dato derivado de las líneas | **Pedidos nuevos: las líneas; historial: tal cual** | Un pedido nuevo calcula su total; el historial conserva el suyo, y el ejercicio 77 sigue detectando descuadres (D16) |
 
 ## Criterio de éxito
 El de la [estación 1](01-intencion.md#criterio-de-éxito-firmado), firmado el 28/12/2026.
 
 ## Puerta de salida
 - [ ] El cliente revisó esta bitácora y confirma que refleja su realidad.
-- [ ] Las ambigüedades A1 a A5 tienen respuesta, o se acepta lo que hace la v1 mientras tanto.
+- [x] Las ambigüedades A1 a A5 tienen respuesta del cliente (28/12/2026).
 - [x] El alcance v1 es pequeño a propósito, y el criterio de éxito se puede medir sin interpretación.

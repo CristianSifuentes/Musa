@@ -9,7 +9,7 @@ Un sistema distribuido para **Musa**, una tienda de arte con 20 sucursales en 12
 - **No es una reescritura:** Scattered evoluciona en su lugar, y las rutas y los flujos de hoy siguen vivos mientras migran.
 - **No es un microservicio por tabla:** son 6 contextos.
 - **No usa transacciones distribuidas** (2PC) **ni JOIN entre bases.**
-- **No guarda datos de pago.**
+- **No guarda datos de pago**, aunque conserva el estado «Pagado» de Scattered.
 - **No usa Kafka ni Kubernetes en la v1.**
 - **No es la fuente de los ejercicios:** SQLDeep sigue siéndolo. Aquí corren los 89 de lectura contra la base de Reportes, como verificación.
 
@@ -22,7 +22,7 @@ Un estilo mixto, el más simple coherente con el objetivo:
 | Contexto | Hoy (`integration-flow`) | v2 | Base de datos | Publica |
 |---|---|---|---|---|
 | Catálogo | `Services/Products` (MySQL + Mongo) | Categorías + Productos (escritura relacional, vista Mongo) | `musa_catalogo` + Mongo | `ProductoCreado`, `ProductoModificado`, `PrecioCambiado`, `StockCambiado`, `ProductoRetirado`, `CategoriaCreada` |
-| Ventas | `Services/Orders` (event store en Mongo) | Pedidos de Musa con saga, estados validados y proyección relacional | event store Mongo + `musa_ventas` (proyección) | `PedidoCreado` v2, `PedidoEnviado`, `PedidoCompletado`, `PedidoCancelado` |
+| Ventas | `Services/Orders` (event store en Mongo) | Pedidos de Musa con saga, estados validados y proyección relacional | event store Mongo + `musa_ventas` (proyección) | `PedidoCreado` v2, `PedidoPagado`, `PedidoDespachado`, `PedidoCompletado`, `PedidoCancelado` (estados de Scattered, D14) |
 | Clientes | — | Tipos de cliente + clientes | `musa_clientes` | `ClienteRegistrado`, `ClienteModificado`, `TipoClienteCreado` |
 | Organización | — | Países, sucursales y empleados | `musa_organizacion` | `PaisCreado`, `SucursalAbierta`, `SucursalModificada`, `EmpleadoContratado`, `EmpleadoModificado` |
 | Notificaciones | `Services/Emails` (stub) | Recibos y avisos a partir de los eventos de Ventas | inbox propio | — |
@@ -76,7 +76,7 @@ flowchart LR
 
 **Secuencia de un pedido** (D5, D6):
 1. El cliente envía el pedido.
-2. Ventas valida cliente, sucursal y empleado **contra sus copias locales**.
+2. Ventas valida **contra sus copias locales** el cliente y, si es de mostrador, la sucursal y el empleado (los dos o ninguno: un pedido en línea trae dirección de envío, D15).
 3. Ventas reserva el stock en Catálogo, que lo hace de forma atómica.
 4. Ventas guarda los eventos y la entrada del outbox en la misma transacción.
 5. El relevo publica `PedidoCreado` v2.
