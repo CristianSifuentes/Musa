@@ -2,7 +2,7 @@
 
 [← Scattered v2](README.md) · [Spec](05-spec.md) · [Contratos](05-contratos.md) · **[`ARCHITECTURE.md`](../../ARCHITECTURE.md)**
 
-> **En revisión, 29/12/2026.** Aprobado por el decisor: sección 1. Traduce la [spec firmada](05-spec.md) a un diseño que se puede construir. Las siete secciones son las de la plantilla FDE, adaptadas de un agente a un sistema distribuido. `ARCHITECTURE.md` resume esto para quien llega sin contexto.
+> **En revisión, 29/12/2026.** Aprobado por el decisor: secciones 1 y 2. Traduce la [spec firmada](05-spec.md) a un diseño que se puede construir. Las siete secciones son las de la plantilla FDE, adaptadas de un agente a un sistema distribuido. `ARCHITECTURE.md` resume esto para quien llega sin contexto.
 
 ## 1 · Resumen
 **Estilo:** servicios por contexto con contratos, comunicados por eventos; una sola llamada síncrona (la reserva de stock). Es el más simple que cumple la spec: Musa vende ≈ 0,3 pedidos al día, así que no hay presión de volumen. Lo que obliga a distribuir es el objetivo de aprender a operar un sistema distribuido, escrito desde la estación 1.
@@ -29,7 +29,7 @@ Ningún bucle del sistema corre sin un tope fijado por el sistema, no por quien 
 | Relevo del outbox | Lotes de N mensajes cada pocos segundos; un mensaje que falla no frena a los demás | Se reintenta en la vuelta siguiente; nunca se borra sin publicar |
 | Consumer ante RabbitMQ caído | Espera 5 s y reconecta (arreglo del 29/12/2026) | Sigue intentando: no consume nada que no esté |
 
-**Una compensación nunca se ejecuta directamente:** la decide la saga a partir de un evento (`OrderFailed`) o del vencimiento, nunca una llamada desde fuera. No hay ruta HTTP para «liberar el stock de un pedido»; `DELETE /reservations/{orderId}` solo la usa Sales dentro de su saga.
+**Una compensación nunca se ejecuta directamente:** la decide la saga a partir de un evento (`OrderFailed`) o del vencimiento, nunca una llamada desde fuera. No hay ruta HTTP para «liberar el stock de un pedido»; `DELETE /reservations/{orderId}` solo la usa Sales dentro de su saga. **La reserva y la liberación no se publican en ningún gateway** *(aprobado el 29/12/2026)*: solo existen en la red interna, de servicio a servicio, y una prueba verifica que ninguna ruta de `Api/Public` ni `Api/Private` llega a `/api/catalog/reservations`.
 
 ## 3 · Operaciones como funciones
 Cada operación de escritura es un **comando** con entrada tipada, salida y permiso. El permiso hoy es «quien llega al gateway» (sin autenticación en la v1, riesgo aceptado); el código ya recibe un `Actor` para que agregar JWT no cambie las firmas.
