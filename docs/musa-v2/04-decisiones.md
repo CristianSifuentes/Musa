@@ -1,0 +1,55 @@
+# Estación 4 · Tamaño justo: decisiones y riesgos
+
+[← Scattered v2](README.md) · [Estación 3](03-auditoria.md)
+
+Cada decisión grande compara al menos tres alternativas (hoja K.6): **reusar o comprar**, **la propuesta de la IA** y **una simplificada**. Registra lo que se acepta y la función de aptitud que la vigila. Cada riesgo tiene respuesta y dueño (hoja K.7). Fecha de corte para comentarios: la puerta de la estación 4.
+
+## Tamaño justo: un servicio por contexto, nunca por tabla
+La auditoría mostró ≈ 0,3 pedidos al día: el volumen no pide distribuir. Lo pide el objetivo (aprender a operar un sistema distribuido que crezca en la nube), así que se distribuye **lo mínimo que el dominio justifica**:
+
+| Contexto | Tablas | Proceso propio | Nace de |
+|---|---|---|---|
+| Catálogo | `Categorias`, `Productos` | Sí (API de escritura, API de lectura, consumer) | Products |
+| Ventas | `Pedidos`, `DetallePedidos` | Sí (API, consumer) | Orders |
+| Clientes | `TiposCliente`, `Clientes` | Sí | Nuevo |
+| Organización | `Paises`, `Sucursales`, `Empleados` | Sí | Nuevo |
+| Notificaciones | — | Sí (consumer) | Emails |
+| Reportes | las 9, solo lectura | Sí | Nuevo, detrás de `reports/` |
+| Suscripciones | — | Ya existe | Subscriptions |
+
+## Decisiones
+
+| # | Decisión | Alternativas descartadas | Lo que se acepta | Función de aptitud |
+|---|---|---|---|---|
+| **D1** | **Evolucionar Scattered en su lugar**, rama `features/musa-v2` desde `integration-flow` | Repo nuevo copiado (rompe el linaje: es una bifurcación). Reescribir desde cero (disruptivo; pierde 12 arreglos verificados) | Convivir un tiempo con dos dominios | Los flujos de `docs/flow/` pasan en cada paso |
+| **D2** | **SQL Server** para el modelo relacional (decisión del cliente) | PostgreSQL: SQLDeep tiene sus scripts, ≈ 50–100 MiB nativo en ARM, gestionado en las tres nubes. MySQL: el que usa Scattered, sin scripts de SQLDeep | **Memoria:** el contenedor midió 637 MiB. **ARM:** en el Mac corre emulado (amd64). **Nube:** tiende a Azure (Azure SQL); en AWS va en RDS for SQL Server, con licencia más cara | Presupuesto de memoria del perfil `nucleo` ≤ 3 GB. Ninguna consulta con sintaxis exclusiva de SQL Server fuera de los repositorios |
+| **D3** | **Una base por contexto dentro de una sola instancia** de SQL Server (`musa_catalogo`, `musa_ventas`, `musa_clientes`, `musa_organizacion`, `musa_reportes`); en la nube, bases separadas (o un *elastic pool*) | Una base con un esquema por contexto (más fácil, pero invita a hacer JOIN entre contextos). Una instancia por contexto (5 × 637 MiB: no cabe) | Sin FK entre contextos: las 5 FK cruzadas pasan a copias locales | **Ninguna consulta toca la base de otro contexto** (prueba de arquitectura); cada usuario de base solo tiene permisos en la suya |
+| **D4** | **Copias locales alimentadas por eventos** para los datos de referencia de otro contexto (clientes, sucursales, empleados y nombres de producto en Ventas; países en Clientes) | Preguntar por HTTP en cada pedido (acopla la disponibilidad: si Clientes cae, no se vende). Base compartida (deshace la distribución) | Consistencia eventual: una copia puede ir unos segundos detrás | El retraso de las copias se mide; una alerta salta si pasa de un umbral |
+| **D5** | **Saga orquestada por Ventas**: la reserva de stock en Catálogo es una llamada síncrona con compensación; todo lo demás, por eventos | Coreografía pura por eventos (el stock queda «en vuelo» y es difícil razonar sobre la sobreventa). Transacción distribuida (2PC: fuera de alcance) | Ventas depende de Catálogo **solo** para reservar | **Cero sobreventa** con N compradores simultáneos (el ejercicio 95, distribuido) |
+| **D6** | **Outbox e inbox en `Shared.Communication`**: el evento se guarda en la misma transacción que el cambio y un relevo lo publica; cada consumidor ignora lo que ya procesó | Comprar (MassTransit, con outbox; su v9 pasó a licencia comercial). Dejarlo como está (crear un producto ya no es atómico hoy) | Una tabla de outbox y una de inbox por base de contexto | Apagar RabbitMQ durante la operación no pierde ni duplica nada |
+| **D7** | **Ventas conserva el event sourcing** de Orders y **proyecta** `Pedidos` y `DetallePedidos` a SQL Server con las columnas exactas de SQLDeep | Abandonar el event sourcing (pierde la fortaleza de Scattered). Event sourcing sin proyección relacional (los ejercicios no tendrían dónde correr) | Dos representaciones del pedido: la de eventos manda y la relacional se deriva | La proyección coincide con los eventos; los 100 ejercicios dan la respuesta oficial |
+| **D8** | **`PedidoID` entero** asignado por Ventas, conservando los IDs 1–200 del historial; el `AggregateId` del event store se deriva del entero | Solo `Guid` (rompe las comparaciones con SQLDeep). Solo entero (el event store de Scattered usa `Guid`) | Dos identificadores con una correspondencia fija | Una prueba de ida y vuelta entero ↔ `Guid` |
+| **D9** | **Los 200 pedidos históricos se importan como eventos** (`OrderCreated` v2 con su fecha original más sus transiciones) | Cargarlos solo en la proyección (los eventos y la tabla no coincidirían). No importarlos (Reportes no tendría historia) | Una herramienta de importación idempotente | Conteos y totales iguales a SQLDeep tras importar |
+| **D10** | **Contratos versionados**: `OrderCreated` v2 convive con v1, y los consumidores leen las dos | Cambiar el contrato en caliente (rompe a los consumidores). Un evento nuevo con otro nombre por cada cambio (multiplica tipos) | El código de lectura entiende dos versiones mientras haya mensajes v1 | Pruebas de contrato con ejemplos grabados de v1 y v2 |
+| **D11** | **Plataforma de nube agnóstica, Azure de referencia**: .NET 10 LTS, imágenes por servicio, Aspire orquesta todo y publica a Azure Container Apps | Kubernetes en v1 (más operación de la que el volumen justifica). Un proveedor sin abstracciones (atadura) | Adaptadores: Consul → DNS de la plataforma, Vault → Key Vault; RabbitMQ en local y en la nube (o Service Bus como adaptador, después) | El sistema completo se levanta desde cero con un comando, en local y en la nube |
+| **D12** | **Logs, métricas y trazas por OpenTelemetry**; Graylog sale del perfil `nucleo` | Mantener Graylog + Elasticsearch siempre (1 GB solo para logs). Sin observabilidad (no se puede operar) | Un presupuesto de retención para lo que se guarda | Una petición se sigue de punta a punta entre servicios (traza única) |
+| **D13** | **Los datos de pago no se guardan**: el modelo de Musa no los tiene | Guardar la tarjeta cifrada (sigue siendo un dato regulado sin necesidad). Mantenerla como hoy (en claro) | El pago real será un contexto aparte, «después», con aprobación humana | Ningún evento ni tabla contiene un número de tarjeta (prueba de escaneo) |
+
+## Riesgos (hoja K.7)
+| Riesgo | Impacto | Severidad | Frecuencia | Respuesta | Dueño |
+|---|---|---|---|---|---|
+| Un evento se pierde entre la base y RabbitMQ | Pedido sin recibo; copias desactualizadas | Alta | Media | **Resolver antes** (D6, outbox) | Plataforma |
+| Un evento llega dos veces | Stock o avisos duplicados | Alta | Alta (entrega «al menos una vez») | **Resolver antes** (D6, inbox) | Plataforma |
+| Sobreventa por dos compradores simultáneos | Venta de algo que no hay | Alta | Baja | **Resolver antes** (D5, reserva atómica) | Catálogo |
+| Una copia local atrasada (cliente recién creado que Ventas aún no ve) | Un pedido rechazado por un cliente que sí existe | Media | Media | **Mitigar**: el error lo explica; se reintenta | Ventas |
+| La migración del historial sale distinta de SQLDeep | Reportes con números falsos | Alta | Media | **Resolver antes**: conteos, totales y los 100 ejercicios como verificación | Ventas y Reportes |
+| SQL Server agota la memoria de Docker (637 MiB más el resto) | Caídas como las de Graylog | Media | Media | **Mitigar**: una sola instancia, perfiles, presupuesto medido | Plataforma |
+| Deriva de contratos entre servicios | Un consumidor que deja de entender | Media | Media | **Mitigar**: D10 y pruebas de contrato | Todos |
+| Eventos viejos con tarjeta en claro en el event store de Orders | Dato regulado guardado | Alta | Cierta (ya existen) | **Resolver antes de la nube**: purgar los pedidos de prueba de Scattered al migrar | Ventas |
+| Atadura a Azure | Costo de salida | Media | Baja | **Aceptar con registro** (D11, adaptadores) | Arquitectura |
+| Los registros de Consul no persisten | Servicios que no arrancan tras reiniciar | Media | Media | **Mitigar**: registro automático al arrancar el servicio | Plataforma |
+
+## Puerta de salida
+- [x] Cada contexto tiene su escalón (proceso propio) y su porqué.
+- [ ] El decisor revisó las decisiones D1–D13 antes de la fecha de corte.
+- [x] Cada riesgo tiene respuesta y dueño.
