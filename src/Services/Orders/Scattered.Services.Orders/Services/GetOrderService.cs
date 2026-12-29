@@ -59,6 +59,6 @@ public class GetOrderService : IGetOrderService
                 await _productNameService.GetProductName(p.ProductId, cancellationToken)));
 
         return new OrderResponse(orderDetails.Id, orderDetails.Status.ToString(), orderDetails.Delivery,
-            orderDetails.PaymentInformation, products.ToList());
+            PaymentInformation: null, products.ToList());   // R-sin-datos-de-pago: tampoco la de los pedidos viejos
     }
 }

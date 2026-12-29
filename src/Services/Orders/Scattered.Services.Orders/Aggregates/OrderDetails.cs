@@ -7,7 +7,6 @@ namespace Scattered.Services.Orders.Aggregates;
 public class OrderDetails : Aggregate, IApply<OrderCreated>, IApply<OrderPaid>, IApply<OrderDispatched>, IApply<OrderCompleted>
 {
     public DeliveryDetails Delivery { get; private set; } = default!;
-    public PaymentInformation PaymentInformation { get; private set; } = default!;
     public List<ProductQuantity> Products { get; private set; } = new List<ProductQuantity>();
     public OrderStatus Status { get; private set; }
 
@@ -18,7 +17,6 @@ public class OrderDetails : Aggregate, IApply<OrderCreated>, IApply<OrderPaid>, 
     public void Apply(OrderCreated ev)
     {
         Delivery = ev.Delivery;
-        PaymentInformation = ev.PaymentInformation;
         Products = ev.Products; 
         Status = OrderStatus.Created;
         ApplyChange(ev);

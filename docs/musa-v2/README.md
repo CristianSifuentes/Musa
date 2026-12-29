@@ -94,6 +94,13 @@ La instancia única de D2 ya es parte del núcleo: `scattered-sqlserver`, con la
 
 **Medido:** SQL Server usa **1,14 GiB** recién arrancado y vacío, casi el doble de los 637 MiB anotados en D2 (aquel era el de SQLDeep, medido en otro momento). Con él, el núcleo mide 1 990 MiB: dentro de los 3 GB, pero con 1 GB de margen, no 2. **Los dos SQL Server a la vez no caben**: detén `musa-sqlserver` mientras trabajas en Scattered (`levantar.sh` lo lista en su aviso de memoria). Verificado: línea base 35/35; `memoria.sh` OK.
 
+## Tarjetas: Orders deja de guardarlas (29/12/2026)
+Hasta hoy cada pedido nuevo guardaba en Mongo el número de tarjeta y el CVV en claro (`OrderCreated` v1), los publicaba en RabbitMQ dentro del mensaje de dominio y los devolvía en `GET /order/{id}`. Guardar el CVV está prohibido por PCI DSS en cualquier caso. Desde este cambio (D13, regla `R-sin-datos-de-pago`):
+- la API **sigue aceptando** `paymentInformation` (el contrato HTTP no cambia; `flujos.sh` sigue mandándola), pero **no se guarda**: el evento se escribe con `PaymentInformation = null`;
+- **no viaja** en el mensaje a RabbitMQ y **no vuelve** en la respuesta, tampoco la de los pedidos viejos.
+
+Verificado: 3 pruebas unitarias (que fallan si la tarjeta vuelve al evento, probado), y 2 comprobaciones nuevas en `flujos.sh`, que crece a **37/37**. **Pendiente, antes de la nube:** los 61 eventos viejos que todavía tienen tarjeta; purgarlos es una migración de datos aparte.
+
 ## Lo que el paso 1.4 dejó fuera a propósito
 Sin vulnerabilidades conocidas, pero sin la última versión. Cada uno cambia la API de Scattered y merece su propio paso:
 

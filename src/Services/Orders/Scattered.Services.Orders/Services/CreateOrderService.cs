@@ -48,7 +48,9 @@ public class CreateOrderService : ICreateOrderService
         Guid createdOrderId = Guid.NewGuid();
 
         OrderDetails orderDetails = new OrderDetails(createdOrderId);
-        orderDetails.Apply(new OrderCreated(createOrder.DeliveryDetails, createOrder.PaymentInformation,
+        // R-sin-datos-de-pago (D13): la petición todavía puede traer la tarjeta (el contrato HTTP no cambia, para no romper a
+        // nadie), pero no se guarda en el evento ni viaja en ningún mensaje.
+        orderDetails.Apply(new OrderCreated(createOrder.DeliveryDetails, PaymentInformation: null,
             createOrder.Products));
 
         return orderDetails;
@@ -69,7 +71,7 @@ public class CreateOrderService : ICreateOrderService
 
 
         OrderResponse orderResponse = new OrderResponse(orderDetails.Id, orderDetails.Status.ToString(),
-            orderDetails.Delivery, orderDetails.PaymentInformation, products.ToList());
+            orderDetails.Delivery, PaymentInformation: null, products.ToList());
         return orderResponse;
     }
 

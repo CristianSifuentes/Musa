@@ -61,6 +61,18 @@ pedido=$(json 'd["value"]["orderId"]')
 pedir GET "https://localhost:60220/order/$pedido"
 [ "$codigo" = 200 ] && [ "$(json 'd["value"]["products"][0]["name"]')" = "$nombre (editado)" ] \
   && marcar OK "el pedido muestra el nombre del producto" || marcar FALLA "el pedido muestra el nombre del producto" "${ultimo:0:160}"
+# R-sin-datos-de-pago (D13): la petición trae una tarjeta, pero no vuelve en la respuesta ni queda en el event store.
+case "$ultimo" in *4111111111111111*) marcar FALLA "el pedido no devuelve la tarjeta" "la respuesta trae el número";;
+                  *) marcar OK "el pedido no devuelve la tarjeta";; esac
+# Solo los eventos escritos en esta corrida: los 223 viejos (v1) todavía la tienen y se purgan antes de la nube.
+tarjetas=$(docker exec MongoDb mongosh -u scatteredUser -p scatteredPassword --authenticationDatabase admin --quiet scattered --eval "
+  const nuevos = db.EventsOrders.find({ _id: { \$gte: ObjectId.createFromTime($marca) } }).toArray();
+  print(nuevos.length + ' ' + nuevos.filter(e => JSON.stringify(e).includes('4111111111111111')).length)" 2>&1 | tail -1)
+case "$tarjetas" in
+  "0 "*) marcar FALLA "el event store no guarda la tarjeta" "no se encontró ningún evento de esta corrida: ${tarjetas:0:100}";;
+  *" 0") marcar OK "el event store no guarda la tarjeta";;
+  *) marcar FALLA "el event store no guarda la tarjeta" "eventos de esta corrida / con tarjeta: $tarjetas";;
+esac
 pedir GET "https://localhost:60220/order/getorderstatus/$pedido"
 [ "$(json 'd["value"]["orderStatus"]')" = "Created" ] && marcar OK "estado Created (location)" || marcar FALLA "estado Created (location)" "${ultimo:0:160}"
 pedir PUT "https://localhost:60220/order/markaspaid?orderId=$pedido"; esperado 202 "marcar pagado"

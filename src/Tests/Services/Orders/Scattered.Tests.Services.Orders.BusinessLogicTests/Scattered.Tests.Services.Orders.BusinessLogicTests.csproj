@@ -24,6 +24,7 @@
 
     <ItemGroup>
       <ProjectReference Include="..\..\..\..\Services\Orders\Scattered.Services.Orders.BusinessLogic\Scattered.Services.Orders.BusinessLogic.csproj" />
+      <ProjectReference Include="..\..\..\..\Services\Orders\Scattered.Services.Orders\Scattered.Services.Orders.csproj" />
     </ItemGroup>
 
 </Project>

@@ -130,20 +130,20 @@ Tabla de severidad y frecuencia con respuesta y dueño: [estación 4](docs/musa-
 - Rama `features/musa-v2` → `develop` → `main`.
 - Un commit atómico por paso, revisado en VS Code antes del commit.
 - Todo cambio de estructura actualiza este archivo en el mismo commit.
-- La línea base (`tools/verificacion/flujos.sh`, 35/35) se corre en cada paso; un flujo viejo solo sale de ella cuando se retira de forma explícita.
+- La línea base (`tools/verificacion/flujos.sh`, 37/37) se corre en cada paso; un flujo viejo solo sale de ella cuando se retira de forma explícita.
 - `tools/verificacion/verificar.sh` corre todas las funciones de aptitud que existen y las pruebas unitarias; tiene que quedar en verde antes de cada commit de un paso.
 
 ## Funciones de aptitud
 | Propiedad que protege | Cómo se mide | Umbral | Cuándo corre |
 |---|---|---|---|
-| No disrupción | [`tools/verificacion/flujos.sh`](tools/verificacion/README.md): 35 comprobaciones de los flujos de hoy | 35/35 | Cada paso |
+| No disrupción | [`tools/verificacion/flujos.sh`](tools/verificacion/README.md): 37 comprobaciones de los flujos de hoy (35 del paso 1.1 + 2 de «sin datos de pago») | 37/37 | Cada paso |
 | Datos fieles a SQLDeep | Conteos por base y **los 89 ejercicios de lectura contra Reportes** ([`datos.sh`](tools/verificacion/README.md) por tabla, [`ejercicios.sh`](tools/verificacion/README.md) los 89) | 1 020 filas; 89/89 | Cada cambio de datos o de proyección |
 | Fronteras de contexto | [`tools/verificacion/fronteras.sh`](tools/verificacion/README.md): cada usuario de contexto intenta leer, escribir y cambiar el esquema en su base y leer las demás (41 comprobaciones). Falta la prueba de código cuando existan los repositorios | 0 violaciones | Cada build |
 | Entrega confiable | Caos: apagar RabbitMQ o un servicio durante N pedidos | 0 perdidos, 0 duplicados | Cada cambio en la mensajería |
 | Sin sobreventa | N compradores simultáneos por la última unidad | 0 | Cada cambio en Catálogo o Ventas |
 | Contratos | Ejemplos grabados de cada evento (v1 y v2) | 100 % leídos | Cada build |
 | Memoria | [`tools/verificacion/memoria.sh`](tools/verificacion/README.md): el núcleo (los servicios de compose sin perfil) medido con `docker stats`, y los procesos .NET medidos con `top` (incluye la memoria comprimida) | Núcleo ≤ 3 GB; .NET ≤ 2,5 GB | Cada cambio de infraestructura o servicio nuevo |
-| Sin datos de pago | Escaneo de eventos y tablas | 0 tarjetas | Cada build |
+| Sin datos de pago | Hoy: Orders ya no guarda, publica ni devuelve la tarjeta (3 pruebas `R_sin_datos_de_pago`, y `flujos.sh` revisa la respuesta y los eventos de cada corrida). Falta: purgar las tarjetas de los eventos viejos y escanear todas las tablas | 0 tarjetas en lo nuevo; 0 en todo, antes de la nube | Cada build |
 | Reproducible | Clon nuevo, sin `.env`, binarios ni volúmenes: `tools/verificacion/levantar.sh` y luego `verificar.sh` | Un comando; todo en verde | Cada versión |
 | Reglas sin infraestructura | Las pruebas de dominio corren sin SQL Server, RabbitMQ ni HTTP; cada regla y cada adversario tienen un identificador que una prueba cita, y un script falla si alguno queda sin prueba | 100 % de las reglas y adversarios | Cada build, desde el paso 3 |
 | Reservas que no se quedan | Ninguna reserva sin confirmar dura más de 15 minutos | 0 | Cada cambio en Catálogo o Ventas |

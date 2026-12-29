@@ -1,6 +1,7 @@
 namespace Scattered.Services.Orders.Dto;
 
-public record OrderResponse(Guid OrderId, string orderStatus, DeliveryDetails DeliveryDetails, PaymentInformation PaymentInformation,
+/// <summary><c>PaymentInformation</c> se conserva en el contrato para no romper a quien lo lee, pero siempre llega <c>null</c> (D13).</summary>
+public record OrderResponse(Guid OrderId, string orderStatus, DeliveryDetails DeliveryDetails, PaymentInformation? PaymentInformation,
     List<ProductQuantityName> Products);
 
 public record ProductQuantityName(int ProductId, int Quantity, string Name);
