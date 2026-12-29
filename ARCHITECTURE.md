@@ -22,7 +22,7 @@ Un estilo mixto, el más simple coherente con el objetivo:
 | Contexto | Hoy (`integration-flow`) | v2 | Base de datos | Publica |
 |---|---|---|---|---|
 | Catálogo | `Services/Products` (MySQL + Mongo) | Categorías + Productos (escritura relacional, vista Mongo) | `musa_catalogo` + Mongo | `ProductoCreado`, `ProductoModificado`, `PrecioCambiado`, `StockCambiado`, `ProductoRetirado`, `CategoriaCreada` |
-| Ventas | `Services/Orders` (event store en Mongo) | Pedidos de Musa con saga, estados validados y proyección relacional | event store Mongo + `musa_ventas` (proyección) | `PedidoCreado` v2, `PedidoPagado`, `PedidoDespachado`, `PedidoCompletado`, `PedidoCancelado` (estados de Scattered, D14) |
+| Ventas | `Services/Orders` (event store en Mongo) | Pedidos de Musa con saga, estados validados y proyección relacional | event store Mongo + `musa_ventas` (proyección) | `PedidoCreado`, `PedidoPagado`, `PedidoDespachado`, `PedidoCompletado`, `PedidoCancelado`, `PedidoFallido` (estados de Scattered, D14). Dentro, su event store guarda `OrderCreated` v1 y v2 |
 | Clientes | — | Tipos de cliente + clientes | `musa_clientes` | `ClienteRegistrado`, `ClienteModificado`, `TipoClienteCreado` |
 | Organización | — | Países, sucursales y empleados | `musa_organizacion` | `PaisCreado`, `SucursalAbierta`, `SucursalModificada`, `EmpleadoContratado`, `EmpleadoModificado` |
 | Notificaciones | `Services/Emails` (stub) | Recibos y avisos a partir de los eventos de Ventas | inbox propio | — |
@@ -79,7 +79,7 @@ flowchart LR
 2. Ventas valida **contra sus copias locales** el cliente y, si es de mostrador, la sucursal y el empleado (los dos o ninguno: un pedido en línea trae dirección de envío, D15).
 3. Ventas reserva el stock en Catálogo, que lo hace de forma atómica.
 4. Ventas guarda los eventos y la entrada del outbox en la misma transacción.
-5. El relevo publica `PedidoCreado` v2.
+5. El relevo publica `PedidoCreado`.
 6. Notificaciones envía el recibo (con inbox, sin duplicados) y Reportes actualiza su proyección.
 
 Si el paso 4 falla, Ventas **compensa** liberando el stock reservado.
@@ -92,6 +92,7 @@ Si el paso 4 falla, Ventas **compensa** liberando el stock reservado.
 - Glosario completo: [estación 2](docs/musa-v2/02-descubrimiento.md#glosario-del-lenguaje-común-hoja-k5).
 
 ## Contratos
+Detalle de campos, versiones, exchanges y rutas: [anexo de la estación 5](docs/musa-v2/05-contratos.md). La spec de una página: [estación 5](docs/musa-v2/05-spec.md).
 - **HTTP:** rutas `/api/<contexto>/…`, documentadas con OpenAPI y con errores en ProblemDetails. Las rutas de hoy (`order-ms/`, `product-ms/`) siguen vivas con aviso de obsolescencia.
 - **Eventos:** cada evento tiene id, tipo, versión, fecha y `traceparent`. Agregar un campo opcional es compatible; cualquier otro cambio es una versión nueva (D10).
 - **Síncrono:** solo la reserva y la liberación de stock (Ventas → Catálogo).
