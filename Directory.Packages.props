@@ -1,0 +1,61 @@
+<Project>
+  <!--
+    Versiones de TODOS los paquetes en un solo lugar (gestión central de NuGet, paso 1.2 de Scattered v2). Cada .csproj dice QUÉ
+    paquete usa; este archivo dice CON QUÉ VERSIÓN. Donde dos proyectos pedían versiones distintas se tomó la más alta que ya
+    existía (no se sube nada todavía: eso es el paso 1.4). Las que están en preview, alpha o beta vienen así del original.
+  -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup Label="Plataforma">
+    <PackageVersion Include="AspNetCore.HealthChecks.MongoDb" Version="6.0.2" />
+    <PackageVersion Include="AspNetCore.HealthChecks.MySql" Version="6.0.2" />
+    <PackageVersion Include="AspNetCore.HealthChecks.Rabbitmq" Version="6.0.2" />
+    <PackageVersion Include="AspNetCore.HealthChecks.UI" Version="6.0.4" />
+    <PackageVersion Include="AspNetCore.HealthChecks.UI.Client" Version="6.0.4" />
+    <PackageVersion Include="AspNetCore.HealthChecks.UI.InMemory.Storage" Version="6.0.4" />
+    <PackageVersion Include="Consul" Version="1.6.10.3" />
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc" Version="2.2.0" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="6.0.3" />
+    <PackageVersion Include="Microsoft.Extensions.Caching.Memory" Version="2.2.0" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.Abstractions" Version="2.2.0" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="6.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="6.0.0" />   <!-- antes: 3.1.3, 6.0.0 -->
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="6.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="8.0.0" />   <!-- antes: 6.0.0, 8.0.0 -->
+    <PackageVersion Include="Microsoft.Extensions.Http" Version="8.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="6.0.0" />
+    <PackageVersion Include="MongoDB.Driver" Version="2.19.0" />
+    <PackageVersion Include="MySql.EntityFrameworkCore" Version="6.0.0" />
+    <PackageVersion Include="Netmentor.ROP.ApiExtensions" Version="1.0.10" />
+    <PackageVersion Include="Newtonsoft.Json" Version="13.0.1" />
+    <PackageVersion Include="RabbitMQ.Client" Version="6.2.2" />
+    <PackageVersion Include="Scrutor" Version="4.1.0" />
+    <PackageVersion Include="Serilog" Version="2.10.0" />
+    <PackageVersion Include="Serilog.AspNetCore" Version="5.0.0" />
+    <PackageVersion Include="Serilog.Sinks.Console" Version="4.0.1" />
+    <PackageVersion Include="Serilog.Sinks.Graylog" Version="2.3.0" />
+    <PackageVersion Include="Swashbuckle.AspNetCore" Version="6.4.0" />
+    <PackageVersion Include="VaultSharp" Version="1.7.0.4" />
+    <PackageVersion Include="Yarp.ReverseProxy" Version="1.1.2" />
+  </ItemGroup>
+  <ItemGroup Label="Pruebas">
+    <PackageVersion Include="coverlet.collector" Version="3.1.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="6.0.2" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.4.0" />   <!-- antes: 16.11.0, 17.4.0 -->
+    <PackageVersion Include="Moq" Version="4.18.2" />   <!-- antes: 4.17.2, 4.18.2 -->
+    <PackageVersion Include="xunit" Version="2.4.2" />   <!-- antes: 2.4.1, 2.4.2 -->
+    <PackageVersion Include="xunit.runner.visualstudio" Version="2.4.5" />   <!-- antes: 2.4.3, 2.4.5 -->
+  </ItemGroup>
+  <ItemGroup Label="Aspire y OpenTelemetry">
+    <PackageVersion Include="Aspire.Hosting.AppHost" Version="13.6.5" />
+    <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="8.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="8.0.0-preview.2.23619.3" />
+    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.7.0-alpha.1" />
+    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.7.0-alpha.1" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.8.1" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.GrpcNetClient" Version="1.6.0-beta.2" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.8.1" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.5.1" />
+  </ItemGroup>
+</Project>

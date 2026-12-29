@@ -11,7 +11,7 @@ El trabajo sigue el *Plan estratégico FDE v2*: diez estaciones, cada una con su
 | 3 · Auditoría | [Tabla de auditoría](03-auditoria.md) | Cerrada |
 | 4 · Tamaño justo y decisiones | [Registro de decisiones y riesgos](04-decisiones.md) | **Aprobada** el 28/12/2026 (D1–D16) |
 | 6 · Arquitectura | [`ARCHITECTURE.md`](../../ARCHITECTURE.md) en la raíz | v0 |
-| 7 · Construir, paso 1 · Plataforma | 1.1 [Línea base de no disrupción](../../tools/verificacion/README.md): 35/35 · 1.2–1.7 .NET 10 LTS, versiones fijas, perfiles de compose | 1.1 hecho |
+| 7 · Construir, paso 1 · Plataforma | 1.1 [Línea base de no disrupción](../../tools/verificacion/README.md): 35/35 · 1.2 versiones centralizadas (`Directory.Packages.props`) · 1.3–1.7 .NET 10 LTS, versiones fijas, perfiles de compose | 1.1 y 1.2 hechos |
 | 8–11 | Blindar, desplegar y medir | Pendiente |
 
 Reglas que gobiernan todo el recorrido:
@@ -19,3 +19,11 @@ Reglas que gobiernan todo el recorrido:
 - **Lo que no está escrito está fuera de alcance.**
 - **Una decisión que no está escrita no existe.**
 - **Un monolito que funciona vale más que microservicios que se caen.**
+
+## Deuda encontrada en el camino
+Lo que ya estaba roto antes de empezar. Se anota aquí para no confundirlo con una regresión, y se arregla en su propio commit:
+
+| Encontrada en | Qué | Por qué |
+|---|---|---|
+| Paso 1.2 | `SubscriptionControllerTest` falla con 500, antes y después del cambio | `WebApplicationFactory` no aplica `launchSettings.json`, así que al servicio no le llega `VAULT-TOKEN`: es el arreglo 1 de Subscriptions, que faltó en las pruebas |
+| Paso 1.2 | Advertencia `NETSDK1206` (`SQLitePCLRaw`, `alpine-x64`) en 8 proyectos, antes y después | Llega de forma transitiva por `AspNetCore.HealthChecks.UI` 6.0.4; se revisa al actualizar paquetes (paso 1.4) |
