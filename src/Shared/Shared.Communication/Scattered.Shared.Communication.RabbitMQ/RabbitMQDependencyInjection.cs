@@ -1,3 +1,5 @@
+using Scattered.Shared.Communication.Consumer.Inbox;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Scattered.Shared.Communication.Consumer;
 using Scattered.Shared.Communication.Consumer.Handler;
 using Scattered.Shared.Communication.Messages;
@@ -57,6 +59,7 @@ public static class RabbitMQDependencyInjection
         IEnumerable<IMessageHandler> handlers)
     {
         serviceCollection.AddSingleton<IMessageHandlerRegistry>(new MessageHandlerRegistry(handlers));
+        serviceCollection.TryAddSingleton<IInbox, InMemoryInbox>();   // por defecto; AddMongoInbox lo reemplaza
         serviceCollection.AddSingleton<IHandleMessage, HandleMessage>();
     }
 

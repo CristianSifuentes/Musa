@@ -82,6 +82,25 @@ pedir GET "https://localhost:60220/order/getorderstatus/$pedido"
 [ "$(json 'd["value"]["orderStatus"]')" = "Completed" ] && marcar OK "estado Completed" || marcar FALLA "estado Completed" "${ultimo:0:160}"
 pedir PUT "https://localhost:60220/order/markaspaid?orderId=00000000-0000-0000-0000-000000000001"; esperado 404 "pedido inexistente → 404"
 en_log Scattered.Services.Orders.Consumer "Order $pedido created" "Orders.Consumer recibió el pedido"
+# Inbox (paso 3.3, D6): el mismo mensaje entregado dos veces produce un solo efecto. Se publica dos veces un OrderResponse
+# capturado (Ejemplos/ de las pruebas de contrato) con un MessageIdentifier y un pedido nuevos.
+inbox_pedido=$(python3 -I - "$RAIZ" <<'PY'
+import json,uuid,subprocess,sys
+raiz=sys.argv[1]
+ej=json.load(open(f'{raiz}/src/Tests/Contracts/Scattered.Tests.Contracts/Ejemplos/OrderResponse.dominio.v1.json'))
+c=ej['cuerpo']; c['MessageIdentifier']=str(uuid.uuid4()); c['Content']['OrderId']=str(uuid.uuid4())
+conf=dict(l.strip().split(' = ',1) for l in open(f'{raiz}/tools/rabbitmq/rabbitmq.conf') if ' = ' in l and not l.startswith('#'))
+cuerpo=json.dumps({"properties":{"type":ej['type'],"delivery_mode":2},"routing_key":"order","payload":json.dumps(c),"payload_encoding":"string"})
+for _ in (1,2):
+    subprocess.run(['curl','-s','-o','/dev/null','-u',f"{conf['default_user']}:{conf['default_pass']}",'-H','content-type: application/json',
+        '-X','POST','http://localhost:15672/api/exchanges/%2F/order.exchange/publish','-d',cuerpo])
+print(c['Content']['OrderId'])
+PY
+)
+en_log Scattered.Services.Orders.Consumer "Order $inbox_pedido created" "inbox: el mensaje llegó al consumer"
+sleep 3   # da tiempo a la segunda entrega
+n=$(grep -c "Order $inbox_pedido created" "$LOGS/Scattered.Services.Orders.Consumer.log" 2>/dev/null)
+[ "$n" = "1" ] && marcar OK "inbox: dos entregas, un solo efecto" || marcar FALLA "inbox: dos entregas, un solo efecto" "el efecto ocurrió $n veces"
 pedir GET "https://localhost:7283/order-ms/order/$pedido"; esperado 200 "gateway público order-ms/ → Orders"
 
 echo "Suscripciones"
