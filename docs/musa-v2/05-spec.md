@@ -10,7 +10,7 @@
 
 **3 · Entradas.** Peticiones JSON a `/api/<contexto>/…` (y las rutas viejas de Scattered, vivas con aviso de obsolescencia). Eventos de integración versionados. La carga inicial: los 9 CSV de SQLDeep y los 200 pedidos históricos importados como eventos (D9).
 
-**4 · Instrucciones (reglas de negocio).** Cada contexto es dueño de sus tablas y de sus reglas: código de producto único, precio y stock ≥ 0, cantidad > 0, emails únicos. Un pedido es de mostrador (sucursal + empleado) o en línea (dirección completa), nunca a medias (D15). Su total es la suma de sus líneas, con el precio de hoy como foto (D16). Los estados siguen Created → Paid → Dispatched → Completed; Cancelled desde Created, Paid o Dispatched, y devuelve el stock; Failed si la saga no se completa (D14). No se valida que el empleado sea de la sucursal (A1).
+**4 · Instrucciones (reglas de negocio).** Cada contexto es dueño de sus tablas y de sus reglas: código de producto único, precio y stock ≥ 0, cantidad > 0, emails únicos. Un pedido es de mostrador (sucursal + empleado) o en línea (dirección completa), nunca a medias (D15). Su total es la suma de sus líneas, con el precio de hoy como foto (D16). Los estados siguen Created → Paid → Dispatched → Completed; Failed si la saga no se completa (D14). **Cancelled desde Created, Paid o Dispatched, y siempre devuelve el stock** (desde Dispatched, el envío regresa); Completed no se cancela: una devolución tras la entrega es otro proceso, fuera de la v1 *(confirmado por el decisor el 29/12/2026)*. No se valida que el empleado sea de la sucursal (A1).
 
 **5 · Operaciones y permisos.** De lectura: todas las `GET` y Reportes. De escritura, cada una con su respuesta a **«¿qué pasa si se usa por error?»**:
 
@@ -21,7 +21,7 @@
 | Cambiar stock a mano | Sobreventa o ventas perdidas | Solo por ajuste con motivo; stock ≥ 0 en la base; la reserva es atómica (D5) |
 | Crear pedido | Pedido duplicado o sin stock | Clave de idempotencia por petición; reserva atómica con compensación; el total lo calcula Ventas, no el cliente |
 | Avanzar estado (pagar, despachar, completar) | Pedido en un estado que no corresponde | Máquina de estados: una transición inválida responde 409 y no escribe |
-| Cancelar pedido | Venta perdida | Solo antes de Completed; devuelve el stock; queda el evento. **Reabrir no existe**: se crea un pedido nuevo |
+| Cancelar pedido | Venta perdida | Solo desde Created, Paid o Dispatched; devuelve el stock; queda el evento. **Reabrir no existe**: se crea un pedido nuevo |
 | Reservar o liberar stock (Ventas → Catálogo) | Stock bloqueado o liberado dos veces | Idempotente por `PedidoID`; liberar algo ya liberado no hace nada |
 | Importar el historial (D9) o reconstruir Reportes | Duplicar o deformar la historia | **Aprobación humana**: comando del operador, nunca un servicio; idempotente; `datos.sh` y `ejercicios.sh` lo verifican |
 | Reenviar mensajes de la cola de muertos | Efecto doble | **Aprobación humana**; el inbox ignora lo ya procesado (D6) |

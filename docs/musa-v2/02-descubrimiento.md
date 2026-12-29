@@ -25,7 +25,7 @@ Una persona: diseña, construye, opera y decide. Revisa cada cambio en VS Code a
 |---|---|---|---|
 | Catálogo | Alta y edición de productos con categoría, precio y stock, con las reglas de SQLDeep (código único, precio ≥ 0, stock ≥ 0) | Pruebas de los `CHECK` y del `UNIQUE` | Ninguno sobre las reglas |
 | Ventas | Crear un pedido de un cliente, en una sucursal y atendido por un empleado, con líneas que guardan la foto del precio | Un pedido de punta a punta entre servicios | Notificación demorada, sí; pedido perdido, no |
-| Ventas | Transiciones En proceso → Enviado → Completado, y Cancelado desde En proceso o Enviado (cancelar devuelve el stock) | Prueba de la máquina de estados | Ninguno |
+| Ventas | Transiciones En proceso → Pagado → Enviado → Completado, y Cancelado desde En proceso, Pagado o Enviado (cancelar siempre devuelve el stock; Completado no se cancela). *Pagado agregado por A2; confirmado en la spec el 29/12/2026* | Prueba de la máquina de estados | Ninguno |
 | Maestros | Altas y cambios de países, sucursales, empleados, tipos de cliente y clientes, que llegan a quien guarda una copia | Copias locales iguales a la fuente | Retraso de segundos (consistencia eventual) |
 | Notificaciones | Recibo al crear un pedido y aviso al cambiar de estado, una sola vez | Un duplicado produce un solo efecto | Retraso, sí; duplicado, no |
 | Reportes | Las 9 tablas juntas, de solo lectura, para responder las preguntas de negocio | **Los 89 ejercicios de lectura dan la respuesta oficial** | Retraso de segundos |
