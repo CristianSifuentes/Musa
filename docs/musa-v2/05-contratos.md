@@ -1,6 +1,6 @@
 # Anexo de la estación 5 · Contratos
 
-[← Spec](05-spec.md) · [Decisiones](04-decisiones.md)
+[← Spec](05-spec.md) · [Decisiones](04-decisiones.md) · [Mitigaciones](#escrituras-qué-pasa-si-se-usan-por-error)
 
 > **Borrador para revisión, 29/12/2026.** Es lo que cada contexto promete a los demás. Una vez aprobado, cambiarlo sigue las reglas de versión de abajo (D10). Los tipos son los de C#; `?` marca un campo opcional.
 
@@ -22,6 +22,24 @@
 | `Pedidos` · `PedidoID`, `ClienteID`, `SucursalID`, `EmpleadoID`, `FechaPedido`, `Estado`, `Total`, `Notas` (+ 3 de envío) | `Orders` · `OrderId`, `CustomerId`, `BranchId`, `EmployeeId`, `OrderDate`, `Status`, `Total`, `Notes`, `DeliveryStreet`, `DeliveryCity`, `DeliveryCountry`, `TrackingNumber` (sin equivalente en SQLDeep) |
 | `DetallePedidos` · `DetalleID`, `PedidoID`, `ProductoID`, `Cantidad`, `PrecioUnitario` | `OrderLines` · `OrderLineId`, `OrderId`, `ProductId`, `Quantity`, `UnitPrice` |
 | `Estado`: En proceso, Pagado, Enviado, Completado, Cancelado, Fallido | `Status`: Created, Paid, Dispatched, Completed, Cancelled, Failed (D14) |
+
+## Escrituras: qué pasa si se usan por error
+El detalle de la sección 5 de la spec, aprobado por el decisor sección por sección el 29/12/2026.
+
+| Escritura | Si se usa por error | Mitigación |
+|---|---|---|
+| Crear o editar producto, categoría, cliente, país, sucursal o empleado | Un dato equivocado, visible para todos | Reglas en la base. Cada cambio es un evento auditable y se corrige con otra edición. **Nunca se borra:** se retira (`IsActive = 0`) |
+| Cambiar precio | Pedidos nuevos con un precio equivocado | Los pedidos ya creados guardan su foto del precio (`UnitPrice`); el cambio queda en `PriceChanged`, con fecha |
+| Ajustar stock a mano | Sobreventa, o ventas perdidas | Solo como ajuste con motivo (`StockChanged.Reason = Adjustment`). Stock ≥ 0 en la base; la reserva es atómica (D5) |
+| Crear pedido | Un pedido duplicado, o sin stock | Cabecera `Idempotency-Key`; reserva atómica con compensación; el total lo calcula Sales con las líneas, no lo manda el cliente |
+| Pagar, completar | El pedido queda en un estado que no corresponde | Máquina de estados: una transición inválida responde `409` y no escribe nada |
+| Despachar | Una pieza sale sin estar lista | Solo desde `Paid` y **con el número de guía** (`TrackingNumber`): nadie despacha «sin querer», porque necesita un dato que solo existe si la pieza salió. Sin vuelta atrás en la v1 |
+| Cancelar pedido | Una venta perdida | Solo desde `Created` o `Paid` (antes de que la pieza salga); devuelve el stock y queda `OrderCancelled`. **Reabrir no existe:** se crea un pedido nuevo. Después del despacho es una devolución, fuera de la v1 (revisado con Farfetch como referencia: con piezas únicas, sumar al stock algo que viaja sería sobreventa) |
+| Reservar o liberar stock (Sales → Catalog) | Stock bloqueado, o liberado dos veces | Idempotente por `OrderId`: reservar lo ya reservado responde `200`; liberar lo ya liberado, `204` |
+| Importar el historial (D9) o reconstruir Reportes | Duplicar o deformar la historia | **Aprobación humana:** lo corre el operador con un comando, nunca un servicio. Idempotente; `datos.sh` y `ejercicios.sh` lo verifican |
+| Reenviar mensajes de la cola de muertos | Efecto doble | **Aprobación humana.** El inbox ignora lo que ya procesó (D6) |
+
+**Condiciones antes de la nube** (riesgos aceptados para la v1): autenticación de usuarios (JWT), la API key del gateway privado en Vault, y la política de retención de datos personales y de la cola de muertos (LFPDPPP; GDPR si hubiera clientes europeos).
 
 ## Sobre de todo mensaje (v2)
 Hoy (`IntegrationMessage<T>`) lleva `MessageIdentifier`, `Name`, `Content` y `Metadata { CorrelationId, CreatedUtc }`. La v2 **solo agrega** campos opcionales, así que es compatible: un consumidor viejo los ignora, y uno nuevo trata un mensaje sin `Version` como versión 1.
