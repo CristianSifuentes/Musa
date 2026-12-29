@@ -9,6 +9,15 @@ export DOTNET_ROLL_FORWARD=Major   # apuntan a net10.0; si esta máquina no tien
 
 sano() { [ "$(curl -sk -o /dev/null -w '%{http_code}' --max-time 10 "$1/health")" = "200" ]; }
 
+# Memoria: con el Mac de 8 GB casi sin swap libre, los consumers mueren (OutOfMemory, «Stack overflow» sin pila) y la línea
+# base falla en cascada aunque el código esté bien. Se avisa ANTES de arrancar, con lo que hay corriendo de más en Docker.
+libre_mb=$(sysctl -n vm.swapusage 2>/dev/null | sed -E 's/.*free = ([0-9.]+)M.*/\1/' | cut -d. -f1)
+if [ -n "${libre_mb:-}" ] && [ "$libre_mb" -lt 1500 ]; then
+  echo "⚠ Memoria justa: quedan ${libre_mb} MB de swap libre. Contenedores fuera del núcleo en marcha:"
+  docker ps --format '{{.Names}}' | grep -v -x -E 'rabbitmq|consul|vault|MySql|MongoDb' | sed 's/^/    /'
+  echo "  Si la línea base falla con timeouts o «Out of memory», detén esos contenedores (docker stop <nombre>)."
+fi
+
 echo "== Infraestructura núcleo"
 docker compose up -d rabbitmq consul vault mysql mongodb 2>&1 | grep -v 'attribute `version` is obsolete'
 until curl -s -o /dev/null http://localhost:8500/v1/status/leader; do sleep 2; done
