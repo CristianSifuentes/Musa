@@ -18,7 +18,11 @@ namespace Scattered.Tests.Services.Subscriptions.ApiTests;
 
 public class SubscriptionControllerTest
 {
+    // Integración: levanta el servicio completo, y SecretManager le pregunta a Consul por Vault MIENTRAS registra los
+    // servicios (antes de que la prueba pueda reemplazar nada). Necesita la infraestructura: corre en verificar.sh, no en el
+    // CI de GitHub. Hacerla hermética (resolver Vault de forma diferida) queda como deuda en docs/musa-v2/README.md.
     [Fact]
+    [Trait("Category", "Integration")]
     public async Task WhenSubscriptionApi_Then_EventPublished()
     {
         SubscriptionApi subscriptionApi = new SubscriptionApi();

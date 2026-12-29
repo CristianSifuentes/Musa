@@ -25,8 +25,9 @@ jobs:
         run: dotnet restore Scattered.sln
       - name: Compilar
         run: dotnet build Scattered.sln --configuration Release --no-restore
-      - name: Probar
-        run: dotnet test Scattered.sln --configuration Release --no-build --logger "console;verbosity=normal"
+      - name: Probar (sin las de integración)
+        # Las marcadas [Trait("Category", "Integration")] necesitan Consul y Vault: corren en verificar.sh.
+        run: dotnet test Scattered.sln --configuration Release --no-build --filter "Category!=Integration" --logger "console;verbosity=normal"
 
   secretos:
     runs-on: ubuntu-latest
