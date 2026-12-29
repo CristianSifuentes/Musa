@@ -23,6 +23,7 @@ Cada uno es un commit atómico; la línea base (35/35) y `memoria.sh` corren en 
 | 2.1 | **Hecho** | `musa_referencia` con 1 020 filas (stock 9 763, 25 cancelados, tildes bien). Referencia contra sí misma: **89/89** en ≈ 33 s |
 | 2.2 | **Hecho** | `musa_organizacion`: Paises 12, Sucursales 20, Empleados 40 = **72 filas**, iguales a la referencia (`datos.sh`). Las FK internas, los `UNIQUE` y los IDs se conservan |
 | 2.3 | **Hecho** | `musa_clientes`: TiposCliente 4, Clientes 100 = **104 filas**, iguales a la referencia. `PaisID` sin FK |
+| 2.4 | **Hecho** | `musa_catalogo`: Categorias 8, Productos 39 = **47 filas**, iguales a la referencia (stock 9 763). Código único, `CHECK` de precio y stock, FK a categoría: probados. Products (MySQL) sin cambios: 35/35 |
 
 **Lo que encontró el 2.1:**
 - La extracción del PDF partió una cadena en el ejercicio 97 (`'2024-04-` / `01'`). Se buscaron todas las líneas con comillas desbalanceadas: solo esa estaba rota (las del 79 y el 90 son SQL dinámico de varias líneas, legítimo). Se unió y quedó anotado en el archivo.
