@@ -21,7 +21,7 @@
 | Pagar, completar | Estado incorrecto → máquina de estados: `409` sin escribir |
 | Despachar | Pieza que sale sin estar lista → solo desde `Paid` y con número de guía; sin vuelta atrás |
 | Cancelar | Venta perdida → solo desde `Created` o `Paid`; reabrir no existe |
-| Reservar o liberar stock | Doble efecto → idempotente por `OrderId` |
+| Reservar o liberar stock | Doble efecto o pieza bloqueada → idempotente por `OrderId`; vence a los 15 min sin confirmar |
 | Importar historial, reconstruir Reportes, reenviar la cola de muertos | Historia duplicada o efecto doble → **aprobación humana**; idempotente; inbox (D6) |
 
 **6 · Memoria.** Cada contexto guarda lo suyo (D3) y copias locales de lo ajeno, por eventos (D4). Sales guarda eventos (la verdad) y su proyección (D7); Reportes proyecta las 9 tablas; outbox e inbox por base (D6). Datos personales de SQLDeep; nunca tarjetas (D13). La retención se define antes de la nube.
@@ -34,4 +34,4 @@
 
 **10 · Lo que NO hace.** No cobra ni guarda tarjetas. No autentica usuarios. No borra. Sin 2PC ni JOIN entre bases. No valida empleado contra sucursal. No recalcula el historial. No gestiona devoluciones. No envía emails reales. Reportes no escribe. Sin marketplace, Kafka ni Kubernetes. **Nombres:** todo en inglés salvo Reportes (D19).
 
-**Puerta de salida.** [x] Cabe en una página. [x] Cada escritura respondió «¿qué pasa si se usa por error?». [ ] Revisada y firmada por el decisor. *Secciones 1–10 aprobadas una por una el 29/12/2026; falta el anexo y la firma.*
+**Puerta de salida.** [x] Cabe en una página. [x] Cada escritura respondió «¿qué pasa si se usa por error?». [ ] Revisada y firmada por el decisor. *Secciones 1–10 y el anexo aprobados parte por parte el 29/12/2026; falta la firma.*

@@ -2,7 +2,7 @@
 
 [← Spec](05-spec.md) · [Decisiones](04-decisiones.md) · [Mitigaciones](#escrituras-qué-pasa-si-se-usan-por-error)
 
-> **En revisión, 29/12/2026.** Aprobado por el decisor: regla de nombres y tabla de equivalencias; escrituras y mitigaciones; sobre de los mensajes v2; reglas de versión; catálogo de eventos. Es lo que cada contexto promete a los demás. Una vez aprobado, cambiarlo sigue las reglas de versión de abajo (D10). Los tipos son los de C#; `?` marca un campo opcional.
+> **En revisión, 29/12/2026.** Aprobado por el decisor: regla de nombres y tabla de equivalencias; escrituras y mitigaciones; **todo el anexo** (nombres y equivalencias, mitigaciones, sobre v2, reglas de versión, catálogo de eventos, reserva con vencimiento y rutas). Es lo que cada contexto promete a los demás. Una vez aprobado, cambiarlo sigue las reglas de versión de abajo (D10). Los tipos son los de C#; `?` marca un campo opcional.
 
 ## Regla de nombres (punto 3 de la spec, D19)
 - **Todo lo que el sistema nombra va en inglés:** código, eventos, campos, estados, rutas, exchanges, y también las bases y tablas de cada contexto (`musa_sales.dbo.Orders`).
@@ -35,7 +35,7 @@ El detalle de la sección 5 de la spec, aprobado por el decisor sección por sec
 | Pagar, completar | El pedido queda en un estado que no corresponde | Máquina de estados: una transición inválida responde `409` y no escribe nada |
 | Despachar | Una pieza sale sin estar lista | Solo desde `Paid` y **con el número de guía** (`TrackingNumber`): nadie despacha «sin querer», porque necesita un dato que solo existe si la pieza salió. Sin vuelta atrás en la v1 |
 | Cancelar pedido | Una venta perdida | Solo desde `Created` o `Paid` (antes de que la pieza salga); devuelve el stock y queda `OrderCancelled`. **Reabrir no existe:** se crea un pedido nuevo. Después del despacho es una devolución, fuera de la v1 (revisado con Farfetch como referencia: con piezas únicas, sumar al stock algo que viaja sería sobreventa) |
-| Reservar o liberar stock (Sales → Catalog) | Stock bloqueado, o liberado dos veces | Idempotente por `OrderId`: reservar lo ya reservado responde `200`; liberar lo ya liberado, `204` |
+| Reservar o liberar stock (Sales → Catalog) | Stock bloqueado, o liberado dos veces | Idempotente por `OrderId`: reservar lo ya reservado responde `200`; liberar lo ya liberado, `204`. Una reserva sin confirmar vence a los 15 minutos |
 | Importar el historial (D9) o reconstruir Reportes | Duplicar o deformar la historia | **Aprobación humana:** lo corre el operador con un comando, nunca un servicio. Idempotente; `datos.sh` y `ejercicios.sh` lo verifican |
 | Reenviar mensajes de la cola de muertos | Efecto doble | **Aprobación humana.** El inbox ignora lo que ya procesó (D6) |
 
@@ -77,11 +77,11 @@ Cada contexto publica en su exchange `musa.<context>` (tipo *topic*), con la cla
 | | `PriceChanged` | `ProductId`, `OldPrice`, `NewPrice` | Sales (copia), Reportes |
 | | `StockChanged` | `ProductId`, `OldStock`, `NewStock`, `Reason` (`Reservation`, `Release`, `Adjustment`), `OrderId?` | Reportes |
 | | `ProductRetired` | `ProductId` | Sales (copia), Reportes |
-| Sales | `OrderCreated` | `OrderId`, `CustomerId`, `BranchId?`, `EmployeeId?`, `OrderDate`, `Status`, `Total`, `Notes?`, `Delivery? { Street, City, Country }`, `Lines [ { OrderLineId, ProductId, Quantity, UnitPrice } ]` | Notifications, Reportes |
+| Sales | `OrderCreated` | `OrderId`, `CustomerId`, `BranchId?`, `EmployeeId?`, `OrderDate`, `Status`, `Total`, `Notes?`, `Delivery? { Street, City, Country }`, `Lines [ { OrderLineId, ProductId, Quantity, UnitPrice } ]` | Catalog (confirma la reserva), Notifications, Reportes |
 | | `OrderPaid`, `OrderCompleted` | `OrderId`, `OccurredOn` | Notifications, Reportes |
 | | `OrderDispatched` | `OrderId`, `OccurredOn`, `TrackingNumber` (número de guía del envío) | Notifications, Reportes |
-| | `OrderCancelled` | `OrderId`, `OccurredOn`, `Reason` | Notifications, Reportes |
-| | `OrderFailed` | `OrderId`, `OccurredOn`, `Reason` | Reportes |
+| | `OrderCancelled` | `OrderId`, `OccurredOn`, `Reason` | Catalog (libera el stock), Notifications, Reportes |
+| | `OrderFailed` | `OrderId`, `OccurredOn`, `Reason` | Catalog (libera la reserva), Reportes |
 | Subscriptions | `SubscriptionDto`, `UnSubscriptionDto` | Como hoy (`Email`) | Subscriptions.Consumer |
 
 Los montos son `decimal` con 2 decimales; las fechas, UTC en ISO 8601. `Status` viaja con los estados de Scattered (D14); Reportes guarda el texto de Musa.
@@ -102,6 +102,8 @@ El `AggregateId` (Guid) de un pedido v2 se deriva de su `OrderId` (D8); los pedi
 |---|---|---|
 | `POST /api/catalog/reservations` | `{ OrderId, Lines [ { ProductId, Quantity } ] }` | `201` todas reservadas, con el precio de hoy de cada producto (la foto). `409` alguna sin stock: no reserva **ninguna**. `200` si ese `OrderId` ya estaba reservado (idempotente) |
 | `DELETE /api/catalog/reservations/{orderId}` | — | `204` liberada, o ya no existía (idempotente) |
+
+**Vencimiento (aprobado el 29/12/2026).** Si Sales reserva y se cae antes de guardar el pedido, la compensación no corre y una pieza única quedaría bloqueada para siempre. Por eso una reserva **vence a los 15 minutos** si no se confirma (valor en configuración). Catalog la **confirma** al recibir `OrderCreated` y la **libera** al recibir `OrderFailed` u `OrderCancelled`. Una reserva vencida devuelve el stock y emite `StockChanged` con `Reason = Release`.
 
 ## Rutas HTTP por contexto
 | Contexto | Lectura | Escritura |
