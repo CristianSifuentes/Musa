@@ -5,7 +5,11 @@
 set -uo pipefail
 source "$(dirname "$0")/servicios.sh"
 cd "$RAIZ" && mkdir -p "$LOGS"
-export DOTNET_ROLL_FORWARD=Major   # apuntan a net10.0; si esta máquina no tiene el runtime 10 (hoy solo el 11), corren en el más nuevo instalado
+# Los servicios apuntan a net10.0 y corren en el runtime 10, el mismo que en la nube. Sin él, dotnet run fallaría con un
+# mensaje confuso; se avisa antes. (Hasta el 29/12/2026 se usaba DOTNET_ROLL_FORWARD=Major y corrían en el 11.)
+if ! dotnet --list-runtimes | grep -q '^Microsoft.AspNetCore.App 10\.'; then
+  echo "✗ Falta el runtime ASP.NET Core 10. Instálalo (por ejemplo: dotnetup runtime install 10.0 aspnetcore@10.0) y vuelve a correr."; exit 1
+fi
 
 sano() { [ "$(curl -sk -o /dev/null -w '%{http_code}' --max-time 10 "$1/health")" = "200" ]; }
 

@@ -181,7 +181,8 @@ Hace falta [Docker](https://www.netmentor.es/curso/docker) para RabbitMQ, Vault,
 ./tools/local-development/up.sh
 dotnet build Scattered.sln
 dotnet test src/Tests/Services/Orders/Scattered.Tests.Services.Orders.BusinessLogicTests
-# Arranca Products (Api.Write, Api.Read, Consumer), Orders, Orders.Consumer y API Public con DOTNET_ROLL_FORWARD=Major dotnet run
+# Los 10 servicios con su log y la verificación (requiere el runtime ASP.NET Core 10): ver tools/verificacion/README.md
+tools/verificacion/levantar.sh && tools/verificacion/flujos.sh
 curl -k -X POST https://localhost:60320/product -H 'Content-Type: application/json' \
   -d '{"details":{"name":"Monitor 27","description":"IPS 144Hz"},"stock":7,"price":219.99}'     # 201 + ResultDto
 curl -k https://localhost:7283/order-ms/order/00000000-0000-0000-0000-000000000001                # 404 + ResultDto
