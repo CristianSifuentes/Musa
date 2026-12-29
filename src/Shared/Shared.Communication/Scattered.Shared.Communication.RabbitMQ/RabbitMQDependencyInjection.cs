@@ -4,7 +4,6 @@ using Scattered.Shared.Communication.Messages;
 using Scattered.Shared.Communication.Publisher;
 using Scattered.Shared.Communication.RabbitMQ.Consumer;
 using Scattered.Shared.Communication.RabbitMQ.Publisher;
-using Microsoft.AspNetCore.JsonPatch.Adapters;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -29,7 +28,9 @@ public static class RabbitMQDependencyInjection
         });
 
         serviceCollection.AddHealthChecks()
-            .AddRabbitMQ(AddRabbitMqHealthCheck, name: name, failureStatus: HealthStatus.Unhealthy);
+            // HealthChecks.Rabbitmq 8: la conexión se entrega por sus opciones (antes, una Func<IServiceProvider, IConnection>).
+            .AddRabbitMQ((servicios, opciones) => opciones.Connection = AddRabbitMqHealthCheck(servicios),
+                name: name, failureStatus: HealthStatus.Unhealthy);
     }
 
     private static IConnection AddRabbitMqHealthCheck(IServiceProvider serviceProvider)

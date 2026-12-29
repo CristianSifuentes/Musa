@@ -1,12 +1,14 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <RootNamespace>Scattered.Shared.Communication</RootNamespace>
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="Microsoft.AspNetCore.Mvc"/>
-        <PackageReference Include="Microsoft.Extensions.Hosting"/>
     </ItemGroup>
 
     <Import Project="../../../../GlobalSettings.msbuild"/>
+  <ItemGroup>
+    <!-- ConsumerController hereda de Controller: viene en el framework compartido de ASP.NET Core, no en el paquete Mvc 2.2 de 2018. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
 </Project>

@@ -25,7 +25,7 @@ public static class Extensions
             http.AddStandardResilienceHandler();
 
             // Turn on service discovery by default
-            http.UseServiceDiscovery();
+            http.AddServiceDiscovery();   // UseServiceDiscovery era el nombre de la preview 8.0; el estable es AddServiceDiscovery
         });
 
         return builder;

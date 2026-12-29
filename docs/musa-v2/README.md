@@ -21,11 +21,22 @@ Reglas que gobiernan todo el recorrido:
 - **Un monolito que funciona vale más que microservicios que se caen.**
 
 ## Deuda encontrada en el camino
-Lo que ya estaba roto antes de empezar. Se anota aquí para no confundirlo con una regresión, y se arregla en su propio commit:
+Lo que ya estaba roto antes de empezar. Se anota para no confundirlo con una regresión, y se arregla en su propio commit.
 
-| Encontrada en | Qué | Por qué |
-|---|---|---|
-| Paso 1.2 | `SubscriptionControllerTest` falla con 500, antes y después del cambio | `WebApplicationFactory` no aplica `launchSettings.json`, así que al servicio no le llega `VAULT-TOKEN`: es el arreglo 1 de Subscriptions, que faltó en las pruebas |
-| Paso 1.2 | Advertencia `NETSDK1206` (`SQLitePCLRaw`, `alpine-x64`) en 8 proyectos, antes y después | Llega de forma transitiva por `AspNetCore.HealthChecks.UI` 6.0.4; se revisa al actualizar paquetes (paso 1.4) |
-| Paso 1.3 | **14 paquetes con vulnerabilidades conocidas** (1 crítica, 7 altas, 6 moderadas), que ya estaban con net8.0. Con net10.0, NuGet audita también las dependencias transitivas y los destapó | Origen: `AspNetCore.HealthChecks.UI` 6.0.4 trae 8 (AutoMapper, KubernetesClient, YamlDotNet, SQLitePCLRaw, JWT…); `MongoDB.Driver` 2.19 trae SharpCompress y Snappier; `HealthChecks.MySql` trae MySqlConnector 2.0; `Microsoft.AspNetCore.Mvc` 2.2 trae Cryptography.Xml; los OpenTelemetry 1.7–1.8 traen OpenTelemetry.Api 1.8.0; `Aspire.Hosting.AppHost` y `MySql.EntityFrameworkCore` traen System.Drawing.Common 4.7.0 (crítica). **Se resuelven en el paso 1.4**; mientras tanto, `NuGetAuditMode=direct` en `Directory.Packages.props`, marcado como temporal |
-| Paso 1.3 | Una corrida de la línea base dio 20/35: la primera escritura de producto no obtuvo respuesta HTTP y todo lo que dependía de ella falló en cascada. No llegó a la base (no quedó ningún producto huérfano) | **No se reprodujo** en tres arranques en frío completos (35/35 cada uno; primera escritura en 0,6 s). `flujos.sh` ahora muestra el error exacto de `curl` cuando no hay respuesta, para diagnosticarlo si vuelve |
+| Encontrada en | Qué | Causa | Estado |
+|---|---|---|---|
+| Paso 1.2 | `SubscriptionControllerTest` fallaba con 500 | **Verificada en el 1.4:** `TestServer` de `Mvc.Testing` 6.0.2 no implementa `PipeWriter.UnflushedBytes`, que `System.Text.Json` usa desde .NET 8 al escribir la respuesta. (La hipótesis anotada en el 1.2, la falta de `VAULT-TOKEN`, era incorrecta: la prueba usa un publicador falso) | **Resuelta en el 1.4** (`Mvc.Testing` 10.0.16) |
+| Paso 1.2 | Advertencia `NETSDK1206` (`SQLitePCLRaw`, `alpine-x64`) en 8 proyectos | La traía `AspNetCore.HealthChecks.UI` 6.0.4 | **Resuelta en el 1.4** (HealthChecks.UI 9.0.0) |
+| Paso 1.3 | **14 paquetes con vulnerabilidades conocidas** (1 crítica, 7 altas, 6 moderadas), que ya estaban con net8.0 y que NuGet destapó al auditar las dependencias transitivas | `AspNetCore.HealthChecks.UI` 6.0.4 traía 8; `MongoDB.Driver` 2.19 traía SharpCompress y Snappier; `HealthChecks.MySql` traía MySqlConnector; `Microsoft.AspNetCore.Mvc` 2.2 traía Cryptography.Xml; los OpenTelemetry alpha traían OpenTelemetry.Api 1.8.0; `Aspire.Hosting.AppHost` y `MySql.EntityFrameworkCore` traían System.Drawing.Common (crítica) | **Resuelta en el 1.4**: `dotnet list package --vulnerable --include-transitive` no encuentra ninguna; la auditoría completa vuelve a estar activa |
+| Paso 1.3 | Una corrida de la línea base dio 20/35: la primera escritura de producto no obtuvo respuesta HTTP y no llegó a la base | Desconocida: no se reprodujo en tres arranques en frío | Vigilada: `flujos.sh` muestra el error de `curl` si vuelve |
+
+## Lo que el paso 1.4 dejó fuera a propósito
+Sin vulnerabilidades conocidas, pero sin la última versión. Cada uno cambia la API de Scattered y merece su propio paso:
+
+| Paquete | Versión | Disponible | Por qué no ahora |
+|---|---|---|---|
+| RabbitMQ.Client | 6.2.2 → **6.8.1** | 7.x | La 7 es asíncrona de punta a punta: reescribe publishers y consumers de `Shared.Communication`. Por eso `HealthChecks.Rabbitmq` queda en 8.0.2 (la 9 exige la 7) |
+| Aspire.Hosting.AppHost | 13.6.5 | 17.x | Cambio de versión mayor del SDK; entra cuando el AppHost orqueste todo el sistema |
+| Yarp.ReverseProxy | 1.1.2 | 2.x | Se revisa al rehacer las rutas del gateway por contexto |
+| Swashbuckle, Serilog, Consul, VaultSharp | Las de 2021–2022 | Más nuevas | Sin vulnerabilidades; se actualizan cuando su pieza cambie |
+| MongoDB `Guid` | `CSharpLegacy` (subtipo 3) | `Standard` (subtipo 4) | Los 127 eventos guardados están en subtipo 3; pasar a 4 es una migración de datos aparte |
