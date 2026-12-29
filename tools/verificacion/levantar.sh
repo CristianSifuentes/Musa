@@ -29,6 +29,7 @@ echo "== SQL Server: las 5 bases de Musa (idempotente)"
 for i in $(seq 1 60); do [ "$(docker inspect -f '{{.State.Health.Status}}' scattered-sqlserver 2>/dev/null)" = healthy ] && break; sleep 3; done
 docker exec scattered-sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -b -h -1 -i /scripts/crear-bases.sql' \
   | tr -d ' \r' | grep . | tr '\n' ' ' | sed 's/^/  /'; echo
+docker exec scattered-sqlserver bash /scripts/referencia/cargar.sh | sed 's/^/  /'   # el Musa original, vara de los ejercicios
 
 echo "== Vault y Consul (idempotente)"
 sed 's/docker exec -it/docker exec/' tools/vault/config.sh | bash > "$LOGS/vault.log" 2>&1   # «secrets enable» falla si ya existe: es inofensivo

@@ -1,0 +1,13 @@
+# SQL Server de Scattered (núcleo)
+
+| Archivo | Qué es |
+|---|---|
+| `preparar.sh` | Crea el `.env` de la raíz (fuera de git) con la contraseña de `sa` |
+| `crear-bases.sql` | Las 5 bases de Musa, una por contexto (D3) |
+| `datos/` | **Los 9 CSV de SQLDeep, copiados sin cambios** (D17): 1 020 filas |
+| `referencia/` | `01_crear_tablas.sql` y `02_cargar_csv.sql` de SQLDeep **sin cambios**, y `cargar.sh`, que los corre para crear `musa_referencia` |
+| `ejercicios/` | Las 100 respuestas oficiales de `respuestas_tsql_musa.pdf`. El arnés usa las 89 de lectura |
+
+**Origen:** [SQLDeep](https://github.com/CristianSifuentes/SQLDeep), commit `9b6a525` (23/12/2026). Si SQLDeep cambia un CSV o un script, se vuelve a copiar en un commit propio y se corre `tools/verificacion/ejercicios.sh`.
+
+`musa_referencia` es el Musa original: **no la usa ningún servicio**, solo sirve de vara para los ejercicios.

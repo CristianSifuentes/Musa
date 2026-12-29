@@ -17,6 +17,16 @@ Cada uno es un commit atómico; la línea base (35/35) y `memoria.sh` corren en 
 | **2.6** Reportes | Las 9 tablas, solo lectura, con las 1 020 filas | **89/89 contra la referencia** |
 | **2.7** Usuarios por contexto | Un usuario por base con permisos solo en la suya; contraseñas en `.env` | Cada usuario intenta leer las otras bases y no puede: 0 violaciones |
 
+## Avance
+| # | Estado | Resultado |
+|---|---|---|
+| 2.1 | **Hecho** | `musa_referencia` con 1 020 filas (stock 9 763, 25 cancelados, tildes bien). Referencia contra sí misma: **89/89** en ≈ 33 s |
+
+**Lo que encontró el 2.1:**
+- La extracción del PDF partió una cadena en el ejercicio 97 (`'2024-04-` / `01'`). Se buscaron todas las líneas con comillas desbalanceadas: solo esa estaba rota (las del 79 y el 90 son SQL dinámico de varias líneas, legítimo). Se unió y quedó anotado en el archivo.
+- `sqlcmd` arranca con `QUOTED_IDENTIFIER OFF`, y así el ejercicio 80 no puede crear su índice. El arnés usa `-I` (ON, como SSMS y como se generaron las respuestas).
+- La lista exacta de lectura es 1–69, 79–94, 96–98 y 100: el 99 escribe, aunque cae dentro del rango «96–100» del criterio. Son 89.
+
 ## Por qué el arnés no usa el SQL Server de SQLDeep
 Los dos SQL Server no caben juntos en memoria (paso 1.7). La referencia vive en la misma instancia, cargada con los mismos scripts y CSV, así que la comparación es en vivo: también sirve para los ejercicios que dependen de la fecha de hoy (`GETDATE()`), que unos resultados guardados no podrían comparar.
 

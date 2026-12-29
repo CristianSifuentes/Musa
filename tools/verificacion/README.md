@@ -7,7 +7,14 @@ tools/verificacion/levantar.sh   # infraestructura núcleo + Vault/Consul + comp
 tools/verificacion/flujos.sh     # las 35 comprobaciones; sale con 1 si alguna falla
 tools/verificacion/detener.sh    # detiene los 10 servicios (no toca Docker)
 tools/verificacion/memoria.sh    # función de aptitud «Memoria»: el núcleo de Docker ≤ 3 GB; sale con 1 si no
+tools/verificacion/ejercicios.sh # función de aptitud «Datos fieles»: los 89 ejercicios de lectura, referencia contra Reportes
 ```
+
+### Los 89 ejercicios (`ejercicios.sh`)
+- Corre la **respuesta oficial** de cada ejercicio de lectura de SQLDeep (`tools/sqlserver/ejercicios/NNN.sql`) en dos bases y compara la salida completa: columnas, filas, orden y errores. Por defecto, `musa_referencia` (el Musa original) contra `musa_reportes`.
+- Cada ejercicio corre en una transacción que se deshace: los que crean vistas, funciones o índices no dejan nada.
+- Las salidas quedan en `tools/local-development/logs/ejercicios/a` y `b`; si uno difiere, el script imprime el `diff` que hay que correr.
+- `tools/verificacion/ejercicios.sh musa_referencia musa_referencia` prueba el propio arnés: corre todo dos veces sobre la misma base, así que también detecta un resultado no determinista.
 
 | Grupo | Comprobaciones |
 |---|---|
