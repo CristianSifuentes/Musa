@@ -1,0 +1,127 @@
+# ARCHITECTURE.md · Scattered v2 (dominio Musa)
+
+> **v0, estación 4 cerrada en borrador.** Describe el destino de la rama `features/musa-v2`; lo que ya existe en `integration-flow` se marca como «hoy». Se actualiza en el mismo commit que cambia la estructura. Recorrido completo: [`docs/musa-v2/`](docs/musa-v2/README.md).
+
+## Propósito
+Un sistema distribuido para **Musa**, una tienda de arte con 20 sucursales en 12 países: catálogo, clientes, organización, ventas, notificaciones y reportes, sobre las 9 tablas de [SQLDeep](https://github.com/CristianSifuentes/SQLDeep). Debe evolucionar sin romper lo que ya funciona y poder crecer en la nube sin atarse a un proveedor. El éxito se mide con el criterio de la [estación 1](docs/musa-v2/01-intencion.md#criterio-de-éxito-propuesto-lo-firma-el-decisor).
+
+## Qué NO es
+- **No es una reescritura:** Scattered evoluciona en su lugar, y las rutas y los flujos de hoy siguen vivos mientras migran.
+- **No es un microservicio por tabla:** son 6 contextos.
+- **No usa transacciones distribuidas** (2PC) **ni JOIN entre bases.**
+- **No guarda datos de pago.**
+- **No usa Kafka ni Kubernetes en la v1.**
+- **No es la fuente de los ejercicios:** SQLDeep sigue siéndolo. Aquí corren contra la base de Reportes, como verificación.
+
+## Estilo y mapa de módulos
+Un estilo mixto, el más simple coherente con el objetivo:
+- **servicios por contexto**, con contratos;
+- **orientado a eventos** entre contextos;
+- **CQRS** en Catálogo y **event sourcing** en Ventas (las dos fortalezas de Scattered).
+
+| Contexto | Hoy (`integration-flow`) | v2 | Base de datos | Publica |
+|---|---|---|---|---|
+| Catálogo | `Services/Products` (MySQL + Mongo) | Categorías + Productos (escritura relacional, vista Mongo) | `musa_catalogo` + Mongo | `ProductoCreado`, `ProductoModificado`, `PrecioCambiado`, `StockCambiado`, `ProductoRetirado`, `CategoriaCreada` |
+| Ventas | `Services/Orders` (event store en Mongo) | Pedidos de Musa con saga, estados validados y proyección relacional | event store Mongo + `musa_ventas` (proyección) | `PedidoCreado` v2, `PedidoEnviado`, `PedidoCompletado`, `PedidoCancelado` |
+| Clientes | — | Tipos de cliente + clientes | `musa_clientes` | `ClienteRegistrado`, `ClienteModificado`, `TipoClienteCreado` |
+| Organización | — | Países, sucursales y empleados | `musa_organizacion` | `PaisCreado`, `SucursalAbierta`, `SucursalModificada`, `EmpleadoContratado`, `EmpleadoModificado` |
+| Notificaciones | `Services/Emails` (stub) | Recibos y avisos a partir de los eventos de Ventas | inbox propio | — |
+| Reportes | — | Proyección de las 9 tablas, solo lectura | `musa_reportes` | — |
+| Suscripciones | `Services/Subscriptions` | Sin cambios; después, enlazada a Clientes | — | `SubscriptionDto` |
+| Gateways | `Api/Public`, `Api/Private` | Rutas por contexto; `reports/` → Reportes | — | — |
+| Plataforma | `Shared/*` | + outbox, inbox, contratos versionados, OpenTelemetry | — | — |
+
+## Diagrama (C4 niveles 1 y 2)
+```mermaid
+flowchart LR
+    cliente(["Cliente o sucursal"]) --> pub["Gateway público · YARP"]
+    sistema(["Job o sistema interno"]) -- "API key" --> priv["Gateway privado · YARP"]
+
+    subgraph ctx["Contextos"]
+        cat["Catálogo<br/>escritura · lectura · consumer"]
+        ven["Ventas<br/>API · consumer"]
+        cli["Clientes"]
+        org["Organización"]
+        noti["Notificaciones<br/>consumer"]
+        rep["Reportes"]
+        sub["Suscripciones"]
+    end
+
+    pub --> cat & ven & cli & org & sub
+    priv -- "reports/" --> rep
+    ven -- "reservar o liberar stock<br/>(síncrono, con compensación)" --> cat
+
+    bus{{"RabbitMQ<br/>outbox → exchanges → inbox"}}
+    cat & ven & cli & org -. "eventos" .-> bus
+    bus -. "copias locales" .-> ven & cli
+    bus -. "proyección de las 9 tablas" .-> rep
+    bus -. "recibos y avisos" .-> noti
+
+    subgraph datos["Datos · una instancia de SQL Server, una base por contexto"]
+        dcat[("musa_catalogo")]
+        dven[("musa_ventas")]
+        dcli[("musa_clientes")]
+        dorg[("musa_organizacion")]
+        drep[("musa_reportes")]
+    end
+    mongo[("MongoDB<br/>vista del catálogo · event store de Ventas")]
+    cat --- dcat & mongo
+    ven --- dven & mongo
+    cli --- dcli
+    org --- dorg
+    rep --- drep
+
+    plat["Consul · Vault · OpenTelemetry"]
+```
+
+**Secuencia de un pedido** (D5, D6):
+1. El cliente envía el pedido.
+2. Ventas valida cliente, sucursal y empleado **contra sus copias locales**.
+3. Ventas reserva el stock en Catálogo, que lo hace de forma atómica.
+4. Ventas guarda los eventos y la entrada del outbox en la misma transacción.
+5. El relevo publica `PedidoCreado` v2.
+6. Notificaciones envía el recibo (con inbox, sin duplicados) y Reportes actualiza su proyección.
+
+Si el paso 4 falla, Ventas **compensa** liberando el stock reservado.
+
+## Conceptos clave
+- **Contexto:** dueño de sus tablas. Nadie más escribe en ellas ni las consulta directamente.
+- **Copia local:** lo que un contexto guarda de otro, alimentado por eventos. Reemplaza a una FK cruzada.
+- **Foto:** un dato copiado en el momento del hecho, que no cambia después (el `PrecioUnitario` de la línea).
+- **Outbox e inbox:** el evento se guarda junto con el cambio y se publica después; quien lo recibe ignora los repetidos.
+- Glosario completo: [estación 2](docs/musa-v2/02-descubrimiento.md#glosario-del-lenguaje-común-hoja-k5).
+
+## Contratos
+- **HTTP:** rutas `/api/<contexto>/…`, documentadas con OpenAPI y con errores en ProblemDetails. Las rutas de hoy (`order-ms/`, `product-ms/`) siguen vivas con aviso de obsolescencia.
+- **Eventos:** cada evento tiene id, tipo, versión, fecha y `traceparent`. Agregar un campo opcional es compatible; cualquier otro cambio es una versión nueva (D10).
+- **Síncrono:** solo la reserva y la liberación de stock (Ventas → Catálogo).
+
+## Restricciones
+- SQL Server (decisión del cliente, D2): **una sola instancia** para que quepa en 4 GB de Docker.
+- .NET 10 LTS; versiones de imágenes y paquetes fijas.
+- Ningún secreto en el repositorio: Vault en local, Key Vault en la nube.
+
+## Decisiones
+D1 a D13, con sus alternativas descartadas: [estación 4](docs/musa-v2/04-decisiones.md#decisiones).
+
+## Riesgos conocidos
+Tabla de severidad y frecuencia con respuesta y dueño: [estación 4](docs/musa-v2/04-decisiones.md#riesgos-hoja-k7).
+
+## Flujos de trabajo
+- Rama `features/musa-v2` → `develop` → `main`.
+- Un commit atómico por paso, revisado en VS Code antes del commit.
+- Todo cambio de estructura actualiza este archivo en el mismo commit.
+- La regresión de `docs/flow/` (30/30) se corre en cada paso hasta que cada flujo viejo se retire de forma explícita.
+
+## Funciones de aptitud
+| Propiedad que protege | Cómo se mide | Umbral | Cuándo corre |
+|---|---|---|---|
+| No disrupción | Los flujos de `docs/flow/` (verificación 30/30) | 100 % | Cada paso |
+| Datos fieles a SQLDeep | Conteos por base y **los 100 ejercicios contra Reportes** | 1 020 filas; 100/100 | Cada cambio de datos o de proyección |
+| Fronteras de contexto | Prueba de arquitectura: ningún acceso a la base de otro contexto | 0 violaciones | Cada build |
+| Entrega confiable | Caos: apagar RabbitMQ o un servicio durante N pedidos | 0 perdidos, 0 duplicados | Cada cambio en la mensajería |
+| Sin sobreventa | N compradores simultáneos por la última unidad | 0 | Cada cambio en Catálogo o Ventas |
+| Contratos | Ejemplos grabados de cada evento (v1 y v2) | 100 % leídos | Cada build |
+| Memoria | Perfil `nucleo` medido con `docker stats` | ≤ 3 GB | Cada cambio de infraestructura |
+| Sin datos de pago | Escaneo de eventos y tablas | 0 tarjetas | Cada build |
+| Reproducible | Levantar desde cero en una máquina limpia | Un comando | Cada versión |
