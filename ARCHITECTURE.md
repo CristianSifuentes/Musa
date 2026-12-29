@@ -21,10 +21,10 @@ Un estilo mixto, el más simple coherente con el objetivo:
 
 | Contexto | Hoy (`integration-flow`) | v2 | Base de datos | Publica |
 |---|---|---|---|---|
-| Catálogo | `Services/Products` (MySQL + Mongo) | Categorías + Productos (escritura relacional, vista Mongo) | `musa_catalogo` + Mongo | `ProductoCreado`, `ProductoModificado`, `PrecioCambiado`, `StockCambiado`, `ProductoRetirado`, `CategoriaCreada` |
-| Ventas | `Services/Orders` (event store en Mongo) | Pedidos de Musa con saga, estados validados y proyección relacional | event store Mongo + `musa_ventas` (proyección) | `PedidoCreado`, `PedidoPagado`, `PedidoDespachado`, `PedidoCompletado`, `PedidoCancelado`, `PedidoFallido` (estados de Scattered, D14). Dentro, su event store guarda `OrderCreated` v1 y v2 |
-| Clientes | — | Tipos de cliente + clientes | `musa_clientes` | `ClienteRegistrado`, `ClienteModificado`, `TipoClienteCreado` |
-| Organización | — | Países, sucursales y empleados | `musa_organizacion` | `PaisCreado`, `SucursalAbierta`, `SucursalModificada`, `EmpleadoContratado`, `EmpleadoModificado` |
+| Catálogo | `Services/Products` (MySQL + Mongo) | Categorías + Productos (escritura relacional, vista Mongo) | `musa_catalog` + Mongo | `ProductCreated`, `ProductUpdated`, `PriceChanged`, `StockChanged`, `ProductRetired`, `CategoryCreated` |
+| Ventas | `Services/Orders` (event store en Mongo) | Pedidos de Musa con saga, estados validados y proyección relacional | event store Mongo + `musa_sales` (proyección) | `OrderCreated`, `OrderPaid`, `OrderDispatched`, `OrderCompleted`, `OrderCancelled`, `OrderFailed` (contratos de integración; el event store guarda sus propios `OrderCreated` v1 y v2) |
+| Clientes | — | Tipos de cliente + clientes | `musa_customers` | `CustomerRegistered`, `CustomerUpdated`, `CustomerTypeCreated` |
+| Organización | — | Países, sucursales y empleados | `musa_organization` | `CountryCreated`, `CountryUpdated`, `BranchOpened`, `BranchUpdated`, `EmployeeHired`, `EmployeeUpdated` |
 | Notificaciones | `Services/Emails` (stub) | Recibos y avisos a partir de los eventos de Ventas | inbox propio | — |
 | Reportes | — | Proyección de las 9 tablas, solo lectura | `musa_reportes` | — |
 | Suscripciones | `Services/Subscriptions` | Sin cambios; después, enlazada a Clientes | — | `SubscriptionDto` |
@@ -58,10 +58,10 @@ flowchart LR
     bus -. "recibos y avisos" .-> noti
 
     subgraph datos["Datos · una instancia de SQL Server, una base por contexto"]
-        dcat[("musa_catalogo")]
-        dven[("musa_ventas")]
-        dcli[("musa_clientes")]
-        dorg[("musa_organizacion")]
+        dcat[("musa_catalog")]
+        dven[("musa_sales")]
+        dcli[("musa_customers")]
+        dorg[("musa_organization")]
         drep[("musa_reportes")]
     end
     mongo[("MongoDB<br/>vista del catálogo · event store de Ventas")]
@@ -79,7 +79,7 @@ flowchart LR
 2. Ventas valida **contra sus copias locales** el cliente y, si es de mostrador, la sucursal y el empleado (los dos o ninguno: un pedido en línea trae dirección de envío, D15).
 3. Ventas reserva el stock en Catálogo, que lo hace de forma atómica.
 4. Ventas guarda los eventos y la entrada del outbox en la misma transacción.
-5. El relevo publica `PedidoCreado`.
+5. El relevo publica `OrderCreated` (el contrato de integración).
 6. Notificaciones envía el recibo (con inbox, sin duplicados) y Reportes actualiza su proyección.
 
 Si el paso 4 falla, Ventas **compensa** liberando el stock reservado.
@@ -92,6 +92,7 @@ Si el paso 4 falla, Ventas **compensa** liberando el stock reservado.
 - Glosario completo: [estación 2](docs/musa-v2/02-descubrimiento.md#glosario-del-lenguaje-común-hoja-k5).
 
 ## Contratos
+Nombres (D19): todo en inglés, también las tablas de cada contexto; Reportes conserva el español de SQLDeep.
 Detalle de campos, versiones, exchanges y rutas: [anexo de la estación 5](docs/musa-v2/05-contratos.md). La spec de una página: [estación 5](docs/musa-v2/05-spec.md).
 - **HTTP:** rutas `/api/<contexto>/…`, documentadas con OpenAPI y con errores en ProblemDetails. Las rutas de hoy (`order-ms/`, `product-ms/`) siguen vivas con aviso de obsolescencia.
 - **Eventos:** cada evento tiene id, tipo, versión, fecha y `traceparent`. Agregar un campo opcional es compatible; cualquier otro cambio es una versión nueva (D10).

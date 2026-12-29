@@ -39,12 +39,12 @@ Una persona: diseña, construye, opera y decide. Revisa cada cambio en VS Code a
 - **Reproducible:** versiones fijas de imágenes y paquetes; el sistema se reconstruye desde cero con un comando.
 
 ## Glosario del lenguaje común (hoja K.5)
-| Término en Scattered | Término de Musa | Qué significa aquí | No confundir con |
+| Término en el código (inglés, D19) | Término de Musa | Qué significa aquí | No confundir con |
 |---|---|---|---|
 | Product | **Producto** (también «obra») | Lo que se vende: código único, categoría, precio de hoy y stock | El precio de la línea |
-| — | **Categoría** | Agrupa productos: Pintura, Escultura, Libros de Arte… | — |
+| Category | **Categoría** | Agrupa productos: Pintura, Escultura, Libros de Arte… | — |
 | Order | **Pedido** | Una venta: cliente + sucursal + empleado + líneas + estado + total | El «carrito» (no existe) |
-| (líneas dentro de `OrderCreated`) | **Detalle del pedido** | Producto × cantidad × **precio unitario al momento de la venta** | `Productos.Precio`, que es el precio de hoy |
+| OrderLine | **Detalle del pedido** | Producto × cantidad × **precio unitario al momento de la venta** | `Productos.Precio`, que es el precio de hoy |
 | Created | **En proceso** | Recién creado | — |
 | Paid | **Pagado** | Pagado y pendiente de despacho. Musa no lo tenía; se conserva de Scattered (A2) | El pago en sí (no se guardan datos de tarjeta) |
 | Dispatched | **Enviado** | Salió de la sucursal o del almacén | — |
@@ -52,10 +52,12 @@ Una persona: diseña, construye, opera y decide. Revisa cada cambio en VS Code a
 | Cancelled *(nuevo)* | **Cancelado** | Anulado; si no se había entregado, devuelve el stock. Se agrega porque el historial tiene 25 | Un pedido borrado (nunca se borra) |
 | Failed | **Fallido** | Estado técnico de Scattered: el pedido no pudo completarse | Cancelado (decisión de negocio) |
 | DeliveryDetails | **Dirección de envío** | Calle, ciudad y país de un pedido en línea (A3) | La sucursal (pedido de mostrador) |
-| ProductName (copia en Orders) | **Copia local** o **foto de referencia** | Lo que un contexto guarda de otro para no depender de él en cada operación | Una caché (la copia es parte del modelo) |
+| Local copy (hoy `ProductName` en Orders) | **Copia local** o **foto de referencia** | Lo que un contexto guarda de otro para no depender de él en cada operación | Una caché (la copia es parte del modelo) |
+| Customer | **Cliente** | Quien compra: nombre, email único, país, ciudad y tipo | Un suscriptor (puede no ser cliente) |
+| Country | **País** | Uno de los 12 de Musa, con su código de dos letras | La ciudad (texto libre) |
 | Subscription | **Suscripción** | Un email que pidió novedades | Un cliente (puede no serlo) |
-| — | **Sucursal** / **Empleado** | Dónde y quién vendió | Vendedor de una plataforma (eso es «después») |
-| — | **Tipo de cliente** | Regular, Premium, Corporativo, VIP | — |
+| Branch / Employee | **Sucursal** / **Empleado** | Dónde y quién vendió | Vendedor de una plataforma (eso es «después») |
+| CustomerType | **Tipo de cliente** | Regular, Premium, Corporativo, VIP | — |
 
 ## Alcance (hoja K.4 · urgente e importante)
 | v1 (importante y urgente) | Después (importante, no urgente) | Fuera |

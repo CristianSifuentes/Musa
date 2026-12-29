@@ -36,8 +36,8 @@ docker exec scattered-sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -S loc
 docker exec scattered-sqlserver bash /scripts/referencia/cargar.sh | sed 's/^/  /'   # el Musa original, vara de los ejercicios
 docker exec scattered-sqlserver bash /scripts/contextos/cargar.sh | sed 's/^/  /'    # tablas y datos iniciales por contexto
 ( set -a; . ./.env; set +a   # un usuario por contexto (paso 2.7); las contraseñas viajan por entorno, no en la línea de comandos
-  docker exec -e SCATTERED_SQL_CATALOGO_PASSWORD -e SCATTERED_SQL_VENTAS_PASSWORD -e SCATTERED_SQL_CLIENTES_PASSWORD \
-    -e SCATTERED_SQL_ORGANIZACION_PASSWORD -e SCATTERED_SQL_REPORTES_PASSWORD scattered-sqlserver \
+  docker exec -e SCATTERED_SQL_CATALOG_PASSWORD -e SCATTERED_SQL_SALES_PASSWORD -e SCATTERED_SQL_CUSTOMERS_PASSWORD \
+    -e SCATTERED_SQL_ORGANIZATION_PASSWORD -e SCATTERED_SQL_REPORTES_PASSWORD scattered-sqlserver \
     bash -c '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -b -I -i /scripts/usuarios.sql' | sed 's/^/  /' )
 
 echo "== Vault y Consul (idempotente)"

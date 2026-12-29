@@ -12,24 +12,26 @@ set -uo pipefail
 source "$(dirname "$0")/servicios.sh"
 cd "$RAIZ"
 
-# base|tabla|clave|columnas a comparar (vacío = todas, en el mismo orden que SQLDeep)
+# base|tabla|clave|columnas|tabla en la referencia|clave en la referencia
+# Las tablas de contexto están en inglés (punto 3 de la spec) con las MISMAS columnas, en el mismo orden y con los mismos
+# tipos que SQLDeep: el checksum compara por posición. Columnas vacías = todas; las dos últimas, vacías = mismo nombre.
 TABLAS=(
-  "musa_organizacion|Paises|PaisID|"
-  "musa_organizacion|Sucursales|SucursalID|"
-  "musa_organizacion|Empleados|EmpleadoID|"
-  "musa_clientes|TiposCliente|TipoClienteID|"
-  "musa_clientes|Clientes|ClienteID|"
-  "musa_catalogo|Categorias|CategoriaID|"
-  "musa_catalogo|Productos|ProductoID|"
-  "musa_reportes|Paises|PaisID|"
-  "musa_reportes|Categorias|CategoriaID|"
-  "musa_reportes|TiposCliente|TipoClienteID|"
-  "musa_reportes|Sucursales|SucursalID|"
-  "musa_reportes|Empleados|EmpleadoID|"
-  "musa_reportes|Clientes|ClienteID|"
-  "musa_reportes|Productos|ProductoID|"
-  "musa_reportes|Pedidos|PedidoID|PedidoID, ClienteID, SucursalID, EmpleadoID, FechaPedido, Estado, Total, Notas"   # + 3 columnas de envío (D15)
-  "musa_reportes|DetallePedidos|DetalleID|"
+  "musa_organization|Countries|CountryId||Paises|PaisID"
+  "musa_organization|Branches|BranchId||Sucursales|SucursalID"
+  "musa_organization|Employees|EmployeeId||Empleados|EmpleadoID"
+  "musa_customers|CustomerTypes|CustomerTypeId||TiposCliente|TipoClienteID"
+  "musa_customers|Customers|CustomerId||Clientes|ClienteID"
+  "musa_catalog|Categories|CategoryId||Categorias|CategoriaID"
+  "musa_catalog|Products|ProductId||Productos|ProductoID"
+  "musa_reportes|Paises|PaisID||"
+  "musa_reportes|Categorias|CategoriaID||"
+  "musa_reportes|TiposCliente|TipoClienteID||"
+  "musa_reportes|Sucursales|SucursalID||"
+  "musa_reportes|Empleados|EmpleadoID||"
+  "musa_reportes|Clientes|ClienteID||"
+  "musa_reportes|Productos|ProductoID||"
+  "musa_reportes|Pedidos|PedidoID|PedidoID, ClienteID, SucursalID, EmpleadoID, FechaPedido, Estado, Total, Notas||"   # + 3 columnas de envío (D15)
+  "musa_reportes|DetallePedidos|DetalleID||"
 )
 
 sql() { docker exec scattered-sqlserver bash -c "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"\$MSSQL_SA_PASSWORD\" -d $1 -h -1 -W -Q \"SET NOCOUNT ON; $2\"" 2>&1 | tr -d '\r' | head -1; }
@@ -39,9 +41,10 @@ consulta() {   # $1 base, $2 tabla, $3 clave, $4 columnas, $5 último ID histór
 
 ok=0; mal=0; resumen=""   # bash 3.2 (macOS): sin arreglos asociativos
 for t in "${TABLAS[@]}"; do
-  IFS='|' read -r base tabla clave cols <<< "$t"
-  ultimo=$(sql musa_referencia "SELECT MAX($clave) FROM dbo.$tabla")
-  ref=$(consulta musa_referencia "$tabla" "$clave" "$cols" "$ultimo"); ctx=$(consulta "$base" "$tabla" "$clave" "$cols" "$ultimo")
+  IFS='|' read -r base tabla clave cols tref cref <<< "$t"
+  tref=${tref:-$tabla}; cref=${cref:-$clave}
+  ultimo=$(sql musa_referencia "SELECT MAX($cref) FROM dbo.$tref")
+  ref=$(consulta musa_referencia "$tref" "$cref" "$cols" "$ultimo"); ctx=$(consulta "$base" "$tabla" "$clave" "$cols" "$ultimo")
   siguiente=$(sql "$base" "SELECT CAST(IDENT_CURRENT(N'dbo.$tabla') AS INT)")
   if [ "$ref" = "$ctx" ] && [ "${siguiente:-0}" -ge "$ultimo" ] 2>/dev/null; then
     ok=$((ok+1)); filas=${ctx%%|*}; resumen="$resumen$base $filas\n"

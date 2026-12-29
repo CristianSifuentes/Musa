@@ -88,7 +88,7 @@ La instancia única de D2 ya es parte del núcleo: `scattered-sqlserver`, con la
 |---|---|
 | Puerto | **1434** en el Mac (1433 dentro de la red). El 1433 queda para `musa-sqlserver`, el de SQLDeep, que sigue siendo la fuente de los datos y de los ejercicios |
 | Datos | Volumen propio `scattered_sqlserver-data`: nada se comparte con SQLDeep |
-| Bases | `musa_catalogo`, `musa_ventas`, `musa_clientes`, `musa_organizacion` y `musa_reportes` (D3), **vacías**: tablas, usuarios por contexto y datos llegan con el paso 2. `levantar.sh` corre `tools/sqlserver/crear-bases.sql` en cada arranque (idempotente) |
+| Bases | `musa_catalogo`, `musa_ventas`, `musa_clientes`, `musa_organizacion` y `musa_reportes` (D3; las 4 de contexto pasaron a inglés con D19: `musa_catalog`, `musa_sales`, `musa_customers`, `musa_organization`), **vacías**: tablas, usuarios por contexto y datos llegan con el paso 2. `levantar.sh` corre `tools/sqlserver/crear-bases.sql` en cada arranque (idempotente) |
 | Contraseña de `sa` | En el `.env` de la raíz, **ignorado por git** y con permisos `600`. `tools/sqlserver/preparar.sh` lo crea con una contraseña aleatoria si no existe, y nunca la imprime. Sin `.env`, `docker compose` se niega a arrancar y dice cómo crearlo. Para conectarte desde VS Code: `localhost,1434`, usuario `sa`, contraseña con `grep SCATTERED_SQL_SA_PASSWORD .env` |
 | Salud | Un `healthcheck` con `sqlcmd`; `levantar.sh` espera a que esté sano antes de crear las bases |
 

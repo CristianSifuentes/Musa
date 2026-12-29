@@ -36,4 +36,6 @@
 
 **10 · Lo que NO hace.** No cobra ni guarda tarjetas. No autentica usuarios finales. No borra datos: retira o cancela. No usa transacciones distribuidas ni JOIN entre bases. No valida empleado contra sucursal. No recalcula los totales del historial. No envía emails reales en la v1: Notificaciones los registra. Reportes no escribe. No hay varios vendedores, ni Kafka, ni Kubernetes.
 
+**Nombres (punto 3, D19):** todo en inglés, también las tablas de cada contexto; Reportes conserva el español de SQLDeep *(decisor, 29/12/2026)*.
+
 **Puerta de salida.** [ ] Cabe en una página. [ ] Cada escritura respondió «¿qué pasa si se usa por error?». [ ] El decisor la revisó y la firmó, con comentarios por sección.

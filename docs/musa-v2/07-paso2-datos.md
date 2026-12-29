@@ -2,6 +2,8 @@
 
 [← Scattered v2](README.md) · [Decisiones](04-decisiones.md)
 
+> **Nota (29/12/2026, D19):** después de este paso, las bases y tablas de contexto pasaron a inglés (`musa_organizacion.Paises` → `musa_organization.Countries`…), con las mismas columnas, orden, tipos y datos. Este registro conserva los nombres con que se hizo cada sub-paso. Reportes y la referencia no cambiaron.
+
 **Aprobado por el cliente el 29/12/2026**, con D17 y D18. El objetivo es que cada contexto tenga sus tablas con las reglas de SQLDeep y sus datos con los mismos IDs, y que la función de aptitud «Datos fieles» se active: los 89 ejercicios de lectura dan lo mismo contra Reportes que contra el Musa original.
 
 ## Sub-pasos

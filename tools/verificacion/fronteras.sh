@@ -10,10 +10,10 @@ source "$(dirname "$0")/servicios.sh"
 cd "$RAIZ"
 set -a; . ./.env; set +a   # contraseñas de los usuarios (se pasan al contenedor por entorno, nunca en la línea de comandos)
 
-docker exec -e SCATTERED_SQL_CATALOGO_PASSWORD -e SCATTERED_SQL_VENTAS_PASSWORD -e SCATTERED_SQL_CLIENTES_PASSWORD \
-            -e SCATTERED_SQL_ORGANIZACION_PASSWORD -e SCATTERED_SQL_REPORTES_PASSWORD scattered-sqlserver bash -c '
-TABLA_catalogo=Productos; TABLA_ventas=Pedidos; TABLA_clientes=Clientes; TABLA_organizacion=Paises; TABLA_reportes=Pedidos
-CONTEXTOS="catalogo ventas clientes organizacion reportes"
+docker exec -e SCATTERED_SQL_CATALOG_PASSWORD -e SCATTERED_SQL_SALES_PASSWORD -e SCATTERED_SQL_CUSTOMERS_PASSWORD \
+            -e SCATTERED_SQL_ORGANIZATION_PASSWORD -e SCATTERED_SQL_REPORTES_PASSWORD scattered-sqlserver bash -c '
+TABLA_catalog=Products; TABLA_sales=Orders; TABLA_customers=Customers; TABLA_organization=Countries; TABLA_reportes=Pedidos
+CONTEXTOS="catalog sales customers organization reportes"
 ok=0; mal=0
 probar() {   # $1 contexto, $2 base, $3 descripción, $4 esperado (si|no), $5 SQL
   local var="SCATTERED_SQL_$(echo "$1" | tr a-z A-Z)_PASSWORD"
@@ -33,7 +33,7 @@ for c in $CONTEXTOS; do
     probar $c musa_$otro "leer otra base" no "SELECT TOP (1) 1 FROM dbo.$otra"
   done
 done
-probar ventas musa_ventas "pedir IDs a las secuencias" si \
-  "IF HAS_PERMS_BY_NAME(N'"'"'dbo.PedidoID_Secuencia'"'"', N'"'"'OBJECT'"'"', N'"'"'UPDATE'"'"') * HAS_PERMS_BY_NAME(N'"'"'dbo.DetalleID_Secuencia'"'"', N'"'"'OBJECT'"'"', N'"'"'UPDATE'"'"') <> 1 THROW 50000, N'"'"'sin permiso'"'"', 1"
+probar sales musa_sales "pedir IDs a las secuencias" si \
+  "IF HAS_PERMS_BY_NAME(N'"'"'dbo.OrderId_Sequence'"'"', N'"'"'OBJECT'"'"', N'"'"'UPDATE'"'"') * HAS_PERMS_BY_NAME(N'"'"'dbo.OrderLineId_Sequence'"'"', N'"'"'OBJECT'"'"', N'"'"'UPDATE'"'"') <> 1 THROW 50000, N'"'"'sin permiso'"'"', 1"
 echo "Resultado: $ok/$((ok+mal)) comprobaciones como se esperaba$( [ $mal -gt 0 ] && echo ", $mal VIOLACIÓN")"
 [ $mal -eq 0 ]'

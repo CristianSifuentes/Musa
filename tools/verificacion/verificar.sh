@@ -13,8 +13,11 @@ correr() {   # $1 nombre, resto: comando
   local salida; salida=$("$@" 2>&1); local codigo=$?
   echo "$salida" | sed 's/\x1b\[[0-9;]*m//g' | grep -E 'FALLA|VIOLACIÓN|✗|Con error|error' | head -10 | sed 's/^/  /'
   local linea; linea=$(echo "$salida" | sed 's/\x1b\[[0-9;]*m//g' | grep -E '^Resultado' | tail -1)
-  [ -z "$linea" ] && linea=$(echo "$salida" | grep -oE 'Con error: +[0-9]+, Superado: +[0-9]+' \
-    | awk '{e+=$3; s+=$5; p++} END{printf "%d/%d pruebas en %d proyectos", s, s+e, p}')   # dotnet test
+  if [ -z "$linea" ] && echo "$salida" | grep -qE 'Con error: +[0-9]+, Superado'; then   # dotnet test
+    linea=$(echo "$salida" | grep -oE 'Con error: +[0-9]+, Superado: +[0-9]+' \
+      | awk '{e+=$3; s+=$5; p++} END{printf "%d/%d pruebas en %d proyectos", s, s+e, p}')
+  fi
+  [ -z "$linea" ] && linea="sin resultado: $(echo "$salida" | grep -v '^\s*$' | head -1 | cut -c1-120)"   # el script ni llegó a terminar
   if [ $codigo -eq 0 ]; then resumen="$resumen  OK     $nombre: $linea\n"; else resumen="$resumen  FALLA  $nombre: $linea\n"; fallas=$((fallas+1)); fi
 }
 correr "No disrupción (35 flujos)"          "$DIR/flujos.sh"
