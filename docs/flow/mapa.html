@@ -188,7 +188,7 @@ dl.kv dd{margin:0;font-family:var(--f-mono);font-size:.8rem;word-break:break-wor
   <header class="top">
     <div class="brand">
       <h1>Mapa de Scattered</h1>
-      <p>Cómo viaja cada petición entre servicios, colas, bases de datos y contenedores · rama <code>features/integration-flow</code> · estado observado el 28/12/2026</p>
+      <p>Cómo viaja cada petición entre servicios, colas, bases de datos y contenedores · rama <code>features/integration-flow</code> · estado observado el 28/12/2026 · actualizado el 29/12/2026 con Scattered v2 (<code>v2.0.0-alpha.1</code>)</p>
     </div>
     <div class="legend" id="legend"></div>
   </header>
@@ -375,7 +375,7 @@ const INFO = {
   mongoProducts:{st:'up',d:'Vista completa del producto: <code>Id, Details, Stock, Price</code>. El precio se guarda como <code>Decimal128</code> (arreglo del bug 6). Dueño: Productos.',kv:[['Escribe','Products.Consumer'],['Lee','Products.Api.Read']],cmd:"db.Products.findOne({Id:28})"},
   mongoProductName:{st:'up',d:'Copia local <code>Id → Name</code> que mantiene Orders para no depender de Productos en cada pedido. Dueño: Pedidos.',kv:[['Escribe','Orders.Consumer · Orders API (si lo pidió por HTTP)'],['Lee','Orders API']],cmd:"db.ProductName.findOne({Id:28})"},
   mongoEvents:{st:'up',d:'Event store de Pedidos. Cada documento es un evento: <code>OrderCreated</code>, <code>OrderPaid</code>, <code>OrderDispatched</code>, <code>OrderCompleted</code>. <code>AggregateId</code> es binario (UUID subtipo 3); para buscar usa <code>TransactionId</code>.',
-    kv:[['Campos','Content._t · AggregateId · AggregateVersion · TransactionId']],note:'La tarjeta (número y CVV) se guarda en claro.',cmd:"db.EventsOrders.find({TransactionId: /^a32dfd7f/})"},
+    kv:[['Campos','Content._t · AggregateId · AggregateVersion · TransactionId']],note:'Desde el 29/12/2026 la tarjeta ya no se guarda (D13), y los 68 eventos viejos que la tenían se purgaron con tools/operacion/purgar-tarjetas.sh.',cmd:"db.EventsOrders.find({TransactionId: /^a32dfd7f/})"},
   graylog:{st:'unhealthy',d:'Centraliza logs. Serilog envía por UDP en formato GELF; solo Orders lo tiene activado y solo para errores. Si está apagado, nada falla: el log se pierde.',
     kv:[['Contenedor','graylog (4.2.5)'],['UI','http://localhost:9000'],['Usuario','admin / admin'],['Entrada','GELF UDP :12201 (crear el Input en System → Inputs)']],file:'src/Shared/Scattered.Shared.Logging/ConfigureLogger.cs',
     note:'Necesita Elasticsearch y mongo_graylog, que están apagados para ahorrar memoria.',cmd:'docker compose start mongo elasticsearch graylog'},
@@ -443,7 +443,7 @@ const FLOWS = [
   ]},
  {id:'crear-pedido',g:'Pedidos',name:'Crear pedido',sum:'Solo usa MongoDB: guarda un evento, resuelve nombres de producto y avisa por RabbitMQ. MySQL no participa.',
   steps:[
-   {f:'client',t:'orders',k:'http',e:'POST /order/create',ti:'El cliente envía el pedido',x:'Dirección, datos de pago y productos con cantidad.',code:"curl -k -X POST https://localhost:60220/order/create -H 'Content-Type: application/json' \\\n  -d '{\"deliveryDetails\":{\"street\":\"Calle Mayor 10\",\"city\":\"Madrid\",\"country\":\"España\"},\n       \"paymentInformation\":{\"cardNumber\":\"4111111111111111\",\"expireDate\":\"12/28\",\"security\":\"123\"},\n       \"products\":[{\"productId\":28,\"quantity\":1}]}'"},
+   {f:'client',t:'orders',k:'http',e:'POST /order/create',ti:'El cliente envía el pedido',x:'Dirección, datos de pago y productos con cantidad. Los datos de pago se aceptan pero no se guardan ni viajan (D13).',code:"curl -k -X POST https://localhost:60220/order/create -H 'Content-Type: application/json' \\\n  -d '{\"deliveryDetails\":{\"street\":\"Calle Mayor 10\",\"city\":\"Madrid\",\"country\":\"España\"},\n       \"paymentInformation\":{\"cardNumber\":\"4111111111111111\",\"expireDate\":\"12/28\",\"security\":\"123\"},\n       \"products\":[{\"productId\":28,\"quantity\":1}]}'"},
    {f:'orders',t:'mongoEvents',k:'mongo',e:'insert OrderCreated',b:40,ti:'Guarda el primer evento',x:'Crea el agregado OrderDetails con un Guid nuevo, le aplica OrderCreated y lo guarda en el event store. No existe una fila «pedido»: existe este evento.',code:"{ Content: { _t: 'OrderCreated', Products: [{ProductId: 28, Quantity: 1}], ... },\n  AggregateType: 'OrderDetails', AggregateVersion: 1,\n  TransactionId: 'a32dfd7f-6d06-4eb7-92fc-8ec28f895db5:1' }",file:'src/Services/Orders/Scattered.Services.Orders.BusinessLogic/Services/CreateOrderService.cs'},
    {f:'orders',t:'orders',k:'local',e:'caché',ti:'Busca el nombre en la caché',x:'Clave ORDERS-PRODUCT::28 en la caché en memoria del proceso. Si el servicio se reinició, estará vacía.'},
    {f:'orders',t:'mongoProductName',k:'mongo',e:'find {Id:28}',b:60,ti:'Busca el nombre en ProductName',x:'Encuentra «Acuarela Mar del Norte», copiado cuando se creó el producto.'},
