@@ -10,19 +10,20 @@
 
 **3 · Entradas.** Peticiones JSON a `/api/<contexto>/…` (y las rutas viejas de Scattered, vivas con aviso de obsolescencia). Eventos de integración versionados. La carga inicial: los 9 CSV de SQLDeep y los 200 pedidos históricos importados como eventos (D9).
 
-**4 · Instrucciones (reglas de negocio).** Cada contexto es dueño de sus tablas y de sus reglas: código de producto único, precio y stock ≥ 0, cantidad > 0, emails únicos. Un pedido es de mostrador (sucursal + empleado) o en línea (dirección completa), nunca a medias (D15). Su total es la suma de sus líneas, con el precio de hoy como foto (D16). Los estados siguen Created → Paid → Dispatched → Completed; Failed si la saga no se completa (D14). **Cancelled desde Created, Paid o Dispatched, y siempre devuelve el stock** (desde Dispatched, el envío regresa); Completed no se cancela: una devolución tras la entrega es otro proceso, fuera de la v1 *(confirmado por el decisor el 29/12/2026)*. No se valida que el empleado sea de la sucursal (A1).
+**4 · Instrucciones (reglas de negocio).** Cada contexto es dueño de sus tablas y de sus reglas: código de producto único, precio y stock ≥ 0, cantidad > 0, emails únicos. Un pedido es de mostrador (sucursal + empleado) o en línea (dirección completa), nunca a medias (D15). Su total es la suma de sus líneas, con el precio de hoy como foto (D16). Los estados siguen Created → Paid → Dispatched → Completed, **siempre en ese orden: nada se despacha sin estar pagado**; Failed si la saga no se completa (D14). **Cancelled solo desde Created o Paid**, antes de que la pieza salga: devuelve el stock de inmediato. Un pedido Dispatched ya no se cancela: sigue hasta Completed, y si el cliente no lo quiere es una **devolución** (la pieza se revisa antes de volver al stock), proceso fuera de la v1. Completed tampoco se cancela *(decisor, 29/12/2026; revisado con Farfetch como referencia: con piezas únicas, devolver al stock algo que viaja sería sobreventa)*. No se valida que el empleado sea de la sucursal (A1).
 
 **5 · Operaciones y permisos.** De lectura: todas las `GET` y Reportes. De escritura, cada una con su respuesta a **«¿qué pasa si se usa por error?»**:
 
 | Escritura | Si se usa por error | Mitigación |
 |---|---|---|
-| Crear o editar producto, categoría, cliente, país, sucursal, empleado | Dato equivocado visible para todos | Reglas en la base; un cambio es un evento auditable; se corrige con otra edición. **Nunca se borra**: se retira (`Activo = 0`) |
+| Crear o editar producto, categoría, cliente, país, sucursal, empleado | Dato equivocado visible para todos | Reglas en la base; un cambio es un evento auditable; se corrige con otra edición. **Nunca se borra**: se retira (`IsActive = 0`) |
 | Cambiar precio | Pedidos nuevos con precio errado | Los pedidos ya creados guardan su foto del precio; el cambio queda en un evento con fecha |
 | Cambiar stock a mano | Sobreventa o ventas perdidas | Solo por ajuste con motivo; stock ≥ 0 en la base; la reserva es atómica (D5) |
 | Crear pedido | Pedido duplicado o sin stock | Clave de idempotencia por petición; reserva atómica con compensación; el total lo calcula Ventas, no el cliente |
 | Avanzar estado (pagar, despachar, completar) | Pedido en un estado que no corresponde | Máquina de estados: una transición inválida responde 409 y no escribe |
-| Cancelar pedido | Venta perdida | Solo desde Created, Paid o Dispatched; devuelve el stock; queda el evento. **Reabrir no existe**: se crea un pedido nuevo |
-| Reservar o liberar stock (Ventas → Catálogo) | Stock bloqueado o liberado dos veces | Idempotente por `PedidoID`; liberar algo ya liberado no hace nada |
+| Despachar | Una pieza sale sin estar lista | Solo desde Paid; **sin vuelta atrás en la v1**: es la transición que más cuidado pide |
+| Cancelar pedido | Venta perdida | Solo desde Created o Paid; devuelve el stock; queda el evento. **Reabrir no existe**: se crea un pedido nuevo |
+| Reservar o liberar stock (Ventas → Catálogo) | Stock bloqueado o liberado dos veces | Idempotente por `OrderId`; liberar algo ya liberado no hace nada |
 | Importar el historial (D9) o reconstruir Reportes | Duplicar o deformar la historia | **Aprobación humana**: comando del operador, nunca un servicio; idempotente; `datos.sh` y `ejercicios.sh` lo verifican |
 | Reenviar mensajes de la cola de muertos | Efecto doble | **Aprobación humana**; el inbox ignora lo ya procesado (D6) |
 
@@ -34,7 +35,7 @@
 
 **9 · Fallos y mitigaciones.** RabbitMQ caído → el outbox guarda y el relevo publica al volver. Mensaje repetido → el inbox lo ignora. Catálogo caído → no se crean pedidos (no se vende a ciegas); lo demás sigue. Copia local atrasada → el error lo explica y se reintenta. Un consumidor que no entiende una versión → la deja en la cola de muertos y avisa; los contratos admiten v1 y v2 a la vez (D10). Memoria agotada → `memoria.sh` y perfiles (paso 1.6).
 
-**10 · Lo que NO hace.** No cobra ni guarda tarjetas. No autentica usuarios finales. No borra datos: retira o cancela. No usa transacciones distribuidas ni JOIN entre bases. No valida empleado contra sucursal. No recalcula los totales del historial. No envía emails reales en la v1: Notificaciones los registra. Reportes no escribe. No hay varios vendedores, ni Kafka, ni Kubernetes.
+**10 · Lo que NO hace.** No cobra ni guarda tarjetas. No autentica usuarios finales. No borra datos: retira o cancela. No usa transacciones distribuidas ni JOIN entre bases. No valida empleado contra sucursal. No recalcula los totales del historial. No gestiona devoluciones. No envía emails reales en la v1: Notificaciones los registra. Reportes no escribe. No hay varios vendedores, ni Kafka, ni Kubernetes.
 
 **Nombres (punto 3, D19):** todo en inglés, también las tablas de cada contexto; Reportes conserva el español de SQLDeep *(decisor, 29/12/2026)*.
 

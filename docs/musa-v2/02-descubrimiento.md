@@ -25,7 +25,7 @@ Una persona: diseña, construye, opera y decide. Revisa cada cambio en VS Code a
 |---|---|---|---|
 | Catálogo | Alta y edición de productos con categoría, precio y stock, con las reglas de SQLDeep (código único, precio ≥ 0, stock ≥ 0) | Pruebas de los `CHECK` y del `UNIQUE` | Ninguno sobre las reglas |
 | Ventas | Crear un pedido de un cliente, en una sucursal y atendido por un empleado, con líneas que guardan la foto del precio | Un pedido de punta a punta entre servicios | Notificación demorada, sí; pedido perdido, no |
-| Ventas | Transiciones En proceso → Pagado → Enviado → Completado, y Cancelado desde En proceso, Pagado o Enviado (cancelar siempre devuelve el stock; Completado no se cancela). *Pagado agregado por A2; confirmado en la spec el 29/12/2026* | Prueba de la máquina de estados | Ninguno |
+| Ventas | Transiciones En proceso → Pagado → Enviado → Completado, siempre en ese orden, y Cancelado solo desde En proceso o Pagado (devuelve el stock); Enviado y Completado no se cancelan: eso sería una devolución, fuera de la v1. *Pagado agregado por A2; regla revisada en la spec el 29/12/2026* | Prueba de la máquina de estados | Ninguno |
 | Maestros | Altas y cambios de países, sucursales, empleados, tipos de cliente y clientes, que llegan a quien guarda una copia | Copias locales iguales a la fuente | Retraso de segundos (consistencia eventual) |
 | Notificaciones | Recibo al crear un pedido y aviso al cambiar de estado, una sola vez | Un duplicado produce un solo efecto | Retraso, sí; duplicado, no |
 | Reportes | Las 9 tablas juntas, de solo lectura, para responder las preguntas de negocio | **Los 89 ejercicios de lectura dan la respuesta oficial** | Retraso de segundos |
@@ -49,7 +49,7 @@ Una persona: diseña, construye, opera y decide. Revisa cada cambio en VS Code a
 | Paid | **Pagado** | Pagado y pendiente de despacho. Musa no lo tenía; se conserva de Scattered (A2) | El pago en sí (no se guardan datos de tarjeta) |
 | Dispatched | **Enviado** | Salió de la sucursal o del almacén | — |
 | Completed | **Completado** | Entregado | — |
-| Cancelled *(nuevo)* | **Cancelado** | Anulado; si no se había entregado, devuelve el stock. Se agrega porque el historial tiene 25 | Un pedido borrado (nunca se borra) |
+| Cancelled *(nuevo)* | **Cancelado** | Anulado **antes de despacharse** (desde En proceso o Pagado); devuelve el stock. Después del despacho no es cancelación sino devolución, fuera de la v1. Se agrega porque el historial tiene 25 | Un pedido borrado (nunca se borra) |
 | Failed | **Fallido** | Estado técnico de Scattered: el pedido no pudo completarse | Cancelado (decisión de negocio) |
 | DeliveryDetails | **Dirección de envío** | Calle, ciudad y país de un pedido en línea (A3) | La sucursal (pedido de mostrador) |
 | Local copy (hoy `ProductName` en Orders) | **Copia local** o **foto de referencia** | Lo que un contexto guarda de otro para no depender de él en cada operación | Una caché (la copia es parte del modelo) |
