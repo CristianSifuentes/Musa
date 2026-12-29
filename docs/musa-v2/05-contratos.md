@@ -19,7 +19,7 @@
 | `Clientes` · `ClienteID`, `Nombre`, `Apellido`, `Email`, `Telefono`, `PaisID`, `Ciudad`, `TipoClienteID`, `FechaRegistro`, `Activo` | `Customers` · `CustomerId`, `FirstName`, `LastName`, `Email`, `Phone`, `CountryId`, `City`, `CustomerTypeId`, `RegisteredOn`, `IsActive` |
 | `Categorias` · `CategoriaID`, `NombreCategoria`, `Descripcion` | `Categories` · `CategoryId`, `Name`, `Description` |
 | `Productos` · `ProductoID`, `CodigoProducto`, `NombreProducto`, `CategoriaID`, `Precio`, `Stock`, `Descripcion`, `Activo` | `Products` · `ProductId`, `ProductCode`, `Name`, `CategoryId`, `Price`, `Stock`, `Description`, `IsActive` |
-| `Pedidos` · `PedidoID`, `ClienteID`, `SucursalID`, `EmpleadoID`, `FechaPedido`, `Estado`, `Total`, `Notas` (+ 3 de envío) | `Orders` · `OrderId`, `CustomerId`, `BranchId`, `EmployeeId`, `OrderDate`, `Status`, `Total`, `Notes`, `DeliveryStreet`, `DeliveryCity`, `DeliveryCountry` |
+| `Pedidos` · `PedidoID`, `ClienteID`, `SucursalID`, `EmpleadoID`, `FechaPedido`, `Estado`, `Total`, `Notas` (+ 3 de envío) | `Orders` · `OrderId`, `CustomerId`, `BranchId`, `EmployeeId`, `OrderDate`, `Status`, `Total`, `Notes`, `DeliveryStreet`, `DeliveryCity`, `DeliveryCountry`, `TrackingNumber` (sin equivalente en SQLDeep) |
 | `DetallePedidos` · `DetalleID`, `PedidoID`, `ProductoID`, `Cantidad`, `PrecioUnitario` | `OrderLines` · `OrderLineId`, `OrderId`, `ProductId`, `Quantity`, `UnitPrice` |
 | `Estado`: En proceso, Pagado, Enviado, Completado, Cancelado, Fallido | `Status`: Created, Paid, Dispatched, Completed, Cancelled, Failed (D14) |
 
@@ -58,7 +58,8 @@ Cada contexto publica en su exchange `musa.<context>` (tipo *topic*), con la cla
 | | `StockChanged` | `ProductId`, `OldStock`, `NewStock`, `Reason` (`Reservation`, `Release`, `Adjustment`), `OrderId?` | Reportes |
 | | `ProductRetired` | `ProductId` | Sales (copia), Reportes |
 | Sales | `OrderCreated` | `OrderId`, `CustomerId`, `BranchId?`, `EmployeeId?`, `OrderDate`, `Status`, `Total`, `Notes?`, `Delivery? { Street, City, Country }`, `Lines [ { OrderLineId, ProductId, Quantity, UnitPrice } ]` | Notifications, Reportes |
-| | `OrderPaid`, `OrderDispatched`, `OrderCompleted` | `OrderId`, `OccurredOn` | Notifications, Reportes |
+| | `OrderPaid`, `OrderCompleted` | `OrderId`, `OccurredOn` | Notifications, Reportes |
+| | `OrderDispatched` | `OrderId`, `OccurredOn`, `TrackingNumber` (número de guía del envío) | Notifications, Reportes |
 | | `OrderCancelled` | `OrderId`, `OccurredOn`, `Reason` | Notifications, Reportes |
 | | `OrderFailed` | `OrderId`, `OccurredOn`, `Reason` | Reportes |
 | Subscriptions | `SubscriptionDto`, `UnSubscriptionDto` | Como hoy (`Email`) | Subscriptions.Consumer |
@@ -69,7 +70,8 @@ Los montos son `decimal` con 2 decimales; las fechas, UTC en ISO 8601. `Status` 
 | Evento | v1 (hoy, 223 guardados) | v2 |
 |---|---|---|
 | `OrderCreated` | `Delivery`, `PaymentInformation` (**tarjeta en claro**), `Products [ { ProductId, Quantity } ]` | `OrderId`, `CustomerId`, `BranchId?`, `EmployeeId?`, `OrderDate`, `Lines` con su `UnitPrice`, `Total`, `Delivery?`, `Notes?`. **Sin datos de pago** (D13) |
-| `OrderPaid`, `OrderDispatched`, `OrderCompleted` | Sin campos | + `OccurredOn` (opcional: compatible) |
+| `OrderPaid`, `OrderCompleted` | Sin campos | + `OccurredOn` (opcional: compatible) |
+| `OrderDispatched` | Sin campos | + `OccurredOn` y `TrackingNumber`, opcionales en el tipo (los eventos guardados no los tienen); el servicio exige la guía al despachar |
 | `OrderCancelled` *(nuevo)* | — | `OccurredOn`, `Reason` |
 | `OrderFailed` *(nuevo)* | — | `OccurredOn`, `Reason` |
 
@@ -85,7 +87,7 @@ El `AggregateId` (Guid) de un pedido v2 se deriva de su `OrderId` (D8); los pedi
 | Contexto | Lectura | Escritura |
 |---|---|---|
 | Catalog | `GET /api/catalog/products`, `/products/{id}`, `/categories` | `POST`/`PUT /api/catalog/products`, `PUT …/{id}/price`, `PUT …/{id}/stock` (ajuste con motivo), `POST …/{id}/retire`, `POST /api/catalog/categories` |
-| Sales | `GET /api/sales/orders/{id}` | `POST /api/sales/orders` (con la cabecera `Idempotency-Key`), `POST …/{id}/pay`, `…/dispatch`, `…/complete`, `…/cancel` |
+| Sales | `GET /api/sales/orders/{id}` | `POST /api/sales/orders` (con la cabecera `Idempotency-Key`), `POST …/{id}/pay`, `…/dispatch` (cuerpo `{ TrackingNumber }`, obligatorio), `…/complete`, `…/cancel` |
 | Customers | `GET /api/customers/customers/{id}`, `/customer-types` | `POST`/`PUT /api/customers/customers` |
 | Organization | `GET /api/organization/countries`, `/branches`, `/employees` | `POST`/`PUT` de cada uno |
 | Reports | `GET /api/reports/…` por el gateway privado | Ninguna |

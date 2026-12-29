@@ -52,3 +52,8 @@ CREATE TABLE dbo.OrderLines (                                        -- DetalleP
     CONSTRAINT UQ_OrderLines_Order_Product UNIQUE (OrderId, ProductId)
 );
 GO
+-- Spec, sección 5 (29/12/2026): despachar exige el número de guía del envío. NULL en la base porque el historial no lo
+-- tiene; Sales lo exige al despachar un pedido nuevo. Se agrega aparte para que una base ya creada también lo reciba.
+IF COL_LENGTH(N'dbo.Orders', N'TrackingNumber') IS NULL
+    ALTER TABLE dbo.Orders ADD TrackingNumber NVARCHAR(50) NULL;
+GO

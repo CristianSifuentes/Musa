@@ -21,7 +21,7 @@
 | Cambiar stock a mano | Sobreventa o ventas perdidas | Solo por ajuste con motivo; stock ≥ 0 en la base; la reserva es atómica (D5) |
 | Crear pedido | Pedido duplicado o sin stock | Clave de idempotencia por petición; reserva atómica con compensación; el total lo calcula Ventas, no el cliente |
 | Avanzar estado (pagar, despachar, completar) | Pedido en un estado que no corresponde | Máquina de estados: una transición inválida responde 409 y no escribe |
-| Despachar | Una pieza sale sin estar lista | Solo desde Paid; **sin vuelta atrás en la v1**: es la transición que más cuidado pide |
+| Despachar | Una pieza sale sin estar lista | Solo desde Paid y **con el número de guía del envío**: nadie despacha «sin querer», porque necesita un dato que solo existe si la pieza salió. **Sin vuelta atrás en la v1** *(decisor, 29/12/2026)* |
 | Cancelar pedido | Venta perdida | Solo desde Created o Paid; devuelve el stock; queda el evento. **Reabrir no existe**: se crea un pedido nuevo |
 | Reservar o liberar stock (Ventas → Catálogo) | Stock bloqueado o liberado dos veces | Idempotente por `OrderId`; liberar algo ya liberado no hace nada |
 | Importar el historial (D9) o reconstruir Reportes | Duplicar o deformar la historia | **Aprobación humana**: comando del operador, nunca un servicio; idempotente; `datos.sh` y `ejercicios.sh` lo verifican |
