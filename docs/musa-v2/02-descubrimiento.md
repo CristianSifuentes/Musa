@@ -83,6 +83,8 @@ Respondidas por el cliente el 28/12/2026.
 El de la [estación 1](01-intencion.md#criterio-de-éxito-firmado), firmado el 28/12/2026.
 
 ## Puerta de salida
-- [ ] El cliente revisó esta bitácora y confirma que refleja su realidad.
+- [x] El cliente revisó esta bitácora y confirma que refleja su realidad.
 - [x] Las ambigüedades A1 a A5 tienen respuesta del cliente (28/12/2026).
 - [x] El alcance v1 es pequeño a propósito, y el criterio de éxito se puede medir sin interpretación.
+
+**Confirmado por Cristian Sifuentes, 28/12/2026.**
