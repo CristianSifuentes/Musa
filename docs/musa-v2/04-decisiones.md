@@ -52,6 +52,7 @@ La auditoría mostró ≈ 0,3 pedidos al día: el volumen no pide distribuir. Lo
 | Deriva de contratos entre servicios | Un consumidor que deja de entender | Media | Media | **Mitigar**: D10 y pruebas de contrato | Todos |
 | Eventos viejos con tarjeta en claro en el event store de Orders | Dato regulado guardado | Alta | Cierta (ya existen) | **Resolver antes de la nube**: purgar los pedidos de prueba de Scattered al migrar | Ventas |
 | Atadura a Azure | Costo de salida | Media | Baja | **Aceptar con registro** (D11, adaptadores) | Arquitectura |
+| Sin autenticación de usuarios: cualquiera que llegue al gateway público crea, edita o cancela; la API key del privado está en el repo | Cambios no autorizados, sin saber quién los hizo | Alta | Baja en local, cierta en la nube | **Aceptar con registro** en la v1 (decisor, 29/12/2026). **Antes de la nube:** autenticación (JWT) y la API key en Vault. Mientras tanto, el `CorrelationId` de cada evento traza qué operación causó el cambio | Plataforma |
 | Los registros de Consul no persisten | Servicios que no arrancan tras reiniciar | Media | Media | **Mitigar**: registro automático al arrancar el servicio | Plataforma |
 
 ## Puerta de salida
