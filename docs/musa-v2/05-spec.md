@@ -33,10 +33,10 @@
 
 **8 · Criterio de éxito.** Las cinco condiciones firmadas en la [estación 1](01-intencion.md#criterio-de-éxito-firmado), medidas por `tools/verificacion/verificar.sh` y por las funciones de aptitud que faltan (caos, sobreventa, contratos, datos de pago).
 
-**9 · Fallos y mitigaciones.** RabbitMQ caído → el outbox guarda y el relevo publica al volver. Mensaje repetido → el inbox lo ignora. Catálogo caído → no se crean pedidos (no se vende a ciegas); lo demás sigue. Copia local atrasada → el error lo explica y se reintenta. Un consumidor que no entiende una versión → la deja en la cola de muertos y avisa; los contratos admiten v1 y v2 a la vez (D10). Memoria agotada → `memoria.sh` y perfiles (paso 1.6).
+**9 · Fallos y mitigaciones.** RabbitMQ caído → el outbox guarda y el relevo publica al volver. Mensaje repetido → el inbox lo ignora. Catálogo caído → no se crean pedidos (no se vende a ciegas); lo demás sigue. Copia local atrasada → el error lo explica y se reintenta. Reportes caído o atrasado → los reportes muestran datos viejos, pero ninguna venta se detiene: Reportes solo lee y se pone al día al volver con los mensajes que esperaban en su cola. Un consumidor que no entiende una versión → la deja en la cola de muertos y avisa; los contratos admiten v1 y v2 a la vez (D10). Memoria agotada → `memoria.sh` y perfiles (paso 1.6).
 
 **10 · Lo que NO hace.** No cobra ni guarda tarjetas. No autentica usuarios finales. No borra datos: retira o cancela. No usa transacciones distribuidas ni JOIN entre bases. No valida empleado contra sucursal. No recalcula los totales del historial. No gestiona devoluciones. No envía emails reales en la v1: Notificaciones los registra. Reportes no escribe. No hay varios vendedores, ni Kafka, ni Kubernetes.
 
 **Nombres (punto 3, D19):** todo en inglés, también las tablas de cada contexto; Reportes conserva el español de SQLDeep *(decisor, 29/12/2026)*.
 
-**Puerta de salida.** [ ] Cabe en una página. [ ] Cada escritura respondió «¿qué pasa si se usa por error?». [ ] El decisor la revisó y la firmó, con comentarios por sección.
+**Puerta de salida.** [ ] Cabe en una página (hoy ≈ 1 290 palabras: unas dos). [x] Cada escritura respondió «¿qué pasa si se usa por error?». [ ] El decisor la revisó y la firmó, con comentarios por sección. *Secciones 1 a 10 revisadas y aprobadas una por una el 29/12/2026, con cambios en la 4 (pagar antes de despachar, cancelar solo antes del despacho), la 5 (número de guía), la 6 (retención) y la 9 (Reportes caído). Falta revisar el anexo de contratos y la firma.*
