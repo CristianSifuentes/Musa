@@ -17,6 +17,8 @@ TABLAS=(
   "musa_organizacion|Paises|PaisID|"
   "musa_organizacion|Sucursales|SucursalID|"
   "musa_organizacion|Empleados|EmpleadoID|"
+  "musa_clientes|TiposCliente|TipoClienteID|"
+  "musa_clientes|Clientes|ClienteID|"
 )
 
 sql() { docker exec scattered-sqlserver bash -c "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"\$MSSQL_SA_PASSWORD\" -d $1 -h -1 -W -Q \"SET NOCOUNT ON; $2\"" 2>&1 | tr -d '\r' | head -1; }

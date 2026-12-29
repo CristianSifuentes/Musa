@@ -22,6 +22,7 @@ Cada uno es un commit atómico; la línea base (35/35) y `memoria.sh` corren en 
 |---|---|---|
 | 2.1 | **Hecho** | `musa_referencia` con 1 020 filas (stock 9 763, 25 cancelados, tildes bien). Referencia contra sí misma: **89/89** en ≈ 33 s |
 | 2.2 | **Hecho** | `musa_organizacion`: Paises 12, Sucursales 20, Empleados 40 = **72 filas**, iguales a la referencia (`datos.sh`). Las FK internas, los `UNIQUE` y los IDs se conservan |
+| 2.3 | **Hecho** | `musa_clientes`: TiposCliente 4, Clientes 100 = **104 filas**, iguales a la referencia. `PaisID` sin FK |
 
 **Lo que encontró el 2.1:**
 - La extracción del PDF partió una cadena en el ejercicio 97 (`'2024-04-` / `01'`). Se buscaron todas las líneas con comillas desbalanceadas: solo esa estaba rota (las del 79 y el 90 son SQL dinámico de varias líneas, legítimo). Se unió y quedó anotado en el archivo.
@@ -32,6 +33,8 @@ Cada uno es un commit atómico; la línea base (35/35) y `memoria.sh` corren en 
 - **Cómo se crean y cargan los contextos.** Cada contexto tiene `01_esquema.sql`, que crea solo lo que falta y nunca borra, y `02_datos.sql`, que carga los CSV solo si la tabla está vacía. Se corren en cada arranque sin riesgo: cuando un servicio escriba, no pisan nada. Las restricciones llevan nombre (`FK_Sucursales_Paises`, `UQ_Empleados_Email`…) para poder cambiarlas con una migración. Cuando nazca el servicio de cada contexto, el esquema pasará a ser suyo.
 - **Los IDENTITY no se devuelven.** Al probar las reglas dentro de una transacción que se deshace, las altas rechazadas consumieron IDs. Por eso `datos.sh` no exige el siguiente ID exacto: compara las filas históricas (IDs hasta el último de SQLDeep) y que el siguiente ID no quede por debajo. Probado en los dos sentidos: un alta rechazada no lo rompe; quitar una tilde (María → Maria) sí.
 - La prueba de las reglas: una sucursal con un país inexistente, un email de empleado repetido y un código de país repetido se rechazan.
+
+**Lo que dejó el 2.3:** `Clientes.PaisID` ya no tiene FK porque los países son de Organización. Probado: un `PaisID` inexistente (99) **se acepta** en la base. Es la consecuencia esperada de D3, y hoy no es un riesgo porque ningún servicio escribe clientes. **Queda como condición del paso de Clientes:** el servicio valida el país contra su copia local (D4) antes de guardar. El email repetido y el tipo de cliente inexistente se siguen rechazando.
 
 ## Por qué el arnés no usa el SQL Server de SQLDeep
 Los dos SQL Server no caben juntos en memoria (paso 1.7). La referencia vive en la misma instancia, cargada con los mismos scripts y CSV, así que la comparación es en vivo: también sirve para los ejercicios que dependen de la fecha de hoy (`GETDATE()`), que unos resultados guardados no podrían comparar.
