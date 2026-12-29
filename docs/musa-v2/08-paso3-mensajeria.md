@@ -1,0 +1,25 @@
+# Paso 3 · Mensajería confiable
+
+[← Scattered v2](README.md) · [Contratos](05-contratos.md) · [Arquitectura](06-arquitectura.md)
+
+**Aprobado por el decisor el 29/12/2026**, con D21. Meta del paso (función de aptitud «Entrega confiable»): **apagar RabbitMQ en medio de la operación no pierde ni duplica ningún mensaje.** Es el cimiento de los pasos 4 a 8: ningún servicio nuevo cumple «no perder ni duplicar» sin esto.
+
+## Sub-pasos
+Cada uno es un commit atómico; `verificar.sh` en verde en todos.
+
+| # | Qué | Puerta |
+|---|---|---|
+| **3.1** Sobre v2 | `Version` y `Traceparent` opcionales en el sobre ([anexo](05-contratos.md#sobre-de-todo-mensaje-v2)); quien publica los llena, quien consume tolera que falten | Los consumers de hoy no cambian; `flujos.sh` en verde |
+| **3.2** Pruebas de contrato | Ejemplos grabados de los mensajes de hoy (`ProductCreated`, `ProductUpdated`, `OrderResponse`, `SubscriptionDto`), v1 y v2 | Se leen al 100 %, en el CI |
+| **3.3** Inbox | Cada consumer registra el `MessageIdentifier` procesado e ignora los repetidos | Entregar dos veces = un solo efecto |
+| **3.4** Outbox | Products (MySQL): tabla de outbox en la misma transacción de EF. Orders (Mongo): el event store es el outbox (D21). Un relevo publica lo pendiente | Apagar RabbitMQ no pierde nada |
+| **3.5** Cola de muertos | Script del operador para listar y reenviar (AA3) | Reenviar exige confirmación escrita |
+| **3.6** `product-queue` | Resolver la cola sin consumidor | Ningún mensaje se acumula sin dueño |
+| **3.7** Caos | `caos.sh`: apaga RabbitMQ durante N operaciones y cuenta | **0 perdidos, 0 duplicados** |
+| **3.8** Reglas con su prueba | Script que compara los identificadores de reglas con las pruebas | Dentro de `verificar.sh` |
+
+Orden: 3.1 y 3.2 primero (compatibles, sin riesgo); 3.3 y 3.4 son el corazón; 3.7 es la prueba de que todo funciona.
+
+## Avance
+| # | Estado | Resultado |
+|---|---|---|
