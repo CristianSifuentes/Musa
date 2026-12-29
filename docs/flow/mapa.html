@@ -1,0 +1,802 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<title>Mapa de Scattered</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Sora:wght@500;600;700&display=swap">
+<style>
+/* Layout: plano de una sala de control. Lista de flujos | mapa del sistema (plano técnico) | panel del paso o del componente. */
+:root{
+  --bg:#eef1f5; --surface:#ffffff; --surface-2:#f5f7fa; --ink:#16202c; --muted:#5b6878; --line:#d4dbe4; --grid:rgba(22,32,44,.055);
+  --accent:#3f55d1; --accent-ink:#ffffff; --ok:#1f8a4c; --warn:#b26b00; --off:#8a94a3; --bad:#c23a3a;
+  --c-client:#4a5868; --c-gateway:#0d7489; --c-service:#6a48c4; --c-broker:#d4621c; --c-consumer:#0e8676;
+  --c-mysql:#2463a9; --c-mongo:#2e8a3c; --c-platform:#b52f78; --c-vault:#9c7400; --c-obs:#4b7896;
+  --f-display:"Sora", "Segoe UI", system-ui, sans-serif;
+  --f-body:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono:"JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --shadow:0 1px 2px rgba(16,24,40,.06), 0 8px 24px rgba(16,24,40,.06);
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0e131a; --surface:#151c25; --surface-2:#1b2430; --ink:#e5ecf4; --muted:#93a1b3; --line:#2a3542; --grid:rgba(229,236,244,.045);
+  --accent:#8d9cff; --accent-ink:#0e131a; --ok:#4cc47e; --warn:#e0a03a; --off:#6c7787; --bad:#f07171;
+  --c-client:#9aa7b6; --c-gateway:#3fbfd6; --c-service:#a88bff; --c-broker:#ff9a55; --c-consumer:#3fd0b8;
+  --c-mysql:#6aa8f0; --c-mongo:#63c871; --c-platform:#f070b4; --c-vault:#e6c04a; --c-obs:#86b4d4;
+  --shadow:0 1px 2px rgba(0,0,0,.3), 0 10px 30px rgba(0,0,0,.25); color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0e131a; --surface:#151c25; --surface-2:#1b2430; --ink:#e5ecf4; --muted:#93a1b3; --line:#2a3542; --grid:rgba(229,236,244,.045);
+  --accent:#8d9cff; --accent-ink:#0e131a; --ok:#4cc47e; --warn:#e0a03a; --off:#6c7787; --bad:#f07171;
+  --c-client:#9aa7b6; --c-gateway:#3fbfd6; --c-service:#a88bff; --c-broker:#ff9a55; --c-consumer:#3fd0b8;
+  --c-mysql:#6aa8f0; --c-mongo:#63c871; --c-platform:#f070b4; --c-vault:#e6c04a; --c-obs:#86b4d4;
+  --shadow:0 1px 2px rgba(0,0,0,.3), 0 10px 30px rgba(0,0,0,.25); color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--f-body);
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:20px 40px}
+.wrap{max-width:1640px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+
+/* Header */
+.top{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:flex-end;justify-content:space-between}
+.brand h1{font:700 clamp(1.6rem,2.6vw,2.2rem)/1.1 var(--f-display);letter-spacing:-.02em;margin:0;text-wrap:balance}
+.brand p{margin:.35rem 0 0;color:var(--muted);font-size:.92rem}
+.brand code{font-family:var(--f-mono);font-size:.85em}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.78rem;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.legend i{width:10px;height:10px;border-radius:3px;background:var(--c);display:inline-block}
+
+/* Main grid */
+.grid{display:grid;grid-template-columns:270px minmax(0,1fr) 380px;gap:16px;align-items:start}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+
+/* Flow list */
+.flows{padding:14px;display:flex;flex-direction:column;gap:14px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+.flows h2,.panel .eyebrow,.group-title{font:600 .7rem/1 var(--f-body);letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0}
+.group{display:flex;flex-direction:column;gap:4px}
+.group-title{padding:4px 6px 6px}
+.flow-btn{display:grid;grid-template-columns:22px 1fr;gap:8px;align-items:start;text-align:left;border:1px solid transparent;background:none;
+  padding:8px 8px;border-radius:10px;cursor:pointer}
+.flow-btn .n{font:600 .72rem/22px var(--f-mono);text-align:center;border-radius:6px;background:var(--surface-2);color:var(--muted)}
+.flow-btn b{display:block;font-weight:600;font-size:.92rem;line-height:1.3}
+.flow-btn small{display:block;color:var(--muted);font-size:.78rem;line-height:1.35;margin-top:2px}
+.flow-btn:hover{background:var(--surface-2)}
+.flow-btn[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 10%,var(--surface));border-color:color-mix(in srgb,var(--accent) 40%,transparent)}
+.flow-btn[aria-pressed="true"] .n{background:var(--accent);color:var(--accent-ink)}
+
+/* Map */
+.stage{display:flex;flex-direction:column;gap:12px;min-width:0}
+.map-card{padding:0;overflow:hidden;position:relative}
+.map-head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)}
+.map-head h2{margin:0;font:600 1.05rem/1.25 var(--f-display);letter-spacing:-.01em}
+.map-head p{margin:2px 0 0;color:var(--muted);font-size:.85rem;max-width:70ch}
+.toggles{display:flex;gap:12px;font-size:.8rem;color:var(--muted)}
+.toggles label{display:inline-flex;gap:6px;align-items:center;cursor:pointer;white-space:nowrap}
+.scroller{overflow-x:auto;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+svg#map{display:block;width:100%;min-width:880px;height:auto;font-family:var(--f-body)}
+
+.zone rect{fill:color-mix(in srgb,var(--c) 5%,transparent);stroke:color-mix(in srgb,var(--c) 35%,transparent);stroke-dasharray:5 5;rx:16}
+.zone text{font:600 11px var(--f-body);letter-spacing:.1em;text-transform:uppercase;fill:color-mix(in srgb,var(--c) 80%,var(--ink))}
+.zone{transition:opacity .35s}
+
+.node{cursor:pointer;transition:opacity .35s}
+.node .box{fill:var(--surface);stroke:var(--line);stroke-width:1.2;transition:stroke .2s, fill .2s}
+.node .glyph{fill:color-mix(in srgb,var(--c) 16%,var(--surface));stroke:color-mix(in srgb,var(--c) 45%,transparent)}
+.node .mono{font:600 10px var(--f-mono);fill:var(--c);text-anchor:middle;dominant-baseline:central}
+.node .lbl{font:600 12.5px var(--f-body);fill:var(--ink)}
+.node .sub{font:400 10.5px var(--f-mono);fill:var(--muted)}
+.node .state{stroke:var(--surface);stroke-width:2}
+.node:hover .box,.node:focus-visible .box{stroke:var(--c)}
+.node.sel .box{stroke:var(--c);stroke-width:2.2}
+.node.small .lbl{font-size:11.5px;font-family:var(--f-mono);font-weight:400}
+.node .ring{fill:none;stroke:var(--c);stroke-width:2;opacity:0}
+.node.pulse .ring{animation:ring .9s ease-out}
+@keyframes ring{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.18)}}
+.node.active .box{stroke:var(--c);stroke-width:2.4;fill:color-mix(in srgb,var(--c) 7%,var(--surface))}
+
+.dim .node.out,.dim .zone.out{opacity:.22}
+.ghost path{fill:none;stroke:var(--muted);stroke-opacity:.16;stroke-width:1}
+.ghost.hidden{display:none}
+.trail path{fill:none;stroke:var(--k);stroke-opacity:.45;stroke-width:1.8;stroke-dasharray:3 5}
+.live path.edge{fill:none;stroke:var(--k);stroke-width:2.6;stroke-linecap:round}
+.live .halo{fill:none;stroke:var(--k);stroke-width:9;stroke-opacity:.12}
+.packet{fill:var(--k)}
+.packet-glow{fill:var(--k);opacity:.25}
+.elabel rect{fill:var(--surface);stroke:var(--k);stroke-width:1}
+.elabel text{font:600 10.5px var(--f-mono);fill:var(--ink);dominant-baseline:central;text-anchor:middle}
+.selfloop{fill:none;stroke:var(--k);stroke-width:2.4}
+
+/* Controls */
+.controls{padding:12px;display:flex;flex-direction:column;gap:10px}
+.ctrl-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{border:1px solid var(--line);background:var(--surface-2);border-radius:9px;padding:8px 14px;cursor:pointer;font-weight:600;font-size:.88rem;display:inline-flex;gap:8px;align-items:center}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.kbd{font:500 .72rem var(--f-mono);color:var(--muted);margin-left:auto}
+.speed{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;color:var(--muted)}
+.speed select{font:inherit;background:var(--surface-2);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:4px 6px}
+.timeline{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.tl{flex:0 0 auto;display:flex;gap:6px;align-items:center;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 10px 4px 4px;font-size:.78rem;cursor:pointer;max-width:240px}
+.tl span.k{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font:600 .68rem var(--f-mono);background:var(--surface-2);color:var(--muted);flex:0 0 auto}
+.tl em{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl.done span.k{background:color-mix(in srgb,var(--k) 22%,var(--surface));color:var(--k)}
+.tl.cur{border-color:var(--k);box-shadow:0 0 0 2px color-mix(in srgb,var(--k) 25%,transparent)}
+.tl.cur span.k{background:var(--k);color:var(--surface)}
+.tl.alt{border-style:dashed}
+.progress{height:3px;background:var(--line);border-radius:3px;overflow:hidden}
+.progress i{display:block;height:100%;background:var(--accent);width:0;transition:width .4s}
+
+/* Panel */
+.panel{padding:18px;display:flex;flex-direction:column;gap:14px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;min-width:0}
+.tabs{display:flex;gap:4px;background:var(--surface-2);padding:4px;border-radius:10px}
+.tabs button{flex:1;border:0;background:none;padding:7px;border-radius:7px;cursor:pointer;font-weight:600;font-size:.84rem;color:var(--muted)}
+.tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.panel h3{margin:0;font:600 1.25rem/1.25 var(--f-display);letter-spacing:-.01em;text-wrap:balance}
+.panel p{margin:0;max-width:65ch}
+.route{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);background:color-mix(in srgb,var(--c) 10%,var(--surface));
+  color:var(--ink);border-radius:8px;padding:3px 8px;font-size:.8rem;font-weight:600;cursor:pointer}
+.pill i{font:600 .66rem var(--f-mono);color:var(--c);font-style:normal}
+.arrow{color:var(--muted);font-family:var(--f-mono)}
+.badges{display:flex;flex-wrap:wrap;gap:6px}
+.badge{font:600 .7rem/1 var(--f-body);letter-spacing:.04em;text-transform:uppercase;padding:5px 8px;border-radius:6px;border:1px solid var(--line);color:var(--muted)}
+.badge.kind{color:var(--k);border-color:color-mix(in srgb,var(--k) 50%,transparent);background:color-mix(in srgb,var(--k) 9%,var(--surface))}
+.badge.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 50%,transparent)}
+.badge.warn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 50%,transparent)}
+.badge.off{color:var(--off)}
+.badge.bad{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 50%,transparent)}
+.code{position:relative;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;min-width:0}
+.code pre{margin:0;padding:12px 14px;overflow-x:auto;font:12px/1.55 var(--f-mono);white-space:pre}
+.code .copy{position:absolute;top:6px;right:6px;border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:3px 8px;font-size:.72rem;cursor:pointer;color:var(--muted)}
+.code .cap{font:600 .68rem var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:8px 14px 0}
+.file{font:12px var(--f-mono);color:var(--muted);word-break:break-all}
+.file b{font-family:var(--f-body);font-weight:600;color:var(--ink);margin-right:6px}
+.note{border-left:3px solid var(--warn);padding:8px 12px;background:color-mix(in srgb,var(--warn) 8%,var(--surface));border-radius:0 8px 8px 0;font-size:.88rem}
+.note.info{border-left-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--surface))}
+dl.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:.86rem}
+dl.kv dt{color:var(--muted)}
+dl.kv dd{margin:0;font-family:var(--f-mono);font-size:.8rem;word-break:break-word;min-width:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.flowlink{border:1px solid var(--line);background:var(--surface-2);border-radius:8px;padding:4px 9px;font-size:.8rem;cursor:pointer}
+.flowlink:hover{border-color:var(--accent)}
+.overview-list{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.overview-list li{display:grid;grid-template-columns:22px 1fr;gap:8px;font-size:.86rem;align-items:baseline}
+.overview-list li span{font:600 .7rem var(--f-mono);color:var(--muted);text-align:right}
+.overview-list li.alt{color:var(--muted)}
+.foot{color:var(--muted);font-size:.8rem;text-align:center}
+
+@media (max-width:1280px){ .grid{grid-template-columns:240px minmax(0,1fr)} .panel{grid-column:1 / -1;position:static;max-height:none} }
+@media (max-width:860px){
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .flows{position:static;max-height:none;flex-direction:row;overflow-x:auto;gap:18px}
+  .group{flex:0 0 auto;flex-direction:row;align-items:stretch}
+  .group-title{writing-mode:vertical-rl;transform:rotate(180deg);padding:6px 2px}
+  .flow-btn{width:210px}
+  .kbd{display:none}
+}
+@media (prefers-reduced-motion: reduce){ *{animation:none!important;transition:none!important} }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1>Mapa de Scattered</h1>
+      <p>Cómo viaja cada petición entre servicios, colas, bases de datos y contenedores · rama <code>features/integration-flow</code> · estado observado el 28/12/2026</p>
+    </div>
+    <div class="legend" id="legend"></div>
+  </header>
+
+  <div class="grid">
+    <nav class="card flows" id="flows" aria-label="Flujos"></nav>
+
+    <section class="stage">
+      <div class="card map-card">
+        <div class="map-head">
+          <div>
+            <h2 id="flowTitle">Flujo</h2>
+            <p id="flowSummary"></p>
+          </div>
+          <div class="toggles">
+            <label><input type="checkbox" id="tgGhost" checked> Todas las conexiones</label>
+            <label><input type="checkbox" id="tgTrail" checked> Rastro del recorrido</label>
+          </div>
+        </div>
+        <div class="scroller"><svg id="map" viewBox="0 0 1520 1000" role="img" aria-label="Mapa de componentes de Scattered"></svg></div>
+      </div>
+
+      <div class="card controls">
+        <div class="ctrl-row">
+          <button class="btn" id="bReset" title="Volver a la vista general del flujo">⟲ Inicio</button>
+          <button class="btn" id="bPrev">← Anterior</button>
+          <button class="btn primary" id="bNext">Siguiente →</button>
+          <button class="btn" id="bPlay">▶ Reproducir</button>
+          <label class="speed" for="speed">Velocidad
+            <select id="speed"><option value="2600">Lenta</option><option value="1700" selected>Normal</option><option value="1000">Rápida</option></select>
+          </label>
+          <span class="kbd">← → pasos · espacio reproducir</span>
+        </div>
+        <div class="progress"><i id="prog"></i></div>
+        <div class="timeline" id="timeline"></div>
+      </div>
+    </section>
+
+    <aside class="card panel" id="panel" aria-live="polite">
+      <div class="tabs" role="tablist">
+        <button role="tab" id="tabStep" aria-selected="true">Paso</button>
+        <button role="tab" id="tabNode" aria-selected="false">Componente</button>
+      </div>
+      <div id="panelBody" style="display:flex;flex-direction:column;gap:14px"></div>
+    </aside>
+  </div>
+  <p class="foot">Haz clic en cualquier caja del mapa para ver qué es, en qué contenedor corre y cómo conectarte.</p>
+</div>
+
+<script>
+/* ---------- Categorías ---------- */
+const CATS = {
+  client:{name:'Cliente',v:'--c-client'}, gateway:{name:'Gateway (YARP)',v:'--c-gateway'}, service:{name:'API .NET',v:'--c-service'},
+  broker:{name:'RabbitMQ',v:'--c-broker'}, consumer:{name:'Consumer .NET',v:'--c-consumer'}, mysql:{name:'MySQL',v:'--c-mysql'},
+  mongo:{name:'MongoDB',v:'--c-mongo'}, platform:{name:'Consul',v:'--c-platform'}, vault:{name:'Vault',v:'--c-vault'}, obs:{name:'Observabilidad',v:'--c-obs'}
+};
+const KIND = {
+  http:{name:'HTTP',v:'--c-service'}, amqp:{name:'AMQP · RabbitMQ',v:'--c-broker'}, sql:{name:'SQL · MySQL',v:'--c-mysql'},
+  mongo:{name:'MongoDB',v:'--c-mongo'}, disc:{name:'Descubrimiento · Consul',v:'--c-platform'}, secret:{name:'Secretos · Vault',v:'--c-vault'},
+  obs:{name:'Telemetría',v:'--c-obs'}, local:{name:'En memoria',v:'--c-client'}, gw:{name:'HTTP · Gateway',v:'--c-gateway'}
+};
+
+/* ---------- Nodos (centro x,y; ancho, alto) ---------- */
+const N = {
+  client:{x:80,y:440,w:124,h:56,cat:'client',m:'CLI',l:'Cliente',s:'curl / Postman'},
+  gwPublic:{x:270,y:330,w:156,h:50,cat:'gateway',m:'GW',l:'API.Public',s:':7283'},
+  gwPrivate:{x:270,y:560,w:156,h:50,cat:'gateway',m:'GW',l:'API.Private',s:':7022 · apiKey'},
+  pWrite:{x:480,y:200,w:168,h:50,cat:'service',m:'API',l:'Products.Api.Write',s:':60320'},
+  pRead:{x:480,y:305,w:168,h:50,cat:'service',m:'API',l:'Products.Api.Read',s:':60321'},
+  orders:{x:480,y:430,w:168,h:50,cat:'service',m:'API',l:'Orders API',s:':60220'},
+  subs:{x:480,y:560,w:168,h:50,cat:'service',m:'API',l:'Subscriptions API',s:':60420'},
+  emails:{x:480,y:680,w:168,h:50,cat:'service',m:'API',l:'Emails API',s:':60120 · stub'},
+  consul:{x:640,y:66,w:160,h:46,cat:'platform',m:'DSC',l:'Consul',s:'consul · :8500'},
+  vault:{x:870,y:66,w:160,h:46,cat:'vault',m:'KEY',l:'Vault',s:'vault · :8200'},
+  rabbit:{x:805,y:176,w:240,h:32,cat:'broker',m:'MQ',l:'RabbitMQ',s:'rabbitmq · :5672 · UI :15672',hdr:1},
+  exProducts:{x:705,y:250,w:166,h:34,cat:'broker',m:'EX',l:'products.exchange',small:1},
+  exOrder:{x:705,y:400,w:166,h:34,cat:'broker',m:'EX',l:'order.exchange',small:1},
+  exApiPublic:{x:705,y:560,w:166,h:34,cat:'broker',m:'EX',l:'api.public.exchange',small:1},
+  exSubs:{x:705,y:640,w:166,h:34,cat:'broker',m:'EX',l:'subscription.exchange',small:1},
+  qProductDomain:{x:910,y:222,w:176,h:34,cat:'broker',m:'Q',l:'product-domain-queue',small:1},
+  qProduct:{x:910,y:285,w:176,h:34,cat:'broker',m:'Q',l:'product-queue',small:1,warn:1},
+  qOrder:{x:910,y:368,w:176,h:34,cat:'broker',m:'Q',l:'order-queue',small:1},
+  qOrderDomain:{x:910,y:432,w:176,h:34,cat:'broker',m:'Q',l:'order-domain-queue',small:1},
+  qSubs:{x:910,y:640,w:176,h:34,cat:'broker',m:'Q',l:'subscription-queue',small:1},
+  cProducts:{x:1130,y:236,w:172,h:50,cat:'consumer',m:'CON',l:'Products.Consumer',s:':60322'},
+  cOrders:{x:1130,y:400,w:172,h:50,cat:'consumer',m:'CON',l:'Orders.Consumer',s:':7225'},
+  cSubs:{x:1130,y:640,w:172,h:50,cat:'consumer',m:'CON',l:'Subscriptions.Consumer',s:':7073'},
+  mysql:{x:1375,y:212,w:196,h:50,cat:'mysql',m:'SQL',l:'MySQL · Products',s:'MySql · :3307'},
+  mongo:{x:1375,y:318,w:196,h:32,cat:'mongo',m:'DB',l:'MongoDB',s:'MongoDb · :27017',hdr:1},
+  mongoProducts:{x:1375,y:375,w:196,h:40,cat:'mongo',m:'COL',l:'Products',s:'vista de lectura'},
+  mongoProductName:{x:1375,y:445,w:196,h:40,cat:'mongo',m:'COL',l:'ProductName',s:'copia de Orders'},
+  mongoEvents:{x:1375,y:515,w:196,h:40,cat:'mongo',m:'COL',l:'EventsOrders',s:'event store'},
+  es:{x:140,y:836,w:184,h:46,cat:'obs',m:'ES',l:'Elasticsearch',s:'elasticserach_graylog'},
+  mongoGraylog:{x:140,y:930,w:184,h:46,cat:'obs',m:'DB',l:'mongo_graylog',s:'mongo:4.2'},
+  graylog:{x:380,y:883,w:170,h:50,cat:'obs',m:'LOG',l:'Graylog',s:':9000 · GELF :12201'},
+  otel:{x:660,y:883,w:190,h:50,cat:'obs',m:'OTL',l:'OTel Collector',s:':4317 · :8889'},
+  zipkin:{x:905,y:836,w:160,h:46,cat:'obs',m:'TRC',l:'Zipkin',s:'zipkin-traces · :9411'},
+  prometheus:{x:905,y:930,w:160,h:46,cat:'obs',m:'TS',l:'Prometheus',s:':9090'},
+  grafana:{x:1140,y:930,w:160,h:46,cat:'obs',m:'VIZ',l:'Grafana',s:':3000'}
+};
+const ZONES = [
+  {id:'zPlat',x:540,y:22,w:450,h:90,cat:'platform',l:'Plataforma · descubrimiento y secretos',nodes:['consul','vault']},
+  {id:'zRabbit',x:605,y:150,w:410,h:520,cat:'broker',l:'',nodes:['rabbit','exProducts','exOrder','exApiPublic','exSubs','qProductDomain','qProduct','qOrder','qOrderDomain','qSubs']},
+  {id:'zMysql',x:1265,y:160,w:220,h:90,cat:'mysql',l:'Escritura',nodes:['mysql']},
+  {id:'zMongo',x:1265,y:280,w:220,h:265,cat:'mongo',l:'',nodes:['mongo','mongoProducts','mongoProductName','mongoEvents']},
+  {id:'zGray',x:36,y:790,w:450,h:180,cat:'obs',l:'Logs · Graylog',nodes:['es','mongoGraylog','graylog']},
+  {id:'zTel',x:540,y:790,w:700,h:180,cat:'obs',l:'Métricas y trazas · OpenTelemetry',nodes:['otel','zipkin','prometheus','grafana']}
+];
+const GHOST = [['client','gwPublic'],['client','gwPrivate'],['client','pWrite'],['client','pRead'],['client','orders'],['client','subs'],['client','emails'],
+  ['gwPublic','orders'],['gwPublic','pWrite'],['gwPublic','exApiPublic'],['gwPrivate','orders'],['pWrite','mysql',-110],['pWrite','exProducts'],['pRead','mongoProducts'],
+  ['orders','mongoEvents'],['orders','mongoProductName',60],['orders','exOrder'],['subs','exSubs'],['exApiPublic','exSubs'],['exSubs','qSubs'],
+  ['exProducts','qProductDomain'],['exProducts','qProduct'],['exProducts','exOrder'],['exOrder','qOrder'],['exOrder','qOrderDomain'],['qProductDomain','cProducts'],
+  ['qOrder','cOrders'],['qOrderDomain','cOrders'],['qSubs','cSubs'],['cProducts','mongoProducts'],['cOrders','mongoProductName'],['orders','graylog'],
+  ['graylog','es'],['graylog','mongoGraylog'],['otel','zipkin'],['prometheus','otel'],['grafana','prometheus'],['orders','consul'],['orders','vault']];
+
+/* ---------- Fichas de componentes ---------- */
+const STATE = {up:['ok','En marcha'], off:['off','Apagado'], unhealthy:['warn','Arrancado, sin dependencias'], none:['off','No es un contenedor']};
+const INFO = {
+  client:{st:'none',d:'Tú, desde curl, Postman o el navegador. Los servicios usan HTTPS con el certificado de desarrollo de .NET, por eso los ejemplos llevan <code>curl -k</code>.',kv:[['Entra por','Directo a cada API o por los gateways']]},
+  gwPublic:{st:'up',d:'Gateway público con YARP. Reenvía rutas a los microservicios y expone <code>POST /subscribe</code>, que publica en RabbitMQ. Sus destinos están fijos en <code>appsettings.json</code>: no usa Consul.',
+    kv:[['Proceso','Scattered.API.Public'],['URL','https://localhost:7283'],['order-ms/…','→ Orders :60220'],['product-ms/…','→ Products.Api.Write :60320']],file:'src/Api/Public/Scattered.API.Public/Program.cs',
+    cmd:'curl -k https://localhost:7283/order-ms/order/<id>'},
+  gwPrivate:{st:'up',d:'Gateway privado. <code>ApiKeyMiddleware</code> exige la cabecera <code>apiKey</code>: sin ella o con una incorrecta responde 401 en formato ResultDto (antes 500). Reenvía <code>reports/…</code> a Orders y tiene <code>/rate-limiting-test</code>.',
+    kv:[['URL','https://localhost:7022'],['apiKey','b92b0bdf-da95-42a8-a2b1-780ca461aaf3'],['reports/…','→ Orders :60220']],file:'src/Shared/Scattered.Shared.Setup/API/Key/ApiKeyMiddleware.cs',
+    cmd:"curl -k https://localhost:7022/rate-limiting-test \\\n  -H 'apiKey: b92b0bdf-da95-42a8-a2b1-780ca461aaf3'"},
+  pWrite:{st:'up',d:'Escritura de productos. Guarda nombre y descripción en MySQL y publica un mensaje de dominio (<code>internal</code>) para que el consumer construya la vista de lectura. La URL que devuelve la arma con la dirección de Products.Api.Read que le da Consul.',
+    kv:[['URL','https://localhost:60320'],['Endpoints','POST /product · PUT /product/updateproductdetails/{id}'],['Escribe en','MySQL · tabla Products'],['Publica en','products.exchange · internal']],
+    file:'src/Services/Products/Scattered.Services.Products.BusinessLogic/UseCases/CreateProductDetails.cs',
+    cmd:"curl -k -X POST https://localhost:60320/product -H 'Content-Type: application/json' \\\n  -d '{\"details\":{\"name\":\"Óleo Atardecer\",\"description\":\"Lienzo 50x70\"},\"stock\":5,\"price\":120.00}'"},
+  pRead:{st:'up',d:'Lectura de productos (minimal API). Solo lee la colección <code>Products</code> de MongoDB, que es donde viven el stock y el precio.',
+    kv:[['URL','https://localhost:60321'],['Endpoint','GET /product/{id}'],['Lee de','Mongo · Products']],file:'src/Services/Products/Scattered.Services.Products.Api.Read/Program.cs',cmd:'curl -k https://localhost:60321/product/28'},
+  orders:{st:'up',d:'Pedidos con <b>event sourcing</b>: no hay tabla de pedidos, cada cambio es un evento en <code>EventsOrders</code> y el estado se reconstruye reproduciéndolos. Busca nombres de producto en caché, luego en <code>ProductName</code> y, si falta, por HTTP a Products. Es el único servicio que manda errores a Graylog.',
+    kv:[['URL','https://localhost:60220'],['Endpoints','POST /order/create · GET /order/{id} · GET /order/getorderstatus/{id} · PUT markaspaid · markasdispatched · markasdelivered'],['Caché','En memoria del proceso (AddDistributedMemoryCache)'],['Publica en','order.exchange · order']],
+    file:'src/Services/Orders/Scattered.Services.Orders/Controllers/OrderController.cs',cmd:'curl -k https://localhost:60220/order/a32dfd7f-6d06-4eb7-92fc-8ec28f895db5'},
+  subs:{st:'up',d:'Altas y bajas de suscripción. Publica directamente en <code>subscription.exchange</code> con la clave <code>subscription</code>. Le faltaba <code>VAULT-TOKEN</code> (todo daba 500), la clave de enrutado y publicar la baja: los tres arreglos están en esta rama.',
+    kv:[['URL','https://localhost:60420'],['Endpoints','POST /subscription · DELETE /subscription'],['Publica en','subscription.exchange · subscription']],file:'src/Services/Subscriptions/Scattered.Services.Subscriptions/Controllers/SubscriptionController.cs',
+    cmd:"curl -k -X POST https://localhost:60420/subscription -H 'Content-Type: application/json' -d '{\"email\":\"yo@ejemplo.com\"}'"},
+  emails:{st:'up',d:'Stub: <code>POST /email</code> devuelve <code>true</code> sin enviar nada (<code>//TODO</code> en el código). No usa base de datos ni RabbitMQ.',
+    kv:[['URL','https://localhost:60120'],['Cuerpo','{from, to, subject, body}']],file:'src/Services/Emails/Scattered.Services.Emails/Controllers/EmailController.cs',
+    cmd:"curl -k -X POST https://localhost:60120/email -H 'Content-Type: application/json' \\\n  -d '{\"from\":\"a@x.com\",\"to\":\"b@x.com\",\"subject\":\"Hola\",\"body\":\"Prueba\"}'"},
+  consul:{st:'up',d:'Directorio de direcciones (service discovery). Los servicios preguntan por nombre dónde está Vault, RabbitMQ, MySQL, Mongo, Graylog o Products.Api.Read. Si Consul cae, ningún servicio arranca bien.',
+    kv:[['Contenedor','consul (hashicorp/consul)'],['UI / API','http://localhost:8500'],['Registros','12, con tools/consul/config.sh'],['Persistencia','Ninguna: tras reiniciar, vuelve a ejecutar el script'],['Health checks','No tiene']],
+    note:'Las constantes OrdersAPi y SubscriptionsAPi (DiscoveryServices.cs) no coinciden con OrdersApi y SubscriptionsApi registrados. Hoy no afecta: nadie las consulta.',
+    cmd:'curl -s http://localhost:8500/v1/catalog/services\nbash tools/consul/config.sh   # si se perdieron los registros'},
+  vault:{st:'up',d:'Guarda las credenciales. Los servicios se autentican con la variable <code>VAULT-TOKEN</code> (con guion, por eso se pasa con <code>env</code>) y leen el KV.',
+    kv:[['Contenedor','vault'],['URL','http://localhost:8200'],['Token','vault-scattered-token'],['secret/rabbitmq','ScatteredAdmin / ScatteredPass'],['secret/mongodb','scatteredUser / scatteredPassword'],['secret/mysql','scatteredUser / scatteredPassword']],
+    cmd:"sed 's/docker exec -it/docker exec/' tools/vault/config.sh | bash   # recargar secretos"},
+  rabbit:{st:'up',d:'El bus de mensajes. Ningún servicio llama a otro para avisarle de algo: publica en un exchange y el exchange copia el mensaje a las colas cuyo enlace coincide con la clave. Cada cola tiene su <code>.dead-letter</code>.',
+    kv:[['Contenedor','rabbitmq (3.8.34-management)'],['AMQP','localhost:5672'],['UI','http://localhost:15672'],['Usuario','ScatteredAdmin / ScatteredPass'],['Métricas',':15692 (Prometheus)'],['Topología','tools/rabbitmq/definitions.json']],
+    cmd:"curl -s -u ScatteredAdmin:ScatteredPass http://localhost:15672/api/queues/%2F"},
+  exProducts:{st:'up',d:'Exchange <b>topic</b> de Productos. <code>internal</code> → product-domain-queue (dominio). <code>external</code> → product-queue y → order.exchange (integración).',kv:[['Tipo','topic'],['internal','product-domain-queue'],['external','product-queue, order.exchange']]},
+  exOrder:{st:'up',d:'Exchange <b>topic</b> de Pedidos. <code>order</code> → order-domain-queue. <code>external</code> (lo que llega desde products.exchange) → order-queue.',kv:[['Tipo','topic'],['order','order-domain-queue'],['external','order-queue']]},
+  exApiPublic:{st:'up',d:'Exchange <b>direct</b> donde publica el gateway público. Reenvía la clave <code>subscription</code> a subscription.exchange.',kv:[['Tipo','direct'],['subscription','subscription.exchange']]},
+  exSubs:{st:'up',d:'Exchange <b>topic</b> de suscripciones. Un mensaje sin la clave <code>subscription</code> no coincide con ningún enlace y RabbitMQ lo descarta en silencio (era el bug 2).',kv:[['Tipo','topic'],['subscription','subscription-queue']]},
+  qProductDomain:{st:'up',d:'Mensajes de dominio de Productos (ProductCreated, ProductUpdated). La lee Products.Consumer.',kv:[['Consumidor','Products.Consumer'],['Dead letter','product-domain-queue.dead-letter']]},
+  qProduct:{st:'up',d:'Recibe cada mensaje <code>external</code> de Productos, pero <b>ningún servicio la consume</b>. Viene así del original: no rompe nada, pero crece con cada producto creado o editado.',kv:[['Consumidor','Ninguno'],['Mensajes','18 acumulados (28/12)']],note:'Cola sin consumidor: los mensajes se acumulan.'},
+  qOrder:{st:'up',d:'Mensajes de integración que le interesan a Orders: hoy, ProductUpdated (para copiar el nombre).',kv:[['Consumidor','Orders.Consumer · ProductModifierHandler']]},
+  qOrderDomain:{st:'up',d:'Mensajes de dominio de Pedidos (OrderResponse al crear). Cuando los consumers estuvieron caídos, el pedido esperó aquí hasta que volvieron: no se perdió.',kv:[['Consumidor','Orders.Consumer · OrderCreatedHandler']]},
+  qSubs:{st:'up',d:'Altas y bajas. El consumer elige el handler por el tipo del mensaje (<code>BasicProperties.Type</code>), por eso las dos viajan por la misma cola.',kv:[['Consumidor','Subscriptions.Consumer']]},
+  cProducts:{st:'up',d:'Construye la vista de lectura en Mongo y avisa a los demás servicios con un mensaje de integración (<code>external</code>).',kv:[['URL','https://localhost:60322'],['Lee','product-domain-queue'],['Handlers','ProductCreatedHandler · ProductUpdatedHandler'],['Escribe en','Mongo · Products'],['Publica','products.exchange · external']],
+    file:'src/Services/Products/Scattered.Services.Products.Consumer/Handlers/',cmd:'curl -k -X PUT https://localhost:60322/DomainConsumer/start   # reiniciar lectura'},
+  cOrders:{st:'up',d:'Lee dos colas: la de dominio (solo escribe «Order … created» en consola) y la de integración (guarda el nombre del producto en <code>ProductName</code> y en la caché).',kv:[['URL','https://localhost:7225'],['Lee','order-domain-queue · order-queue'],['Handlers','OrderCreatedHandler · ProductModifierHandler']],
+    file:'src/Services/Orders/Scattered.Services.Orders.Consumer/Handler/'},
+  cSubs:{st:'up',d:'SubscriptionHandler y UnSubscriptionHandler solo escriben en consola; ninguno guarda nada (<code>//TODO: Full use case</code>). «y la dependencia es 1» viene de IDependenciaTest.',kv:[['URL','https://localhost:7073'],['Lee','subscription-queue']],file:'src/Services/Subscriptions/Scattered.Services.Subscriptions.Consumer/Handler/'},
+  mysql:{st:'up',d:'Store de <b>escritura</b> de Productos. Solo lo usa Products.Api.Write. Guarda nombre y descripción; el stock y el precio no están aquí. Pedidos no toca MySQL.',
+    kv:[['Contenedor','MySql (mysql:8.0)'],['Host','127.0.0.1:3307 → 3306'],['Usuario','scatteredUser / scatteredPassword'],['Root','root / scatteredRootPassword'],['Base','scattered'],['Tabla','Products (Id, Name, Description)']],
+    cmd:"docker exec -it MySql mysql -uscatteredUser -pscatteredPassword \\\n  --default-character-set=utf8mb4 scattered -e 'SELECT * FROM Products;'"},
+  mongo:{st:'up',d:'Store de <b>lectura</b> de Productos y <b>event store</b> de Pedidos. Productos y Pedidos comparten contenedor y base; se separan por colección.',
+    kv:[['Contenedor','MongoDb (mongo:latest)'],['Host','localhost:27017'],['Usuario','scatteredUser / scatteredPassword'],['Auth source','admin'],['Base','scattered'],['Cadena','mongodb://scatteredUser:scatteredPassword@localhost:27017/scattered?authSource=admin']],
+    cmd:"docker exec -it MongoDb mongosh -u scatteredUser -p scatteredPassword \\\n  --authenticationDatabase admin scattered"},
+  mongoProducts:{st:'up',d:'Vista completa del producto: <code>Id, Details, Stock, Price</code>. El precio se guarda como <code>Decimal128</code> (arreglo del bug 6). Dueño: Productos.',kv:[['Escribe','Products.Consumer'],['Lee','Products.Api.Read']],cmd:"db.Products.findOne({Id:28})"},
+  mongoProductName:{st:'up',d:'Copia local <code>Id → Name</code> que mantiene Orders para no depender de Productos en cada pedido. Dueño: Pedidos.',kv:[['Escribe','Orders.Consumer · Orders API (si lo pidió por HTTP)'],['Lee','Orders API']],cmd:"db.ProductName.findOne({Id:28})"},
+  mongoEvents:{st:'up',d:'Event store de Pedidos. Cada documento es un evento: <code>OrderCreated</code>, <code>OrderPaid</code>, <code>OrderDispatched</code>, <code>OrderCompleted</code>. <code>AggregateId</code> es binario (UUID subtipo 3); para buscar usa <code>TransactionId</code>.',
+    kv:[['Campos','Content._t · AggregateId · AggregateVersion · TransactionId']],note:'La tarjeta (número y CVV) se guarda en claro.',cmd:"db.EventsOrders.find({TransactionId: /^a32dfd7f/})"},
+  graylog:{st:'unhealthy',d:'Centraliza logs. Serilog envía por UDP en formato GELF; solo Orders lo tiene activado y solo para errores. Si está apagado, nada falla: el log se pierde.',
+    kv:[['Contenedor','graylog (4.2.5)'],['UI','http://localhost:9000'],['Usuario','admin / admin'],['Entrada','GELF UDP :12201 (crear el Input en System → Inputs)']],file:'src/Shared/Scattered.Shared.Logging/ConfigureLogger.cs',
+    note:'Necesita Elasticsearch y mongo_graylog, que están apagados para ahorrar memoria.',cmd:'docker compose start mongo elasticsearch graylog'},
+  es:{st:'off',d:'Donde Graylog guarda los logs, indexados para buscar texto. Es el contenedor más pesado del compose: fue el que agotó los 4 GB de Docker Desktop.',kv:[['Contenedor','elasticserach_graylog'],['Imagen','elasticsearch-oss:7.10.2'],['Puerto','9200, solo dentro de Docker'],['Memoria','heap 512 MB · límite 1 GB']],
+    cmd:"docker exec -it elasticserach_graylog curl -s localhost:9200/_cat/indices?v"},
+  mongoGraylog:{st:'off',d:'MongoDB interno de Graylog: usuarios, inputs, streams, dashboards. Ningún servicio de Scattered lo usa. El servicio se llama <code>mongo</code> porque Graylog se conecta por defecto a <code>mongodb://mongo/graylog</code>.',kv:[['Contenedor','mongo_graylog (mongo:4.2)'],['Puerto','Ninguno publicado'],['Usuario','Sin autenticación']],
+    cmd:"docker exec -it mongo_graylog mongo graylog --eval 'db.getCollectionNames()'"},
+  otel:{st:'off',d:'Recibe métricas, trazas y logs por OTLP y los reparte: métricas a Prometheus (:8889), trazas a Zipkin, logs a <code>tools/telemetry/logs/logs.json</code>. Los servicios solo le envían si tienen <code>OTEL_EXPORTER_OTLP_ENDPOINT</code>, que solo pone Aspire.',
+    kv:[['Contenedor','open_telemetry_collector'],['OTLP gRPC',':4317'],['Métricas',':8888 propias · :8889 exportadas'],['Config','tools/telemetry/otel-collector-config.yaml']],cmd:'docker compose start opentelemetry-collector'},
+  prometheus:{st:'up',d:'Base de datos de series temporales. No recibe datos: los va a buscar (scrape) cada 10 s. Hoy solo responde el target de RabbitMQ.',kv:[['Contenedor','prometheus'],['UI / API','http://localhost:9090'],['Usuario','Sin autenticación'],['Lenguaje','PromQL'],['Config','tools/telemetry/prometheus.yaml']],
+    cmd:"curl -s 'http://localhost:9090/api/v1/query?query=sum(rabbitmq_queue_messages_ready)'"},
+  grafana:{st:'off',d:'Dibuja lo que hay en Prometheus. No guarda datos propios. El datasource ya está configurado; no trae dashboards (importa el 10991 para RabbitMQ).',kv:[['Contenedor','grafana'],['UI','http://localhost:3000'],['Usuario','admin / admin'],['Datasource','tools/telemetry/grafana_datasources.yaml']],cmd:'docker compose start grafana'},
+  zipkin:{st:'off',d:'Guarda y muestra trazas: el recorrido de una petición con el tiempo de cada paso. Se corta en RabbitMQ, Mongo y MySQL porque no hay instrumentación ni propagación de contexto en los mensajes.',kv:[['Contenedor','zipkin-traces'],['UI','http://localhost:9411'],['Almacenamiento','En memoria']],cmd:'docker compose start zipkin'}
+};
+
+/* ---------- Flujos ---------- */
+const FLOWS = [
+ {id:'arranque',g:'Plataforma',name:'Arranque de un servicio',sum:'Antes de atender peticiones, cada servicio pregunta a Consul dónde están las cosas y pide a Vault las credenciales. Ejemplo: Orders API.',
+  steps:[
+   {f:'orders',t:'consul',k:'disc',e:'¿Graylog?',ti:'Configura los logs',x:'Serilog se configura primero: pregunta a Consul por «Graylog» y recibe localhost:12201. Solo Orders lo usa de verdad (Enabled: true, nivel Error).',code:'GET http://localhost:8500/v1/catalog/service/Graylog\n→ localhost:12201',file:'src/Shared/Scattered.Shared.Logging/ConfigureLogger.cs'},
+   {f:'orders',t:'consul',k:'disc',e:'¿SecretManager?',ti:'Busca Vault en Consul',x:'Ningún servicio tiene escrita la dirección de Vault: la pide a Consul por el nombre SecretManager.',code:'SecretManager → http://localhost:8200',file:'src/Shared/Scattered.Shared.Setup/Services/SecretManager.cs'},
+   {f:'orders',t:'vault',k:'secret',e:'VAULT-TOKEN',ti:'Pide credenciales a Vault',x:'Se autentica con la variable VAULT-TOKEN de su launchSettings.json y lee los secretos de RabbitMQ y MongoDB. Sin el token, el servicio da 500 en todo (era el bug 1 de Subscriptions).',code:'secret/rabbitmq → ScatteredAdmin / ScatteredPass\nsecret/mongodb  → scatteredUser / scatteredPassword'},
+   {f:'orders',t:'consul',k:'disc',e:'¿RabbitMQ? ¿MongoDb?',ti:'Busca el bus y la base',x:'Con las credenciales en mano, vuelve a Consul a por las direcciones.',code:'RabbitMQ → localhost\nMongoDb  → localhost:27017',file:'src/Shared/Scattered.Shared.Setup/Services/ServiceBus.cs'},
+   {f:'orders',t:'rabbit',k:'amqp',e:'conexión AMQP',ti:'Se conecta a RabbitMQ',x:'Abre la conexión con el usuario de Vault. Desde aquí puede publicar en order.exchange.'},
+   {f:'orders',t:'mongo',k:'mongo',e:'conexión',ti:'Se conecta a MongoDB',x:'MongoDbConnectionProvider arma la URL con lo que dieron Consul y Vault. Listo para atender peticiones: /health responde 200.',file:'src/Shared/Shared.Databases/Scattered.Shared.Databases.MongoDb/MongoDbConnectionProvider.cs',
+    note:'Si reinicias el contenedor de Consul, los registros se pierden y los servicios no arrancan: ejecuta bash tools/consul/config.sh.'}
+  ]},
+ {id:'crear-producto',g:'Productos',name:'Crear producto',sum:'Pasa por las dos bases: MySQL guarda nombre y descripción; la vista con stock y precio se construye en Mongo por mensajes.',
+  steps:[
+   {f:'client',t:'pWrite',k:'http',e:'POST /product',ti:'El cliente envía el producto',x:'Llega a Products.Api.Write con detalles, stock y precio.',code:"curl -k -X POST https://localhost:60320/product \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"details\":{\"name\":\"Acuarela Mar del Norte\",\n       \"description\":\"Original sobre papel algodón, 30x40\"},\n       \"stock\":2,\"price\":385.50}'"},
+   {f:'pWrite',t:'mysql',k:'sql',e:'INSERT Products',b:-110,ti:'Guarda en MySQL',x:'Inserta nombre y descripción en la tabla Products. MySQL asigna el Id: 28. El stock y el precio no se guardan aquí.',code:'Id  Name                    Description\n28  Acuarela Mar del Norte  Original sobre papel algodón, 30x40',file:'src/Services/Products/Scattered.Services.Products.BusinessLogic/UseCases/CreateProductDetails.cs'},
+   {f:'pWrite',t:'exProducts',k:'amqp',e:'ProductCreated · internal',ti:'Publica el mensaje de dominio',x:'Publica ProductCreated (con stock y precio) en products.exchange con la clave internal: es un mensaje para su propio consumer.',code:'Publish(new ProductCreated(productId, productRequest), routingKey: "internal")',file:'CreateProductDetails.cs:40'},
+   {f:'pWrite',t:'consul',k:'disc',e:'¿ProductsApiRead?',ti:'Pide a Consul la URL de lectura',x:'Para devolver dónde leer el producto, busca ProductsApiRead en Consul.',code:'ProductsApiRead → https://localhost:60321'},
+   {f:'pWrite',t:'client',k:'http',e:'201 · url',ti:'Responde al cliente',x:'La API responde ya, sin esperar a que exista la vista de lectura. Lo que sigue ocurre en segundo plano.',code:'{"value":{"url":"https://localhost:60321/product/28"},"errors":[],"success":true}'},
+   {f:'exProducts',t:'qProductDomain',k:'amqp',e:'internal',ti:'RabbitMQ enruta a la cola de dominio',x:'El enlace products.exchange → product-domain-queue con clave internal coincide.'},
+   {f:'qProductDomain',t:'cProducts',k:'amqp',e:'ProductCreatedHandler',ti:'Products.Consumer recibe el mensaje',x:'Lo procesa ProductCreatedHandler. Si fallara, el mensaje iría a product-domain-queue.dead-letter.',file:'src/Services/Products/Scattered.Services.Products.Consumer/Handlers/ProductCreatedHandler.cs'},
+   {f:'cProducts',t:'mongoProducts',k:'mongo',e:'upsert + stock + price',ti:'Construye la vista de lectura',x:'Escribe los detalles y luego el stock y el precio. Entre una escritura y otra, una lectura podría ver stock 0 y precio 0 por un instante.',code:"{ Id: 28, Details: {...}, Stock: 2, Price: Decimal128('385.50') }"},
+   {f:'cProducts',t:'exProducts',k:'amqp',e:'ProductUpdated · external',ti:'Avisa a los demás servicios',x:'Publica ProductUpdated con la clave external: un mensaje de integración para quien le interese el producto.',file:'ProductCreatedHandler.cs:27'},
+   {f:'exProducts',t:'qProduct',k:'amqp',e:'external',ti:'Una copia va a product-queue',x:'El enlace existe, pero ningún servicio lee esta cola. El mensaje se queda ahí.',note:'product-queue acumula mensajes sin consumidor (18 el 28/12).'},
+   {f:'exProducts',t:'exOrder',k:'amqp',e:'external',ti:'Otra copia pasa a order.exchange',x:'Enlace de exchange a exchange: lo external de Productos le llega al dominio de Pedidos.'},
+   {f:'exOrder',t:'qOrder',k:'amqp',e:'external',ti:'Llega a order-queue',x:'order.exchange lo enruta a la cola de integración de Pedidos.'},
+   {f:'qOrder',t:'cOrders',k:'amqp',e:'ProductModifierHandler',ti:'Orders.Consumer lo recibe',x:'ProductModifierHandler llama a SetProductName.',file:'src/Services/Orders/Scattered.Services.Orders.Consumer/Handler/ProductModifierHandler.cs'},
+   {f:'cOrders',t:'mongoProductName',k:'mongo',e:'upsert Id → Name',ti:'Pedidos guarda su copia del nombre',x:'Upsert en ProductName y actualización de la caché en memoria. Ya se pueden crear pedidos con este producto sin llamar a Productos.',code:"{ Id: 28, Name: 'Acuarela Mar del Norte' }"}
+  ]},
+ {id:'leer-producto',g:'Productos',name:'Leer producto',sum:'La lectura solo toca Mongo: es el lado «query» de CQRS.',
+  steps:[
+   {f:'client',t:'pRead',k:'http',e:'GET /product/28',ti:'El cliente pide el producto',x:'Va a Products.Api.Read, no a la API de escritura.',code:'curl -k https://localhost:60321/product/28'},
+   {f:'pRead',t:'mongoProducts',k:'mongo',e:'find {Id:28}',ti:'Lee la vista de Mongo',x:'Busca el documento en la colección Products.',code:'db.Products.findOne({Id:28})'},
+   {f:'pRead',t:'client',k:'http',e:'200',ti:'Devuelve el producto completo',x:'Incluye stock y precio, que solo existen en Mongo.',code:'{"id":28,"details":{"name":"Acuarela Mar del Norte",...},"stock":2,"price":385.50}'}
+  ]},
+ {id:'editar-producto',g:'Productos',name:'Editar producto',sum:'Cambia nombre y descripción. La vista conserva stock y precio, y el nombre nuevo llega a la copia de Pedidos.',
+  steps:[
+   {f:'client',t:'pWrite',k:'http',e:'PUT updateproductdetails/28',ti:'El cliente envía los detalles nuevos',x:'Solo nombre y descripción: no hay endpoint para cambiar stock o precio.',code:"curl -k -X PUT https://localhost:60320/product/updateproductdetails/28 \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"name\":\"Acuarela Mar del Norte (ed. 2)\",\"description\":\"Original, 30x40\"}'"},
+   {f:'pWrite',t:'mysql',k:'sql',e:'UPDATE Products',b:-110,ti:'Actualiza MySQL',x:'Cambia Name y Description de la fila 28.'},
+   {f:'pWrite',t:'exProducts',k:'amqp',e:'ProductUpdated · internal',ti:'Publica el cambio',x:'Mensaje de dominio para su consumer.',file:'src/Services/Products/Scattered.Services.Products.BusinessLogic/UseCases/UpdateProductDetails.cs:27'},
+   {f:'pWrite',t:'client',k:'http',e:'200 · true',ti:'Responde al cliente',x:'Igual que al crear, la vista se actualiza después.'},
+   {f:'exProducts',t:'qProductDomain',k:'amqp',e:'internal',ti:'A la cola de dominio',x:'Mismo camino que al crear.'},
+   {f:'qProductDomain',t:'cProducts',k:'amqp',e:'ProductUpdatedHandler',ti:'Products.Consumer lo recibe',x:'Lo procesa ProductUpdatedHandler.'},
+   {f:'cProducts',t:'mongoProducts',k:'mongo',e:'replace Details',ti:'Actualiza la vista sin perder stock ni precio',x:'Antes del arreglo 918b4ae, editar ponía stock y precio a 0. Ahora solo se reemplazan los detalles.',file:'src/Services/Products/Scattered.Services.Products.BusinessLogic/DataAccess/ProductsReadStore.cs'},
+   {f:'cProducts',t:'exProducts',k:'amqp',e:'external',ti:'Avisa del cambio',x:'Publica ProductUpdated con la clave external.'},
+   {f:'exProducts',t:'exOrder',k:'amqp',e:'external',ti:'Pasa a order.exchange',x:'Además deja otra copia en product-queue, que nadie lee.'},
+   {f:'exOrder',t:'qOrder',k:'amqp',e:'external',ti:'Llega a order-queue',x:''},
+   {f:'qOrder',t:'cOrders',k:'amqp',e:'ProductModifierHandler',ti:'Orders.Consumer lo recibe',x:''},
+   {f:'cOrders',t:'mongoProductName',k:'mongo',e:'upsert Name',ti:'Pedidos actualiza su copia',x:'Los pedidos nuevos ya verán el nombre nuevo.'}
+  ]},
+ {id:'crear-pedido',g:'Pedidos',name:'Crear pedido',sum:'Solo usa MongoDB: guarda un evento, resuelve nombres de producto y avisa por RabbitMQ. MySQL no participa.',
+  steps:[
+   {f:'client',t:'orders',k:'http',e:'POST /order/create',ti:'El cliente envía el pedido',x:'Dirección, datos de pago y productos con cantidad.',code:"curl -k -X POST https://localhost:60220/order/create -H 'Content-Type: application/json' \\\n  -d '{\"deliveryDetails\":{\"street\":\"Calle Mayor 10\",\"city\":\"Madrid\",\"country\":\"España\"},\n       \"paymentInformation\":{\"cardNumber\":\"4111111111111111\",\"expireDate\":\"12/28\",\"security\":\"123\"},\n       \"products\":[{\"productId\":28,\"quantity\":1}]}'"},
+   {f:'orders',t:'mongoEvents',k:'mongo',e:'insert OrderCreated',b:40,ti:'Guarda el primer evento',x:'Crea el agregado OrderDetails con un Guid nuevo, le aplica OrderCreated y lo guarda en el event store. No existe una fila «pedido»: existe este evento.',code:"{ Content: { _t: 'OrderCreated', Products: [{ProductId: 28, Quantity: 1}], ... },\n  AggregateType: 'OrderDetails', AggregateVersion: 1,\n  TransactionId: 'a32dfd7f-6d06-4eb7-92fc-8ec28f895db5:1' }",file:'src/Services/Orders/Scattered.Services.Orders.BusinessLogic/Services/CreateOrderService.cs'},
+   {f:'orders',t:'orders',k:'local',e:'caché',ti:'Busca el nombre en la caché',x:'Clave ORDERS-PRODUCT::28 en la caché en memoria del proceso. Si el servicio se reinició, estará vacía.'},
+   {f:'orders',t:'mongoProductName',k:'mongo',e:'find {Id:28}',b:60,ti:'Busca el nombre en ProductName',x:'Encuentra «Acuarela Mar del Norte», copiado cuando se creó el producto.'},
+   {alt:1,f:'orders',t:'consul',k:'disc',e:'¿ProductsApiRead?',ti:'Si no lo tiene: busca Productos en Consul',x:'Solo ocurre si el nombre no está en la caché ni en ProductName.'},
+   {alt:1,f:'orders',t:'pRead',k:'http',e:'GET product/28',ti:'Si no lo tiene: lo pide por HTTP',x:'Es la única llamada síncrona entre microservicios del sistema.',file:'src/Services/Orders/Scattered.Services.Orders.BusinessLogic/Services/External/ProductNameService.cs'},
+   {alt:1,f:'pRead',t:'mongoProducts',k:'mongo',e:'find',ti:'Productos lo lee de su vista',x:''},
+   {alt:1,f:'orders',t:'mongoProductName',k:'mongo',e:'upsert',b:60,ti:'Y Orders se guarda la copia',x:'La próxima vez ya no tendrá que preguntar.'},
+   {f:'orders',t:'exOrder',k:'amqp',e:'OrderResponse · order',ti:'Publica el pedido creado',x:'Mensaje de dominio con el pedido y los nombres de producto.',code:'Publish(orderResponse, routingKey: "order")',file:'CreateOrderService.cs:79'},
+   {f:'orders',t:'client',k:'http',e:'201 · location',ti:'Responde al cliente',x:'Devuelve el id y la ruta para consultar el estado.',code:'{"value":{"orderId":"a32dfd7f-6d06-4eb7-92fc-8ec28f895db5",\n "location":"order/getorderstatus/a32dfd7f-6d06-4eb7-92fc-8ec28f895db5"}}'},
+   {f:'exOrder',t:'qOrderDomain',k:'amqp',e:'order',ti:'RabbitMQ lo enruta',x:'A order-domain-queue. Si Orders.Consumer está caído, el mensaje espera aquí (pasó el 28/12 y no se perdió).'},
+   {f:'qOrderDomain',t:'cOrders',k:'amqp',e:'OrderCreatedHandler',ti:'Orders.Consumer lo recibe',x:'Solo escribe en su consola. No hay más lógica.',code:'Order a32dfd7f-6d06-4eb7-92fc-8ec28f895db5 created',file:'src/Services/Orders/Scattered.Services.Orders.Consumer/Handler/OrderCreatedHandler.cs'}
+  ]},
+ {id:'ciclo-pedido',g:'Pedidos',name:'Ciclo del pedido',sum:'Pagado, enviado y entregado. Cada cambio reconstruye el pedido desde sus eventos y añade uno nuevo. No publica nada en RabbitMQ.',
+  steps:[
+   {f:'client',t:'orders',k:'http',e:'PUT markaspaid',ti:'Marcar como pagado',x:'El id va en la query string.',code:'curl -k -X PUT "https://localhost:60220/order/markaspaid?orderId=a32dfd7f-6d06-4eb7-92fc-8ec28f895db5"'},
+   {f:'mongoEvents',t:'orders',k:'mongo',e:'eventos del pedido',b:40,ti:'Reconstruye el pedido',x:'Lee todos los eventos del AggregateId y los reproduce en orden: OrderCreated → estado Created. Si no hay eventos, responde 404.'},
+   {f:'orders',t:'mongoEvents',k:'mongo',e:'append OrderPaid · v2',b:40,ti:'Añade el evento OrderPaid',x:'AggregateVersion 2. Nada se sobrescribe: el historial completo queda en la colección.'},
+   {f:'orders',t:'client',k:'http',e:'202',ti:'Responde 202 Accepted',x:'Antes respondía con un Task serializado o 200 vacío; ahora 202, o 404 si el pedido no existe.',code:'{"value":true,"errors":[],"success":true}'},
+   {f:'client',t:'orders',k:'http',e:'PUT markasdispatched',ti:'Marcar como enviado',x:'Mismo patrón: reconstruir y añadir OrderDispatched (v3).'},
+   {f:'orders',t:'mongoEvents',k:'mongo',e:'append OrderDispatched · v3',b:40,ti:'Añade OrderDispatched',x:''},
+   {f:'client',t:'orders',k:'http',e:'PUT markasdelivered',ti:'Marcar como entregado',x:'Añade OrderCompleted (v4): el estado pasa a Completed.'},
+   {f:'orders',t:'mongoEvents',k:'mongo',e:'append OrderCompleted · v4',b:40,ti:'Añade OrderCompleted',x:''},
+   {f:'client',t:'orders',k:'http',e:'GET getorderstatus',ti:'Consultar el estado',x:'Reconstruye desde los 4 eventos y devuelve solo el estado, sin los datos de la tarjeta.',code:'{"value":{"orderId":"a32dfd7f-…","orderStatus":"Completed"}}',
+    note:'No se valida el orden de los estados (se puede entregar sin pagar) y los cambios no publican eventos en RabbitMQ.'}
+  ]},
+ {id:'suscripcion-publica',g:'Suscripciones',name:'Suscripción por la API pública',sum:'El gateway público publica directamente en RabbitMQ; el mensaje salta de exchange en exchange hasta el consumer.',
+  steps:[
+   {f:'client',t:'gwPublic',k:'gw',e:'POST /subscribe',ti:'El cliente se suscribe',x:'Lo atiende API.Public, no la Subscriptions API.',code:"curl -k -X POST https://localhost:7283/subscribe -H 'Content-Type: application/json' -d '{\"email\":\"yo@ejemplo.com\"}'"},
+   {f:'gwPublic',t:'exApiPublic',k:'amqp',e:'SubscriptionDto · subscription',ti:'Publica en api.public.exchange',x:'Exchange de tipo direct.',file:'src/Api/Public/Scattered.API.Public/Program.cs:15'},
+   {f:'exApiPublic',t:'exSubs',k:'amqp',e:'subscription',ti:'Pasa a subscription.exchange',x:'Enlace de exchange a exchange.'},
+   {f:'exSubs',t:'qSubs',k:'amqp',e:'subscription',ti:'Llega a subscription-queue',x:''},
+   {f:'qSubs',t:'cSubs',k:'amqp',e:'SubscriptionHandler',ti:'El consumer lo procesa',x:'Elige SubscriptionHandler por el tipo del mensaje. Solo escribe en consola.',code:'Email yo@ejemplo.com successfully subscribed. y la dependencia es 1'}
+  ]},
+ {id:'suscripcion-directa',g:'Suscripciones',name:'Alta y baja directas',sum:'La Subscriptions API publica altas y bajas en la misma cola. Los tres arreglos de esta rama la hicieron funcionar.',
+  steps:[
+   {f:'client',t:'subs',k:'http',e:'POST /subscription',ti:'Alta',x:'Antes del arreglo 1 (VAULT-TOKEN), esto y /health daban 500.',code:"curl -k -X POST https://localhost:60420/subscription -H 'Content-Type: application/json' -d '{\"email\":\"yo@ejemplo.com\"}'"},
+   {f:'subs',t:'exSubs',k:'amqp',e:'SubscriptionDto · subscription',ti:'Publica el alta con clave',x:'Arreglo 2: sin routingKey el exchange topic descartaba el mensaje y la API respondía 202 igual.'},
+   {f:'exSubs',t:'qSubs',k:'amqp',e:'subscription',ti:'A la cola',x:''},
+   {f:'qSubs',t:'cSubs',k:'amqp',e:'SubscriptionHandler',ti:'Alta procesada',x:'«successfully subscribed» en la consola del consumer.'},
+   {f:'client',t:'subs',k:'http',e:'DELETE /subscription',ti:'Baja',x:'Mismo cuerpo, verbo DELETE.',code:"curl -k -X DELETE https://localhost:60420/subscription -H 'Content-Type: application/json' -d '{\"email\":\"yo@ejemplo.com\"}'"},
+   {f:'subs',t:'exSubs',k:'amqp',e:'UnSubscriptionDto · subscription',ti:'Publica la baja',x:'Arreglo 3: antes solo devolvía true sin publicar nada.'},
+   {f:'exSubs',t:'qSubs',k:'amqp',e:'subscription',ti:'Misma cola que el alta',x:''},
+   {f:'qSubs',t:'cSubs',k:'amqp',e:'UnSubscriptionHandler',ti:'Baja procesada',x:'El consumer distingue alta y baja por BasicProperties.Type.',code:'the email yo@ejemplo.com has unsubscribed.'}
+  ]},
+ {id:'gateways',g:'Entrada',name:'Gateways público y privado',sum:'YARP reenvía rutas a los microservicios. El privado exige una API key.',
+  steps:[
+   {f:'client',t:'gwPublic',k:'gw',e:'GET /order-ms/order/{id}',ti:'Petición por el gateway público',x:'El prefijo order-ms/ identifica el destino.',code:'curl -k https://localhost:7283/order-ms/order/a32dfd7f-6d06-4eb7-92fc-8ec28f895db5'},
+   {f:'gwPublic',t:'orders',k:'gw',e:'→ :60220/order/{id}',ti:'YARP reenvía a Orders',x:'Quita el prefijo y reenvía. El destino está escrito en appsettings.json, no viene de Consul.'},
+   {f:'orders',t:'gwPublic',k:'http',e:'200',ti:'Orders responde',x:'La respuesta vuelve por el gateway.'},
+   {f:'gwPublic',t:'client',k:'gw',e:'200',ti:'El cliente recibe el pedido',x:'Ojo: la location que devuelve crear pedido es relativa al servicio; por el gateway hay que anteponer order-ms/.'},
+   {f:'client',t:'gwPrivate',k:'gw',e:'sin apiKey',ti:'Gateway privado sin API key',x:'ApiKeyMiddleware corta la petición.',code:'curl -k https://localhost:7022/rate-limiting-test'},
+   {f:'gwPrivate',t:'client',k:'gw',e:'401',ti:'Responde 401',x:'Antes lanzaba una excepción que acababa en 500.',code:'{"value":null,"errors":[{"message":"The API Key is missing","errorCode":null}],"success":false}'},
+   {f:'client',t:'gwPrivate',k:'gw',e:'apiKey: b92b…',ti:'Con la API key',x:'Pasa el middleware.',code:"curl -k https://localhost:7022/reports/... -H 'apiKey: b92b0bdf-da95-42a8-a2b1-780ca461aaf3'"},
+   {f:'gwPrivate',t:'orders',k:'gw',e:'reports/… → :60220',ti:'Reenvía a Orders',x:'La ruta reports/{**catch-all} va al clúster de Orders.'}
+  ]},
+ {id:'email',g:'Entrada',name:'Enviar email',sum:'Un stub: responde true y no envía nada.',
+  steps:[
+   {f:'client',t:'emails',k:'http',e:'POST /email',ti:'El cliente pide enviar un email',x:'',code:"curl -k -X POST https://localhost:60120/email -H 'Content-Type: application/json' \\\n  -d '{\"from\":\"a@x.com\",\"to\":\"b@x.com\",\"subject\":\"Hola\",\"body\":\"Prueba\"}'"},
+   {f:'emails',t:'client',k:'http',e:'200 · true',ti:'Responde true',x:'El controlador tiene //TODO: logic to send the email. No toca base de datos ni RabbitMQ.',code:'true'}
+  ]},
+ {id:'observabilidad',g:'Observabilidad',name:'Logs, métricas y trazas',sum:'Ningún flujo de negocio depende de esto. Diseñado completo, pero hoy solo funciona la parte de RabbitMQ → Prometheus.',
+  steps:[
+   {f:'orders',t:'consul',k:'disc',e:'¿Graylog?',ti:'Orders averigua dónde está Graylog',x:'Al arrancar. Consul responde localhost:12201.'},
+   {f:'orders',t:'graylog',k:'obs',e:'GELF · UDP 12201',st:'off',ti:'Orders manda sus errores a Graylog',x:'Solo errores (MinimumLevel: Error) y por UDP: si Graylog no escucha, el log se pierde sin que Orders se entere.'},
+   {f:'graylog',t:'es',k:'obs',e:'indexa el log',st:'off',ti:'Graylog guarda el log en Elasticsearch',x:'Apagado para ahorrar memoria: Elasticsearch fue el que agotó los 4 GB de Docker.'},
+   {f:'graylog',t:'mongoGraylog',k:'obs',e:'configuración',st:'off',ti:'Y su configuración en mongo_graylog',x:'Usuarios, inputs, streams. Sin esta base, Graylog no arranca.'},
+   {f:'orders',t:'otel',k:'obs',e:'OTLP :4317',st:'off',ti:'Los servicios envían telemetría al collector',x:'Solo si tienen OTEL_EXPORTER_OTLP_ENDPOINT, que solo pone Aspire. Con dotnet run no sale nada.',file:'tools/local-development/Scattered.Tools.Aspire/Scattered.Tools.Aspire.ServiceDefaults/Extensions.cs:68'},
+   {f:'otel',t:'zipkin',k:'obs',e:'trazas',st:'off',ti:'El collector manda las trazas a Zipkin',x:'Verías HTTP entrante y saliente (Consul, Vault, Products). Se corta en RabbitMQ, Mongo y MySQL.'},
+   {f:'prometheus',t:'otel',k:'obs',e:'scrape :8889',st:'off',ti:'Prometheus pide las métricas al collector',x:'Cada 10 s. Hoy este target está down.'},
+   {f:'prometheus',t:'rabbit',k:'obs',e:'scrape :15692',st:'on',ti:'Prometheus pide las métricas a RabbitMQ',x:'El único target que responde. Por eso sum(rabbitmq_queue_messages_ready) devolvía 18.',code:"curl -s 'http://localhost:9090/api/v1/query?query=sum(rabbitmq_queue_messages_ready)'"},
+   {f:'grafana',t:'prometheus',k:'obs',e:'PromQL',st:'off',ti:'Grafana consulta Prometheus',x:'Datasource ya configurado. Arráncalo e importa el dashboard 10991 para ver RabbitMQ.',code:'docker compose start grafana   # http://localhost:3000 · admin / admin'}
+  ]}
+];
+
+/* ---------- Utilidades ---------- */
+const $ = s => document.querySelector(s);
+const NS = 'http://www.w3.org/2000/svg';
+const svgEl = (tag, attrs={}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cv = v => `var(${v})`;
+
+function anchors(a, b){
+  const dx = b.x - a.x, dy = b.y - a.y;
+  if (Math.abs(dx) < 60 || Math.abs(dy) > Math.abs(dx) * 1.6){
+    const s = Math.sign(dy) || 1;
+    return {p1:[a.x, a.y + s*a.h/2], p2:[b.x, b.y - s*b.h/2], dir:'v', s};
+  }
+  const s = Math.sign(dx) || 1;
+  return {p1:[a.x + s*a.w/2, a.y], p2:[b.x - s*b.w/2, b.y], dir:'h', s};
+}
+function pathD(fid, tid, bend=0){
+  const a = N[fid], b = N[tid];
+  if (fid === tid){
+    const x = a.x + a.w/2 - 24, y = a.y - a.h/2;
+    return `M ${x-14} ${y} C ${x-26} ${y-52}, ${x+38} ${y-52}, ${x+14} ${y}`;
+  }
+  const {p1, p2, dir, s} = anchors(a, b);
+  const dist = Math.hypot(p2[0]-p1[0], p2[1]-p1[1]);
+  const off = Math.max(40, dist * .38);
+  let c1, c2;
+  if (dir === 'h'){ c1 = [p1[0] + s*off, p1[1] + bend]; c2 = [p2[0] - s*off, p2[1] + bend]; }
+  else { c1 = [p1[0] + bend, p1[1] + s*off]; c2 = [p2[0] + bend, p2[1] - s*off]; }
+  return `M ${p1[0]} ${p1[1]} C ${c1[0]} ${c1[1]}, ${c2[0]} ${c2[1]}, ${p2[0]} ${p2[1]}`;
+}
+
+/* ---------- Dibujo del mapa ---------- */
+const svg = $('#map');
+const defs = svgEl('defs', {}, svg);
+const mk = svgEl('marker', {id:'arr', viewBox:'0 0 10 10', refX:'8', refY:'5', markerWidth:'7', markerHeight:'7', orient:'auto-start-reverse'}, defs);
+svgEl('path', {d:'M0 0 L10 5 L0 10 z', fill:'context-stroke'}, mk);
+
+const gZones = svgEl('g', {}, svg);
+const gGhost = svgEl('g', {class:'ghost'}, svg);
+const gTrail = svgEl('g', {class:'trail'}, svg);
+const gNodes = svgEl('g', {}, svg);
+const gLive = svgEl('g', {class:'live'}, svg);
+
+const zoneEls = {};
+ZONES.forEach(z => {
+  const g = svgEl('g', {class:'zone', style:`--c:${cv(CATS[z.cat].v)}`}, gZones);
+  svgEl('rect', {x:z.x, y:z.y, width:z.w, height:z.h, rx:16}, g);
+  if (z.l){ const t = svgEl('text', {x:z.x + 14, y:z.y + 20}, g); t.textContent = z.l; }
+  zoneEls[z.id] = g; g._z = z;
+});
+GHOST.forEach(([a,b,bend]) => svgEl('path', {d:pathD(a,b,bend||0)}, gGhost));
+
+const nodeEls = {};
+for (const id in N){
+  const n = N[id];
+  const g = svgEl('g', {class:'node' + (n.small ? ' small' : ''), tabindex:'0', role:'button', 'aria-label':n.l, style:`--c:${cv(CATS[n.cat].v)}`}, gNodes);
+  g.dataset.id = id;
+  const x = n.x - n.w/2, y = n.y - n.h/2;
+  const ring = svgEl('rect', {class:'ring', x, y, width:n.w, height:n.h, rx: n.small ? 8 : 11}, g);
+  ring.style.transformOrigin = `${n.x}px ${n.y}px`;
+  svgEl('rect', {class:'box', x, y, width:n.w, height:n.h, rx: n.small ? 8 : 11}, g);
+  const gs = n.small ? 22 : (n.hdr ? 22 : 30);
+  svgEl('rect', {class:'glyph', x:x + 6, y:n.y - gs/2, width:gs, height:gs, rx:6}, g);
+  const m = svgEl('text', {class:'mono', x:x + 6 + gs/2, y:n.y}, g); m.textContent = n.m;
+  if (n.small || n.hdr){
+    const t = svgEl('text', {class:'lbl', x:x + gs + 14, y:n.y + (n.hdr ? -1 : 0), 'dominant-baseline':'central'}, g);
+    t.textContent = n.l;
+    if (n.hdr){ t.setAttribute('y', n.y); const tl = t.getComputedTextLength ? 0 : 0; const s = svgEl('text', {class:'sub', x:x + n.w - 8, y:n.y, 'text-anchor':'end', 'dominant-baseline':'central'}, g); s.textContent = n.s.split(' · ').slice(1).join(' · '); }
+  } else {
+    const t = svgEl('text', {class:'lbl', x:x + gs + 14, y:n.y - 6}, g); t.textContent = n.l;
+    const s = svgEl('text', {class:'sub', x:x + gs + 14, y:n.y + 11}, g); s.textContent = n.s;
+  }
+  const st = INFO[id] && STATE[INFO[id].st];
+  if (st && INFO[id].st !== 'none'){
+    const col = {ok:'--ok', off:'--off', warn:'--warn'}[st[0]];
+    const dot = svgEl('circle', {class:'state', cx:x + n.w - 8, cy:y + 8, r:4.5}, g);
+    dot.style.fill = cv(col);
+    if (n.hdr) dot.setAttribute('cy', y + 2);
+  }
+  if (n.warn){ const w = svgEl('text', {x:x + n.w - 18, y:n.y, 'dominant-baseline':'central', style:'font:700 12px var(--f-mono);fill:var(--warn)'}, g); w.textContent = '!'; }
+  g.addEventListener('click', () => showNode(id));
+  g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); e.stopPropagation(); showNode(id); } });
+  nodeEls[id] = g;
+}
+
+/* ---------- Leyenda y lista de flujos ---------- */
+$('#legend').innerHTML = Object.values(CATS).map(c => `<span style="--c:${cv(c.v)}"><i></i>${c.name}</span>`).join('') +
+  `<span style="--c:var(--ok)"><i style="border-radius:50%"></i>En marcha</span><span style="--c:var(--off)"><i style="border-radius:50%"></i>Apagado</span>`;
+
+const groups = {};
+FLOWS.forEach((f, i) => { (groups[f.g] = groups[f.g] || []).push([f, i]); });
+$('#flows').innerHTML = '<h2>Flujos</h2>' + Object.entries(groups).map(([g, list]) =>
+  `<div class="group"><div class="group-title">${g}</div>${list.map(([f, i]) =>
+    `<button class="flow-btn" data-flow="${f.id}" aria-pressed="false"><span class="n">${String(i+1).padStart(2,'0')}</span><span><b>${esc(f.name)}</b><small>${f.steps.length} pasos</small></span></button>`).join('')}</div>`).join('');
+$('#flows').addEventListener('click', e => { const b = e.target.closest('.flow-btn'); if (b) selectFlow(b.dataset.flow, true); });
+
+/* ---------- Estado ---------- */
+let flow = null, step = -1, playing = null, tab = 'step', selNode = null, anim = null;
+
+function involved(f){ const s = new Set(); f.steps.forEach(p => { s.add(p.f); s.add(p.t); }); if (s.has('mongoProducts')||s.has('mongoProductName')||s.has('mongoEvents')) s.add('mongo'); if ([...s].some(id => /^(ex|q)/.test(id))) s.add('rabbit'); return s; }
+
+function selectFlow(id, userAction){
+  stop();
+  flow = FLOWS.find(f => f.id === id) || FLOWS[1];
+  document.querySelectorAll('.flow-btn').forEach(b => b.setAttribute('aria-pressed', b.dataset.flow === flow.id));
+  $('#flowTitle').textContent = flow.name;
+  $('#flowSummary').textContent = flow.sum;
+  const inv = involved(flow);
+  svg.classList.add('dim');
+  for (const nid in nodeEls) nodeEls[nid].classList.toggle('out', !inv.has(nid));
+  for (const zid in zoneEls) zoneEls[zid].classList.toggle('out', !zoneEls[zid]._z.nodes.some(n => inv.has(n)));
+  if (userAction){ try { history.replaceState(null, '', '#' + flow.id); } catch(e){ location.hash = flow.id; } }
+  buildTimeline();
+  go(-1);
+}
+
+function buildTimeline(){
+  $('#timeline').innerHTML = flow.steps.map((s, i) =>
+    `<button class="tl${s.alt ? ' alt' : ''}" data-i="${i}" style="--k:${cv(KIND[s.k].v)}" title="${esc(s.ti)}"><span class="k">${i+1}</span><em>${esc(s.ti)}</em></button>`).join('');
+}
+$('#timeline').addEventListener('click', e => { const b = e.target.closest('.tl'); if (b){ stop(); go(+b.dataset.i); } });
+
+function go(i){
+  step = Math.max(-1, Math.min(i, flow.steps.length - 1));
+  gTrail.innerHTML = ''; gLive.innerHTML = '';
+  if (anim) cancelAnimationFrame(anim);
+  for (const nid in nodeEls) nodeEls[nid].classList.remove('active');
+  if ($('#tgTrail').checked){
+    for (let j = 0; j < step; j++){
+      const s = flow.steps[j];
+      if (s.f === s.t) continue;
+      svgEl('path', {d:pathD(s.f, s.t, s.b||0), style:`--k:${cv(KIND[s.k].v)}`}, gTrail);
+    }
+  }
+  document.querySelectorAll('.tl').forEach((b, j) => { b.classList.toggle('done', j < step); b.classList.toggle('cur', j === step); });
+  const cur = document.querySelector('.tl.cur'); if (cur) cur.scrollIntoView({block:'nearest', inline:'nearest', behavior: reduce ? 'auto' : 'smooth'});
+  $('#prog').style.width = ((step + 1) / flow.steps.length * 100) + '%';
+  $('#bPrev').disabled = step < 0;
+  $('#bNext').disabled = step >= flow.steps.length - 1;
+  $('#bNext').innerHTML = step < 0 ? 'Empezar →' : 'Siguiente →';
+  if (step >= 0) drawStep(flow.steps[step]);
+  tab = 'step'; renderPanel();
+}
+
+function drawStep(s){
+  const k = cv(KIND[s.k].v);
+  const g = svgEl('g', {style:`--k:${k}`}, gLive);
+  nodeEls[s.f].classList.add('active'); nodeEls[s.t].classList.add('active');
+  const d = pathD(s.f, s.t, s.b||0);
+  const self = s.f === s.t;
+  if (!self) svgEl('path', {class:'halo', d}, g);
+  const p = svgEl('path', {class: self ? 'selfloop' : 'edge', d, 'marker-end':'url(#arr)', style:`stroke:${k}`}, g);
+  if (s.st === 'off') p.setAttribute('stroke-dasharray', '6 6');
+  const len = p.getTotalLength();
+  const glow = svgEl('circle', {class:'packet-glow', r:11}, g);
+  const dot = svgEl('circle', {class:'packet', r:5.5}, g);
+  // etiqueta
+  const mid = p.getPointAtLength(len / 2);
+  const lg = svgEl('g', {class:'elabel', style:`--k:${k}`}, g);
+  const r = svgEl('rect', {rx:6}, lg);
+  const t = svgEl('text', {x:mid.x, y: self ? mid.y - 12 : mid.y}, lg); t.textContent = s.e + (s.st === 'off' ? ' · inactivo' : '');
+  const bb = t.getBBox(); r.setAttribute('x', bb.x - 7); r.setAttribute('y', bb.y - 4); r.setAttribute('width', bb.width + 14); r.setAttribute('height', bb.height + 8);
+  const place = q => { const pt = p.getPointAtLength(q * len); dot.setAttribute('cx', pt.x); dot.setAttribute('cy', pt.y); glow.setAttribute('cx', pt.x); glow.setAttribute('cy', pt.y); };
+  const pulse = () => { const el = nodeEls[s.t]; el.classList.remove('pulse'); void el.getBBox(); el.classList.add('pulse'); };
+  if (reduce){ place(1); pulse(); return; }
+  p.style.strokeDasharray = s.st === 'off' ? '6 6' : `${len}`;
+  if (s.st !== 'off') p.style.strokeDashoffset = len;
+  lg.style.opacity = 0;
+  const dur = Math.min(1100, 450 + len * 0.9), t0 = performance.now();
+  const ease = x => x < .5 ? 2*x*x : 1 - Math.pow(-2*x + 2, 2) / 2;
+  const tick = now => {
+    const q = Math.min(1, (now - t0) / dur), e = ease(q);
+    place(e);
+    if (s.st !== 'off') p.style.strokeDashoffset = len * (1 - e);
+    lg.style.opacity = Math.min(1, q * 2);
+    if (q < 1) anim = requestAnimationFrame(tick); else { p.style.strokeDasharray = s.st === 'off' ? '6 6' : 'none'; pulse(); }
+  };
+  anim = requestAnimationFrame(tick);
+}
+
+/* ---------- Panel ---------- */
+function pill(id){ const n = N[id]; return `<button class="pill" data-node="${id}" style="--c:${cv(CATS[n.cat].v)}"><i>${n.m}</i>${esc(n.l)}</button>`; }
+function codeBlock(txt, cap){ return `<div class="code">${cap ? `<div class="cap">${cap}</div>` : ''}<button class="copy">Copiar</button><pre>${esc(txt)}</pre></div>`; }
+function flowsUsing(id){ return FLOWS.filter(f => f.steps.some(s => s.f === id || s.t === id) || (id === 'mongo' && f.steps.some(s => /^mongo[A-Z]/.test(s.f + s.t))) || (id === 'rabbit' && f.steps.some(s => /^(ex|q)/.test(s.f) || /^(ex|q)/.test(s.t)))); }
+
+function renderPanel(){
+  $('#tabStep').setAttribute('aria-selected', tab === 'step');
+  $('#tabNode').setAttribute('aria-selected', tab === 'node');
+  $('#tabNode').disabled = !selNode;
+  const body = $('#panelBody');
+  if (tab === 'node' && selNode){ body.innerHTML = nodeHTML(selNode); return; }
+  if (step < 0){
+    const inv = [...involved(flow)].filter(id => !N[id].small && !N[id].hdr || id === 'rabbit' || id === 'mongo');
+    body.innerHTML = `
+      <span class="eyebrow">Vista general · ${flow.steps.length} pasos</span>
+      <h3>${esc(flow.name)}</h3>
+      <p>${esc(flow.sum)}</p>
+      <ol class="overview-list">${flow.steps.map((s, i) => `<li class="${s.alt ? 'alt' : ''}"><span>${i+1}</span><div>${esc(s.ti)}${s.alt ? ' <em>(alternativo)</em>' : ''}</div></li>`).join('')}</ol>
+      <div><span class="eyebrow">Componentes que entran en juego</span></div>
+      <div class="chips">${[...new Set(inv)].map(pill).join('')}</div>
+      <div class="note info">Pulsa <b>Empezar</b> o la flecha → para recorrerlo paso a paso. Las cajas atenuadas no participan en este flujo.</div>`;
+    return;
+  }
+  const s = flow.steps[step];
+  const k = KIND[s.k];
+  body.innerHTML = `
+    <span class="eyebrow">Paso ${step+1} de ${flow.steps.length} · ${esc(flow.name)}</span>
+    <h3>${esc(s.ti)}</h3>
+    <div class="route">${pill(s.f)}<span class="arrow">${s.f === s.t ? '↻' : '→'}</span>${s.f === s.t ? '' : pill(s.t)}</div>
+    <div class="badges">
+      <span class="badge kind" style="--k:${cv(k.v)}">${k.name}</span>
+      ${s.alt ? '<span class="badge warn">Alternativo · solo si falta el dato</span>' : ''}
+      ${s.st === 'off' ? '<span class="badge off">Inactivo hoy</span>' : ''}${s.st === 'on' ? '<span class="badge ok">Activo hoy</span>' : ''}
+    </div>
+    ${s.x ? `<p>${esc(s.x)}</p>` : ''}
+    ${s.code ? codeBlock(s.code) : ''}
+    ${s.file ? `<div class="file"><b>Código</b>${esc(s.file)}</div>` : ''}
+    ${s.note ? `<div class="note">${esc(s.note)}</div>` : ''}
+    ${contTech(s)}`;
+}
+function contTech(s){
+  const ids = [s.f, s.t].filter((v, i, a) => a.indexOf(v) === i);
+  const rows = ids.map(id => {
+    const n = N[id], info = INFO[id] || {};
+    const cont = (info.kv || []).find(r => r[0] === 'Contenedor' || r[0] === 'Proceso' || r[0] === 'URL');
+    return `<dt>${esc(n.l)}</dt><dd>${esc(CATS[n.cat].name)}${cont ? ' · ' + esc(cont[1]) : (n.s ? ' · ' + esc(n.s) : '')}</dd>`;
+  }).join('');
+  return `<div><span class="eyebrow">Qué entra en juego</span></div><dl class="kv">${rows}</dl>`;
+}
+function nodeHTML(id){
+  const n = N[id], info = INFO[id] || {kv:[]}, st = STATE[info.st || 'none'];
+  const used = flowsUsing(id);
+  return `
+    <span class="eyebrow">${esc(CATS[n.cat].name)}</span>
+    <h3>${esc(n.l)}</h3>
+    <div class="badges"><span class="badge ${st[0]}">${st[1]}</span>${n.warn ? '<span class="badge warn">Sin consumidor</span>' : ''}</div>
+    <p>${info.d || ''}</p>
+    ${info.kv && info.kv.length ? `<dl class="kv">${info.kv.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
+    ${info.cmd ? codeBlock(info.cmd, 'Cómo verlo') : ''}
+    ${info.file ? `<div class="file"><b>Código</b>${esc(info.file)}</div>` : ''}
+    ${info.note ? `<div class="note">${esc(info.note)}</div>` : ''}
+    ${used.length ? `<div><span class="eyebrow">Aparece en</span></div><div class="chips">${used.map(f => `<button class="flowlink" data-flow="${f.id}">${esc(f.name)}</button>`).join('')}</div>` : ''}`;
+}
+function showNode(id){
+  selNode = id;
+  for (const nid in nodeEls) nodeEls[nid].classList.toggle('sel', nid === id);
+  tab = 'node'; renderPanel();
+  if (matchMedia('(max-width:1280px)').matches) $('#panel').scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block:'start'});
+}
+$('#panelBody').addEventListener('click', e => {
+  const p = e.target.closest('.pill'); if (p){ showNode(p.dataset.node); return; }
+  const f = e.target.closest('.flowlink'); if (f){ selectFlow(f.dataset.flow, true); return; }
+  const c = e.target.closest('.copy');
+  if (c){
+    const pre = c.parentElement.querySelector('pre');
+    const done = () => { c.textContent = 'Copiado'; setTimeout(() => c.textContent = 'Copiar', 1400); };
+    const fallback = () => { const r = document.createRange(); r.selectNodeContents(pre); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); c.textContent = 'Seleccionado'; setTimeout(() => c.textContent = 'Copiar', 1400); };
+    try { navigator.clipboard.writeText(pre.textContent).then(done, fallback); } catch(err){ fallback(); }
+  }
+});
+$('#tabStep').addEventListener('click', () => { tab = 'step'; renderPanel(); });
+$('#tabNode').addEventListener('click', () => { if (selNode){ tab = 'node'; renderPanel(); } });
+
+/* ---------- Controles ---------- */
+function stop(){ if (playing){ clearInterval(playing); playing = null; } $('#bPlay').innerHTML = '▶ Reproducir'; }
+function play(){
+  if (playing){ stop(); return; }
+  if (step >= flow.steps.length - 1) go(-1);
+  $('#bPlay').innerHTML = '❚❚ Pausa';
+  go(step + 1);
+  playing = setInterval(() => { if (step >= flow.steps.length - 1) stop(); else go(step + 1); }, +$('#speed').value);
+}
+$('#bNext').addEventListener('click', () => { stop(); go(step + 1); });
+$('#bPrev').addEventListener('click', () => { stop(); go(step - 1); });
+$('#bReset').addEventListener('click', () => { stop(); go(-1); });
+$('#bPlay').addEventListener('click', play);
+$('#speed').addEventListener('change', () => { if (playing){ stop(); play(); } });
+$('#tgGhost').addEventListener('change', e => gGhost.classList.toggle('hidden', !e.target.checked));
+$('#tgTrail').addEventListener('change', () => go(step));
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input,select,textarea')) return;
+  if (e.key === 'ArrowRight'){ e.preventDefault(); stop(); go(step + 1); }
+  else if (e.key === 'ArrowLeft'){ e.preventDefault(); stop(); go(step - 1); }
+  else if (e.key === ' ' && !e.target.closest('button,[role=button]')){ e.preventDefault(); play(); }
+});
+window.addEventListener('hashchange', () => { const id = location.hash.slice(1); if (id && id !== flow.id && FLOWS.some(f => f.id === id)) selectFlow(id, false); });
+
+/* ---------- Inicio ---------- */
+const startId = location.hash.slice(1);
+selectFlow(FLOWS.some(f => f.id === startId) ? startId : 'crear-producto', false);
+go(0);
+</script>
+</body>
+</html>
