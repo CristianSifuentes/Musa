@@ -112,7 +112,7 @@ D1 a D19, con sus alternativas descartadas: [estación 4](docs/musa-v2/04-decisi
 ## Riesgos conocidos
 Tabla de severidad y frecuencia con respuesta y dueño: [estación 4](docs/musa-v2/04-decisiones.md#riesgos-hoja-k7).
 
-**Condiciones antes de la nube** (riesgos aceptados en la v1): autenticación de usuarios (JWT), la API key del gateway privado en Vault, la retención de datos personales y de la cola de muertos, y quitar la tarjeta en claro de los eventos viejos de Orders.
+**Condiciones antes de la nube** (riesgos aceptados en la v1): autenticación de usuarios (JWT), la API key del gateway privado en Vault, la retención de datos personales y de la cola de muertos. (La tarjeta en claro de los eventos viejos de Orders ya se purgó el 29/12/2026: `tools/operacion/purgar-tarjetas.sh`.)
 
 ## Dónde va un cambio
 | Si quieres… | Va en… | Lo vigila |
@@ -143,7 +143,7 @@ Tabla de severidad y frecuencia con respuesta y dueño: [estación 4](docs/musa-
 | Sin sobreventa | N compradores simultáneos por la última unidad | 0 | Cada cambio en Catálogo o Ventas |
 | Contratos | Ejemplos grabados de cada evento (v1 y v2) | 100 % leídos | Cada build |
 | Memoria | [`tools/verificacion/memoria.sh`](tools/verificacion/README.md): el núcleo (los servicios de compose sin perfil) medido con `docker stats`, y los procesos .NET medidos con `top` (incluye la memoria comprimida) | Núcleo ≤ 3 GB; .NET ≤ 2,5 GB | Cada cambio de infraestructura o servicio nuevo |
-| Sin datos de pago | Hoy: Orders ya no guarda, publica ni devuelve la tarjeta (3 pruebas `R_sin_datos_de_pago`, y `flujos.sh` revisa la respuesta y los eventos de cada corrida). Falta: purgar las tarjetas de los eventos viejos y escanear todas las tablas | 0 tarjetas en lo nuevo; 0 en todo, antes de la nube | Cada build |
+| Sin datos de pago | Hoy: Orders ya no guarda, publica ni devuelve la tarjeta (3 pruebas `R_sin_datos_de_pago`, y `flujos.sh` revisa la respuesta y los eventos de cada corrida). Los 68 eventos viejos con tarjeta se purgaron con `tools/operacion/purgar-tarjetas.sh` (operador, confirmación escrita, idempotente). Falta: escanear todas las tablas en cada build | 0 tarjetas en el event store (logrado); 0 en todas las tablas, antes de la nube | Cada build |
 | Reproducible | Clon nuevo, sin `.env`, binarios ni volúmenes: `tools/verificacion/levantar.sh` y luego `verificar.sh` | Un comando; todo en verde | Cada versión |
 | Reglas sin infraestructura | Las pruebas de dominio corren sin SQL Server, RabbitMQ ni HTTP; cada regla y cada adversario tienen un identificador que una prueba cita, y un script falla si alguno queda sin prueba | 100 % de las reglas y adversarios | Cada build, desde el paso 3 |
 | Reservas que no se quedan | Ninguna reserva sin confirmar dura más de 15 minutos | 0 | Cada cambio en Catálogo o Ventas |

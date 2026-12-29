@@ -100,7 +100,7 @@ Hasta hoy cada pedido nuevo guardaba en Mongo el número de tarjeta y el CVV en 
 - la API **sigue aceptando** `paymentInformation` (el contrato HTTP no cambia; `flujos.sh` sigue mandándola), pero **no se guarda**: el evento se escribe con `PaymentInformation = null`;
 - **no viaja** en el mensaje a RabbitMQ y **no vuelve** en la respuesta, tampoco la de los pedidos viejos.
 
-Verificado: 3 pruebas unitarias (que fallan si la tarjeta vuelve al evento, probado), y 2 comprobaciones nuevas en `flujos.sh`, que crece a **37/37**. **Pendiente, antes de la nube:** los 61 eventos viejos que todavía tienen tarjeta; purgarlos es una migración de datos aparte.
+Verificado: 3 pruebas unitarias (que fallan si la tarjeta vuelve al evento, probado), y 2 comprobaciones nuevas en `flujos.sh`, que crece a **37/37**. **Purgados el mismo día:** los **68** eventos viejos que la tenían (no 61: un primer conteo buscaba solo el número de prueba `4111…`, y 7 eventos tenían otras tarjetas). `tools/operacion/purgar-tarjetas.sh` es un script del operador: por defecto solo muestra qué encontraría, con `--aplicar` pide escribir `PURGAR`, y es idempotente. Verificado: 0 eventos con número o CVV, los 243 eventos siguen ahí y el pedido viejo `a32dfd7f…` se lee igual. Al probarlo apareció un error del propio script (`docker exec -i` se comía la confirmación); se corrigió antes de aplicar.
 
 ## Lo que el paso 1.4 dejó fuera a propósito
 Sin vulnerabilidades conocidas, pero sin la última versión. Cada uno cambia la API de Scattered y merece su propio paso:
