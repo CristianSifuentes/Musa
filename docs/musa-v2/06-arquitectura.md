@@ -2,7 +2,7 @@
 
 [← Scattered v2](README.md) · [Spec](05-spec.md) · [Contratos](05-contratos.md) · **[`ARCHITECTURE.md`](../../ARCHITECTURE.md)**
 
-> **En revisión, 29/12/2026.** Aprobado por el decisor: secciones 1 a 4. Traduce la [spec firmada](05-spec.md) a un diseño que se puede construir. Las siete secciones son las de la plantilla FDE, adaptadas de un agente a un sistema distribuido. `ARCHITECTURE.md` resume esto para quien llega sin contexto.
+> **En revisión, 29/12/2026.** Aprobado por el decisor: secciones 1 a 5. Traduce la [spec firmada](05-spec.md) a un diseño que se puede construir. Las siete secciones son las de la plantilla FDE, adaptadas de un agente a un sistema distribuido. `ARCHITECTURE.md` resume esto para quien llega sin contexto.
 
 ## 1 · Resumen
 **Estilo:** servicios por contexto con contratos, comunicados por eventos; una sola llamada síncrona (la reserva de stock). Es el más simple que cumple la spec: Musa vende ≈ 0,3 pedidos al día, así que no hay presión de volumen. Lo que obliga a distribuir es el objetivo de aprender a operar un sistema distribuido, escrito desde la estación 1.
@@ -72,6 +72,7 @@ Cada control vive en el código y tiene una prueba; ninguno depende de que algui
 | Sin tarjetas | Contratos sin campos de pago; un escaneo de eventos y tablas | La función de aptitud «Sin datos de pago» |
 | Fronteras | Un usuario de base por contexto | `fronteras.sh` (41/41) |
 | Trazabilidad | `CorrelationId` y `Traceparent` en cada mensaje | Una petición se sigue en Zipkin de punta a punta |
+| Confirmar y vencer son excluyentes | Catalog: una sola actualización condicional decide quién llega primero. Si `OrderCreated` llega con la reserva ya vencida, Catalog reserva de nuevo; si no hay stock, publica `ReservationLost` y Sales mueve el pedido a `Failed` *(aprobado el 29/12/2026)* | El adversario «reserva que vence justo cuando llega su `OrderCreated`»: la pieza nunca queda vendida y devuelta a la vez |
 
 ## 6 · Casos de prueba ejecutables
 | Nivel | Qué cubre | Cómo corre |

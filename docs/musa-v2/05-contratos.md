@@ -2,7 +2,7 @@
 
 [← Spec](05-spec.md) · [Decisiones](04-decisiones.md) · [Mitigaciones](#escrituras-qué-pasa-si-se-usan-por-error)
 
-> **Aprobado y firmado con la spec por Cristian Sifuentes, 29/12/2026.** Aprobado por el decisor: regla de nombres y tabla de equivalencias; escrituras y mitigaciones; **todo el anexo** (nombres y equivalencias, mitigaciones, sobre v2, reglas de versión, catálogo de eventos, reserva con vencimiento y rutas). Es lo que cada contexto promete a los demás. Una vez aprobado, cambiarlo sigue las reglas de versión de abajo (D10). Los tipos son los de C#; `?` marca un campo opcional.
+> **Aprobado y firmado con la spec por Cristian Sifuentes, 29/12/2026.** Cambio posterior, aditivo y compatible (un evento nuevo no rompe a ningún consumidor): `ReservationLost`, aprobado en la estación 6. Aprobado por el decisor: regla de nombres y tabla de equivalencias; escrituras y mitigaciones; **todo el anexo** (nombres y equivalencias, mitigaciones, sobre v2, reglas de versión, catálogo de eventos, reserva con vencimiento y rutas). Es lo que cada contexto promete a los demás. Una vez aprobado, cambiarlo sigue las reglas de versión de abajo (D10). Los tipos son los de C#; `?` marca un campo opcional.
 
 ## Regla de nombres (punto 3 de la spec, D19)
 - **Todo lo que el sistema nombra va en inglés:** código, eventos, campos, estados, rutas, exchanges, y también las bases y tablas de cada contexto (`musa_sales.dbo.Orders`).
@@ -77,6 +77,7 @@ Cada contexto publica en su exchange `musa.<context>` (tipo *topic*), con la cla
 | | `PriceChanged` | `ProductId`, `OldPrice`, `NewPrice` | Sales (copia), Reportes |
 | | `StockChanged` | `ProductId`, `OldStock`, `NewStock`, `Reason` (`Reservation`, `Release`, `Adjustment`), `OrderId?` | Reportes |
 | | `ProductRetired` | `ProductId` | Sales (copia), Reportes |
+| | `ReservationLost` *(agregado el 29/12/2026, estación 6)* | `OrderId`, `ProductIds`, `OccurredOn`: la reserva venció antes de confirmarse y ya no hay stock para rehacerla | Sales (mueve el pedido a `Failed`), Reportes |
 | Sales | `OrderCreated` | `OrderId`, `CustomerId`, `BranchId?`, `EmployeeId?`, `OrderDate`, `Status`, `Total`, `Notes?`, `Delivery? { Street, City, Country }`, `Lines [ { OrderLineId, ProductId, Quantity, UnitPrice } ]` | Catalog (confirma la reserva), Notifications, Reportes |
 | | `OrderPaid`, `OrderCompleted` | `OrderId`, `OccurredOn` | Notifications, Reportes |
 | | `OrderDispatched` | `OrderId`, `OccurredOn`, `TrackingNumber` (número de guía del envío) | Notifications, Reportes |
