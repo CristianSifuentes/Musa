@@ -2,7 +2,7 @@
 
 [← Scattered v2](README.md) · [Spec](05-spec.md) · [Contratos](05-contratos.md) · **[`ARCHITECTURE.md`](../../ARCHITECTURE.md)**
 
-> **En revisión, 29/12/2026.** Aprobado por el decisor: secciones 1 a 5. Traduce la [spec firmada](05-spec.md) a un diseño que se puede construir. Las siete secciones son las de la plantilla FDE, adaptadas de un agente a un sistema distribuido. `ARCHITECTURE.md` resume esto para quien llega sin contexto.
+> **En revisión, 29/12/2026.** Aprobado por el decisor: secciones 1 a 6. Traduce la [spec firmada](05-spec.md) a un diseño que se puede construir. Las siete secciones son las de la plantilla FDE, adaptadas de un agente a un sistema distribuido. `ARCHITECTURE.md` resume esto para quien llega sin contexto.
 
 ## 1 · Resumen
 **Estilo:** servicios por contexto con contratos, comunicados por eventos; una sola llamada síncrona (la reserva de stock). Es el más simple que cumple la spec: Musa vende ≈ 0,3 pedidos al día, así que no hay presión de volumen. Lo que obliga a distribuir es el objetivo de aprender a operar un sistema distribuido, escrito desde la estación 1.
@@ -82,6 +82,8 @@ Cada control vive en el código y tiene una prueba; ninguno depende de que algui
 | **Integración** | Repositorios, outbox, inbox contra SQL Server real | `dotnet test` con la base del núcleo |
 | **Punta a punta** | Los flujos de hoy y los nuevos | `flujos.sh` (crece con cada paso) |
 | **Funciones de aptitud** | Datos fieles, fronteras, memoria, y las que faltan: caos, sobreventa, contratos, sin tarjetas | `verificar.sh` |
+
+**Cada regla tiene su prueba, y eso se verifica** *(aprobado el 29/12/2026)*. Cada regla de la sección 4 de la spec y cada adversario de la sección 4 de este documento llevan un identificador (`R-cancelar-solo-antes-de-despacho`, `A-reserva-vence-al-confirmar`…), y al menos una prueba lo cita en su nombre. Un script compara las dos listas y falla si una regla se queda sin prueba; corre dentro de `verificar.sh`.
 
 ## 7 · Fuera de alcance
 Lo que la spec dejó fuera sigue fuera: pagos reales, autenticación de usuarios, borrado de datos, devoluciones, emails reales, validar empleado contra sucursal, recalcular el historial, varios vendedores, Kafka, Kubernetes y transacciones distribuidas.

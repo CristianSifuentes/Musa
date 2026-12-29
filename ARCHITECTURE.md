@@ -145,5 +145,5 @@ Tabla de severidad y frecuencia con respuesta y dueño: [estación 4](docs/musa-
 | Memoria | [`tools/verificacion/memoria.sh`](tools/verificacion/README.md): el núcleo (los servicios de compose sin perfil) medido con `docker stats` | ≤ 3 GB | Cada cambio de infraestructura |
 | Sin datos de pago | Escaneo de eventos y tablas | 0 tarjetas | Cada build |
 | Reproducible | Clon nuevo, sin `.env`, binarios ni volúmenes: `tools/verificacion/levantar.sh` y luego `verificar.sh` | Un comando; todo en verde | Cada versión |
-| Reglas sin infraestructura | Las pruebas de dominio corren sin SQL Server, RabbitMQ ni HTTP | 100 % de las reglas de la spec | Cada build, desde el paso 3 |
+| Reglas sin infraestructura | Las pruebas de dominio corren sin SQL Server, RabbitMQ ni HTTP; cada regla y cada adversario tienen un identificador que una prueba cita, y un script falla si alguno queda sin prueba | 100 % de las reglas y adversarios | Cada build, desde el paso 3 |
 | Reservas que no se quedan | Ninguna reserva sin confirmar dura más de 15 minutos | 0 | Cada cambio en Catálogo o Ventas |
