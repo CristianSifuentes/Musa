@@ -21,6 +21,15 @@ TABLAS=(
   "musa_clientes|Clientes|ClienteID|"
   "musa_catalogo|Categorias|CategoriaID|"
   "musa_catalogo|Productos|ProductoID|"
+  "musa_reportes|Paises|PaisID|"
+  "musa_reportes|Categorias|CategoriaID|"
+  "musa_reportes|TiposCliente|TipoClienteID|"
+  "musa_reportes|Sucursales|SucursalID|"
+  "musa_reportes|Empleados|EmpleadoID|"
+  "musa_reportes|Clientes|ClienteID|"
+  "musa_reportes|Productos|ProductoID|"
+  "musa_reportes|Pedidos|PedidoID|PedidoID, ClienteID, SucursalID, EmpleadoID, FechaPedido, Estado, Total, Notas"   # + 3 columnas de envío (D15)
+  "musa_reportes|DetallePedidos|DetalleID|"
 )
 
 sql() { docker exec scattered-sqlserver bash -c "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"\$MSSQL_SA_PASSWORD\" -d $1 -h -1 -W -Q \"SET NOCOUNT ON; $2\"" 2>&1 | tr -d '\r' | head -1; }

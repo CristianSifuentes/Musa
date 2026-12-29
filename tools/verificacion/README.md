@@ -19,6 +19,7 @@ tools/verificacion/datos.sh      # «Datos fieles» por tabla: las filas histór
 ### Los 89 ejercicios (`ejercicios.sh`)
 - Corre la **respuesta oficial** de cada ejercicio de lectura de SQLDeep (`tools/sqlserver/ejercicios/NNN.sql`) en dos bases y compara la salida completa: columnas, filas, orden y errores. Por defecto, `musa_referencia` (el Musa original) contra `musa_reportes`.
 - Cada ejercicio corre en una transacción que se deshace: los que crean vistas, funciones o índices no dejan nada.
+- Antes de comparar normaliza solo dos cosas que dependen de la base y no del resultado: el nombre de la base dentro de un mensaje (ejercicio 89) y el sufijo aleatorio de una PK sin nombre (ejercicio 80).
 - Las salidas quedan en `tools/local-development/logs/ejercicios/a` y `b`; si uno difiere, el script imprime el `diff` que hay que correr.
 - `tools/verificacion/ejercicios.sh musa_referencia musa_referencia` prueba el propio arnés: corre todo dos veces sobre la misma base, así que también detecta un resultado no determinista.
 

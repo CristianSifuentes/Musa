@@ -25,6 +25,7 @@ Cada uno es un commit atómico; la línea base (35/35) y `memoria.sh` corren en 
 | 2.3 | **Hecho** | `musa_clientes`: TiposCliente 4, Clientes 100 = **104 filas**, iguales a la referencia. `PaisID` sin FK |
 | 2.4 | **Hecho** | `musa_catalogo`: Categorias 8, Productos 39 = **47 filas**, iguales a la referencia (stock 9 763). Código único, `CHECK` de precio y stock, FK a categoría: probados. Products (MySQL) sin cambios: 35/35 |
 | 2.5 | **Hecho** | `musa_ventas`: esquema de la proyección, **vacío** (D18). Los 200 pedidos y 597 líneas de la historia caben (probado dentro de una transacción que se deshace) |
+| 2.6 | **Hecho** | `musa_reportes`: las 9 tablas con **1 020 filas** (16/16 tablas iguales en `datos.sh`) y **89/89 ejercicios iguales a la referencia** |
 
 **Lo que encontró el 2.1:**
 - La extracción del PDF partió una cadena en el ejercicio 97 (`'2024-04-` / `01'`). Se buscaron todas las líneas con comillas desbalanceadas: solo esa estaba rota (las del 79 y el 90 son SQL dinámico de varias líneas, legítimo). Se unió y quedó anotado en el archivo.
@@ -47,6 +48,14 @@ Cada uno es un commit atómico; la línea base (35/35) y `memoria.sh` corren en 
   - el total y el precio de línea no pueden ser negativos.
 - **Reglas que no caben en un `CHECK` y le tocan al servicio:** que el total de un pedido nuevo sea la suma de sus líneas (D16), las transiciones de estado válidas, y que cliente, sucursal, empleado y producto existan (con copias locales, D4).
 - Probado: la historia entera cabe; las 11 pruebas de reglas dan lo esperado (3 aceptadas y 8 rechazadas).
+
+**Lo que decidió y encontró el 2.6:**
+- **Reportes copia el esquema de SQLDeep, `IDENTITY` incluido.** El ejercicio 89 inserta un pedido sin `PedidoID`; sin `IDENTITY` habría fallado por otra razón. Quien proyecte en Reportes escribirá con `IDENTITY_INSERT`. Las PK van **sin nombre**, como en SQLDeep, porque el ejercicio 80 lista los índices de `Pedidos`.
+- **Sin FK, `UNIQUE` ni `CHECK`.** Es una proyección con consistencia eventual: un pedido puede llegar antes que la copia de su cliente, y las reglas ya las aplica el contexto dueño. La única diferencia de forma es la de D15: sucursal y empleado admiten `NULL`, y hay 3 columnas de envío al final de `Pedidos`. Ningún ejercicio la nota.
+- **Dos normalizaciones en el arnés, y nada más:** el nombre de la base dentro de un mensaje de error (ejercicio 89) y el sufijo aleatorio de las PK sin nombre (ejercicio 80). Comprobado: sin normalizar, solo esos dos archivos difieren.
+- **Prueba negativa:** sumar un centavo al total de un pedido hace fallar 8 ejercicios y `datos.sh`. Al restaurarlo, todo vuelve a verde.
+
+**Qué significa el 89/89 hoy.** La función de aptitud «Datos fieles» está en verde **sobre la siembra**: Reportes tiene hoy los datos que se cargaron desde los CSV. La condición 3 del criterio de éxito se cumple de verdad cuando Reportes se alimente con los eventos de los contextos. Entonces este mismo `ejercicios.sh` es la prueba de que la proyección no pierde ni deforma nada.
 
 ## Por qué el arnés no usa el SQL Server de SQLDeep
 Los dos SQL Server no caben juntos en memoria (paso 1.7). La referencia vive en la misma instancia, cargada con los mismos scripts y CSV, así que la comparación es en vivo: también sirve para los ejercicios que dependen de la fecha de hoy (`GETDATE()`), que unos resultados guardados no podrían comparar.
