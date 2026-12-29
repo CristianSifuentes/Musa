@@ -11,7 +11,7 @@ El trabajo sigue el *Plan estratégico FDE v2*: diez estaciones, cada una con su
 | 3 · Auditoría | [Tabla de auditoría](03-auditoria.md) | Cerrada |
 | 4 · Tamaño justo y decisiones | [Registro de decisiones y riesgos](04-decisiones.md) | **Aprobada** el 28/12/2026 (D1–D16) |
 | 6 · Arquitectura | [`ARCHITECTURE.md`](../../ARCHITECTURE.md) en la raíz | v0 |
-| 7 · Construir, paso 1 · Plataforma | .NET 10 LTS, versiones fijas, perfiles de compose | Siguiente |
+| 7 · Construir, paso 1 · Plataforma | 1.1 [Línea base de no disrupción](../../tools/verificacion/README.md): 35/35 · 1.2–1.7 .NET 10 LTS, versiones fijas, perfiles de compose | 1.1 hecho |
 | 8–11 | Blindar, desplegar y medir | Pendiente |
 
 Reglas que gobiernan todo el recorrido:

@@ -111,12 +111,12 @@ Tabla de severidad y frecuencia con respuesta y dueño: [estación 4](docs/musa-
 - Rama `features/musa-v2` → `develop` → `main`.
 - Un commit atómico por paso, revisado en VS Code antes del commit.
 - Todo cambio de estructura actualiza este archivo en el mismo commit.
-- La regresión de `docs/flow/` (30/30) se corre en cada paso hasta que cada flujo viejo se retire de forma explícita.
+- La línea base (`tools/verificacion/flujos.sh`, 35/35) se corre en cada paso; un flujo viejo solo sale de ella cuando se retira de forma explícita.
 
 ## Funciones de aptitud
 | Propiedad que protege | Cómo se mide | Umbral | Cuándo corre |
 |---|---|---|---|
-| No disrupción | Los flujos de `docs/flow/` (verificación 30/30) | 100 % | Cada paso |
+| No disrupción | [`tools/verificacion/flujos.sh`](tools/verificacion/README.md): 35 comprobaciones de los flujos de hoy | 35/35 | Cada paso |
 | Datos fieles a SQLDeep | Conteos por base y **los 89 ejercicios de lectura contra Reportes** | 1 020 filas; 89/89 | Cada cambio de datos o de proyección |
 | Fronteras de contexto | Prueba de arquitectura: ningún acceso a la base de otro contexto | 0 violaciones | Cada build |
 | Entrega confiable | Caos: apagar RabbitMQ o un servicio durante N pedidos | 0 perdidos, 0 duplicados | Cada cambio en la mensajería |

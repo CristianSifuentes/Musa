@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Levanta lo justo para los flujos de Scattered: la infraestructura NÚCLEO (sin Graylog ni Elasticsearch, que agotan
+# los 4 GB de Docker) y los 10 servicios, cada uno con su log en tools/local-development/logs/<servicio>.log.
+# Se puede correr varias veces: lo que ya responde /health no se vuelve a arrancar.
+set -uo pipefail
+source "$(dirname "$0")/servicios.sh"
+cd "$RAIZ" && mkdir -p "$LOGS"
+export DOTNET_ROLL_FORWARD=Major   # los servicios apuntan a net8.0; corre en el runtime más nuevo instalado (se quita al pasar a .NET 10)
+
+sano() { [ "$(curl -sk -o /dev/null -w '%{http_code}' --max-time 10 "$1/health")" = "200" ]; }
+
+echo "== Infraestructura núcleo"
+docker compose up -d rabbitmq consul vault mysql mongodb 2>&1 | grep -v 'attribute `version` is obsolete'
+until curl -s -o /dev/null http://localhost:8500/v1/status/leader; do sleep 2; done
+until curl -s -o /dev/null http://localhost:8200/v1/sys/health; do sleep 2; done
+until curl -s -o /dev/null -u ScatteredAdmin:ScatteredPass http://localhost:15672/api/overview; do sleep 2; done
+
+echo "== Vault y Consul (idempotente)"
+sed 's/docker exec -it/docker exec/' tools/vault/config.sh | bash > "$LOGS/vault.log" 2>&1   # «secrets enable» falla si ya existe: es inofensivo
+bash tools/consul/config.sh > "$LOGS/consul.log" 2>&1
+
+echo "== Compilación"
+# Nunca se recompila con servicios en marcha: sobrescribir los binarios de un proceso vivo lo deja colgado o a medias.
+en_marcha=0; for s in "${SERVICIOS[@]}"; do sano "${s##*|}" && en_marcha=$((en_marcha+1)); done
+if [ "$en_marcha" -gt 0 ]; then
+  echo "  $en_marcha servicio(s) ya en marcha: se usan los binarios actuales. Para recompilar: detener.sh y levantar.sh"
+else
+  dotnet build Scattered.sln -v q -nologo 2>&1 | grep -E ' error |Errores|errores' | grep -v ' 0 Errores' && exit 1
+fi
+
+echo "== Servicios"
+for s in "${SERVICIOS[@]}"; do
+  proyecto="${s%%|*}"; url="${s##*|}"; nombre="$(basename "$proyecto")"
+  if sano "$url"; then echo "  $nombre: ya responde"; continue; fi
+  nohup dotnet run --no-build --project "src/$proyecto" --launch-profile "$nombre" > "$LOGS/$nombre.log" 2>&1 &
+  echo "  $nombre: arrancando (pid $!)"
+done
+
+echo "== Esperando /health"
+for s in "${SERVICIOS[@]}"; do
+  url="${s##*|}"; nombre="$(basename "${s%%|*}")"
+  for _ in $(seq 1 90); do sano "$url" && break; sleep 2; done   # hasta 3 min: un consumer puede tardar
+  sano "$url" && echo "  ✓ $nombre" || { echo "  ✗ $nombre no respondió: mira $LOGS/$nombre.log"; fallo=1; }
+done
+exit "${fallo:-0}"

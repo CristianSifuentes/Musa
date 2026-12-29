@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# LÍNEA BASE de no disrupción (paso 1.1 de Scattered v2): los flujos que hoy funcionan en integration-flow, comprobados
+# de punta a punta contra los servicios en marcha (tools/verificacion/levantar.sh). Cada paso del plan debe dejarlos
+# en verde hasta que un flujo se retire a propósito. Sale con código 1 si alguna comprobación falla.
+#
+# Crea datos de prueba en cada corrida (un producto, un pedido, dos suscripciones): son las bases de desarrollo.
+set -uo pipefail
+source "$(dirname "$0")/servicios.sh"
+
+ok=0; falla=0; omitida=0; ultimo=""; codigo=""
+marcar() {   # marcar <resultado> <nombre> [detalle]
+  case "$1" in
+    OK) ok=$((ok+1)); printf '  \033[32mOK\033[0m       %s\n' "$2" ;;
+    OMITIDA) omitida=$((omitida+1)); printf '  \033[33mOMITIDA\033[0m  %s (%s)\n' "$2" "${3:-}" ;;
+    *) falla=$((falla+1)); printf '  \033[31mFALLA\033[0m    %s → %s\n' "$2" "${3:-}" ;;
+  esac
+}
+# pedir <método> <url> [cuerpo-json] [cabecera]: deja la respuesta en $ultimo y el estado HTTP en $codigo
+pedir() {
+  local args=(-sk -o /tmp/flujos.$$ -w '%{http_code}' -X "$1" "$2" --max-time 15)
+  [ -n "${3:-}" ] && args+=(-H 'Content-Type: application/json' -d "$3")
+  [ -n "${4:-}" ] && args+=(-H "$4")
+  codigo=$(curl "${args[@]}"); ultimo=$(cat /tmp/flujos.$$ 2>/dev/null); rm -f /tmp/flujos.$$
+}
+# json <expresión python sobre d>: lee $ultimo
+json() { python3 -I -c 'import json,sys; d=json.loads(sys.argv[2]); print(eval(sys.argv[1]))' "$1" "$ultimo" 2>/dev/null; }
+esperado() { [ "$codigo" = "$1" ] && marcar OK "$2" || marcar FALLA "$2" "HTTP $codigo (se esperaba $1): ${ultimo:0:160}"; }
+en_log() {   # en_log <servicio> <texto> <nombre>: espera hasta 15 s a que el texto aparezca en el log del servicio
+  local f="$LOGS/$1.log"
+  [ -f "$f" ] || { marcar OMITIDA "$3" "sin log: el servicio no lo arrancó levantar.sh"; return; }
+  for _ in $(seq 1 15); do grep -qF -- "$2" "$f" && { marcar OK "$3"; return; }; sleep 1; done
+  marcar FALLA "$3" "no apareció «$2» en $f"
+}
+
+marca=$(date +%s)
+
+echo "Salud"
+for s in "${SERVICIOS[@]}"; do pedir GET "${s##*|}/health"; esperado 200 "$(basename "${s%%|*}") /health"; done
+
+echo "Productos (CQRS: MySQL → RabbitMQ → vista en Mongo)"
+nombre="Base $marca"
+pedir POST https://localhost:60320/product "{\"details\":{\"name\":\"$nombre\",\"description\":\"línea base\"},\"stock\":7,\"price\":19.95}"
+esperado 201 "crear producto"
+producto=$(json 'd["value"]["url"].rsplit("/",1)[1]')
+leer_producto() { for _ in $(seq 1 15); do pedir GET "https://localhost:60321/product/$producto"; [ "$codigo" = 200 ] && [ "$(json "d[\"details\"][\"name\"]==\"$1\" and d[\"stock\"]==7 and d[\"price\"]!=0")" = "True" ] && return; sleep 1; done; }
+leer_producto "$nombre"
+[ "$(json 'd["details"]["name"]')" = "$nombre" ] && marcar OK "la vista de lectura tiene el producto" || marcar FALLA "la vista de lectura tiene el producto" "${ultimo:0:160}"
+[ "$(json 'str(d["price"])')" = "19.95" ] && marcar OK "precio exacto 19.95 (Decimal128)" || marcar FALLA "precio exacto 19.95 (Decimal128)" "$(json 'd["price"]')"
+[ "$(json 'd["stock"]')" = "7" ] && marcar OK "stock 7" || marcar FALLA "stock 7" "$(json 'd["stock"]')"
+pedir PUT "https://localhost:60320/product/updateproductdetails/$producto" "{\"name\":\"$nombre (editado)\",\"description\":\"línea base\"}"
+esperado 200 "editar detalles"
+leer_producto "$nombre (editado)"
+[ "$(json 'd["details"]["name"].endswith("(editado)") and d["stock"]==7 and str(d["price"])=="19.95"')" = "True" ] \
+  && marcar OK "editar conserva stock y precio" || marcar FALLA "editar conserva stock y precio" "${ultimo:0:160}"
+
+echo "Pedidos (event sourcing en Mongo)"
+pedir POST https://localhost:60220/order/create "{\"deliveryDetails\":{\"street\":\"Calle 1\",\"city\":\"Lima\",\"country\":\"Perú\"},\"paymentInformation\":{\"cardNumber\":\"4111111111111111\",\"expireDate\":\"12/28\",\"security\":\"123\"},\"products\":[{\"productId\":$producto,\"quantity\":1}]}"
+esperado 201 "crear pedido"
+pedido=$(json 'd["value"]["orderId"]')
+pedir GET "https://localhost:60220/order/$pedido"
+[ "$codigo" = 200 ] && [ "$(json 'd["value"]["products"][0]["name"]')" = "$nombre (editado)" ] \
+  && marcar OK "el pedido muestra el nombre del producto" || marcar FALLA "el pedido muestra el nombre del producto" "${ultimo:0:160}"
+pedir GET "https://localhost:60220/order/getorderstatus/$pedido"
+[ "$(json 'd["value"]["orderStatus"]')" = "Created" ] && marcar OK "estado Created (location)" || marcar FALLA "estado Created (location)" "${ultimo:0:160}"
+pedir PUT "https://localhost:60220/order/markaspaid?orderId=$pedido"; esperado 202 "marcar pagado"
+pedir PUT "https://localhost:60220/order/markasdispatched?orderId=$pedido"; esperado 202 "marcar enviado"
+pedir PUT "https://localhost:60220/order/markasdelivered?orderId=$pedido"; esperado 202 "marcar entregado"
+pedir GET "https://localhost:60220/order/getorderstatus/$pedido"
+[ "$(json 'd["value"]["orderStatus"]')" = "Completed" ] && marcar OK "estado Completed" || marcar FALLA "estado Completed" "${ultimo:0:160}"
+pedir PUT "https://localhost:60220/order/markaspaid?orderId=00000000-0000-0000-0000-000000000001"; esperado 404 "pedido inexistente → 404"
+en_log Scattered.Services.Orders.Consumer "Order $pedido created" "Orders.Consumer recibió el pedido"
+pedir GET "https://localhost:7283/order-ms/order/$pedido"; esperado 200 "gateway público order-ms/ → Orders"
+
+echo "Suscripciones"
+directo="base-$marca@example.com"; publico="base-publico-$marca@example.com"
+pedir POST https://localhost:7283/subscribe "{\"email\":\"$publico\"}"; esperado 200 "suscribir por la API pública"
+pedir POST https://localhost:60420/subscription "{\"email\":\"$directo\"}"; esperado 202 "suscribir directo"
+pedir DELETE https://localhost:60420/subscription "{\"email\":\"$directo\"}"; esperado 202 "dar de baja"
+en_log Scattered.Services.Subscriptions.Consumer "Email $publico successfully subscribed" "el consumer recibió el alta pública"
+en_log Scattered.Services.Subscriptions.Consumer "the email $directo has unsubscribed" "el consumer recibió la baja"
+
+echo "Emails"
+pedir POST https://localhost:60120/email '{"from":"a@x.com","to":"b@x.com","subject":"Hola","body":"Prueba"}'
+[ "$codigo" = 200 ] && [ "$ultimo" = "true" ] && marcar OK "enviar email → true" || marcar FALLA "enviar email → true" "HTTP $codigo ${ultimo:0:80}"
+
+echo "Gateway privado (API key)"
+pedir GET https://localhost:7022/; esperado 401 "sin API key → 401"
+pedir GET https://localhost:7022/ "" "apiKey: una-clave-falsa"; esperado 401 "API key falsa → 401"
+pedir GET https://localhost:7022/ "" "apiKey: b92b0bdf-da95-42a8-a2b1-780ca461aaf3"; esperado 200 "API key válida → 200"
+
+total=$((ok+falla+omitida))
+echo; printf 'Resultado: %d/%d OK' "$ok" "$total"; [ "$falla" -gt 0 ] && printf ', %d FALLA' "$falla"; [ "$omitida" -gt 0 ] && printf ', %d OMITIDA' "$omitida"; echo
+[ "$falla" -eq 0 ]
