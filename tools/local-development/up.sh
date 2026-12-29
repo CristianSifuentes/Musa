@@ -1,6 +1,7 @@
 #!/bin/bash
 
-docker-compose up -d
+# Solo el núcleo; para más: docker compose --profile observabilidad up -d (ver la cabecera de docker-compose.yaml)
+docker compose up -d
 
 sleep 15 # sleep 10 seconds to give time to docker to finish the setup
 echo setup vault configuration

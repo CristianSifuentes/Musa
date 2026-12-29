@@ -122,6 +122,6 @@ Tabla de severidad y frecuencia con respuesta y dueño: [estación 4](docs/musa-
 | Entrega confiable | Caos: apagar RabbitMQ o un servicio durante N pedidos | 0 perdidos, 0 duplicados | Cada cambio en la mensajería |
 | Sin sobreventa | N compradores simultáneos por la última unidad | 0 | Cada cambio en Catálogo o Ventas |
 | Contratos | Ejemplos grabados de cada evento (v1 y v2) | 100 % leídos | Cada build |
-| Memoria | Perfil `nucleo` medido con `docker stats` | ≤ 3 GB | Cada cambio de infraestructura |
+| Memoria | [`tools/verificacion/memoria.sh`](tools/verificacion/README.md): el núcleo (los servicios de compose sin perfil) medido con `docker stats` | ≤ 3 GB | Cada cambio de infraestructura |
 | Sin datos de pago | Escaneo de eventos y tablas | 0 tarjetas | Cada build |
 | Reproducible | Levantar desde cero en una máquina limpia | Un comando | Cada versión |

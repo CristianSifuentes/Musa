@@ -38,10 +38,19 @@ else
 fi
 
 echo "== Servicios"
+# Telemetría: desde el capítulo 16 los servicios usan los ServiceDefaults de Aspire, que solo exportan por OTLP si existe
+# OTEL_EXPORTER_OTLP_ENDPOINT (Aspire la define; un dotnet run suelto, no). Si el perfil «observabilidad» está encendido,
+# se apunta al collector; si no, no se define y los servicios no intentan exportar.
+if [ -n "$(docker compose ps -q opentelemetry-collector 2>/dev/null)" ]; then
+  export OTEL_EXPORTER_OTLP_ENDPOINT="http://localhost:4317"
+  echo "  telemetría → collector en $OTEL_EXPORTER_OTLP_ENDPOINT (perfil observabilidad)"
+else
+  unset OTEL_EXPORTER_OTLP_ENDPOINT
+fi
 for s in "${SERVICIOS[@]}"; do
   proyecto="${s%%|*}"; url="${s##*|}"; nombre="$(basename "$proyecto")"
   if sano "$url"; then echo "  $nombre: ya responde"; continue; fi
-  nohup dotnet run --no-build --project "src/$proyecto" --launch-profile "$nombre" > "$LOGS/$nombre.log" 2>&1 &
+  OTEL_SERVICE_NAME="${nombre#Scattered.}" nohup dotnet run --no-build --project "src/$proyecto" --launch-profile "$nombre" > "$LOGS/$nombre.log" 2>&1 &
   echo "  $nombre: arrancando (pid $!)"
 done
 

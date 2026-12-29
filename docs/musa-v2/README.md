@@ -11,7 +11,7 @@ El trabajo sigue el *Plan estratégico FDE v2*: diez estaciones, cada una con su
 | 3 · Auditoría | [Tabla de auditoría](03-auditoria.md) | Cerrada |
 | 4 · Tamaño justo y decisiones | [Registro de decisiones y riesgos](04-decisiones.md) | **Aprobada** el 28/12/2026 (D1–D16) |
 | 6 · Arquitectura | [`ARCHITECTURE.md`](../../ARCHITECTURE.md) en la raíz | v0 |
-| 7 · Construir, paso 1 · Plataforma | 1.1 [Línea base de no disrupción](../../tools/verificacion/README.md): 35/35 · 1.2 versiones centralizadas (`Directory.Packages.props`) · 1.3 .NET 8 → 10 LTS · 1.4 paquetes sin vulnerabilidades · 1.5 [imágenes con versión fija](#imágenes-con-versión-fija-paso-15) y RabbitMQ 4 · 1.6–1.7 perfiles de compose, SQL Server | 1.1 a 1.5 hechos |
+| 7 · Construir, paso 1 · Plataforma | 1.1 [Línea base de no disrupción](../../tools/verificacion/README.md): 35/35 · 1.2 versiones centralizadas (`Directory.Packages.props`) · 1.3 .NET 8 → 10 LTS · 1.4 paquetes sin vulnerabilidades · 1.5 [imágenes con versión fija](#imágenes-con-versión-fija-paso-15) y RabbitMQ 4 · 1.6 [perfiles de compose](#perfiles-de-compose-paso-16) · 1.7 SQL Server | 1.1 a 1.6 hechos |
 | 8–11 | Blindar, desplegar y medir | Pendiente |
 
 Reglas que gobiernan todo el recorrido:
@@ -52,6 +52,21 @@ Ninguna imagen usa `latest` ni una etiqueta flotante: la misma etiqueta da siemp
 Un cambio de comportamiento: RabbitMQ 4 **no crea el usuario por defecto** cuando hay definiciones que cargar al arrancar («Will not seed default virtual host and user»), y los servicios fallaban con «invalid credentials». `ScatteredAdmin` y sus permisos pasan a `definitions.json`, con el hash de la misma contraseña de desarrollo de `rabbitmq.conf`. Es lo que Scattered ya había hecho con la 3.9 ([capítulo 3](../flow/flow3.md)) antes de bajar a 3.8 ([capítulo 12](../flow/flow12.md)). `RabbitMQ.Client` 6.8.1 habla AMQP 0-9-1, que la 4 sigue soportando. Queda un aviso de función obsoleta (`management_metrics_collection`), que no afecta.
 
 Verificado: 35/35 en tres corridas seguidas; 13 conexiones de los servicios, las mismas que con 3.8.
+
+## Perfiles de compose (paso 1.6)
+`docker compose up -d` ya no levanta los 12 contenedores, solo el **núcleo**: lo que los servicios necesitan para funcionar. Lo demás son perfiles que se encienden cuando se necesitan (la cabecera de `docker-compose.yaml` trae los comandos):
+
+| Perfil | Contenedores | Memoria medida (servicios en marcha) |
+|---|---|---|
+| *(núcleo, sin perfil)* | RabbitMQ, Consul, Vault, MongoDB, MySQL | **810–1 198 MiB** de 3 072 (criterio de éxito 5). Varía entre corridas: Vault pasó de 66 a 300 MiB y MySQL ronda 400–430 |
+| `observabilidad` | collector de OpenTelemetry, Prometheus, Grafana, Zipkin | 1 192 MiB (Grafana sola, 835) |
+| `logs` | Graylog, Elasticsearch, su MongoDB | No medido en este paso; Elasticsearch sola midió 572 MiB y tiene un límite de 1 GB (D12: sale del núcleo) |
+
+La función de aptitud «Memoria» ya es un comando: [`tools/verificacion/memoria.sh`](../../tools/verificacion/README.md) mide el núcleo con `docker stats`, muestra aparte lo que corra de los perfiles y sale con 1 si el núcleo pasa de 3 GB o le falta un contenedor. Cuando entre SQL Server (paso 1.7) pasa a ser parte del núcleo y se mide con él.
+
+Los servicios funcionan igual sin los perfiles: la línea base dio 35/35 con el núcleo solo y con `observabilidad` encendido.
+
+**Encontrado al medir:** con el perfil `observabilidad` encendido, Zipkin no recibía ninguna traza. No era por los perfiles: desde el [capítulo 16](../flow/flow16.md) la telemetría vive en los `ServiceDefaults` de Aspire, que solo exportan si existe `OTEL_EXPORTER_OTLP_ENDPOINT`, y esa variable solo la define el AppHost. Con `dotnet run` (como en `levantar.sh`) los servicios no mandaban nada. Ahora `levantar.sh` la define cuando el collector corre, con un `OTEL_SERVICE_NAME` por servicio. Resultado: los 10 servicios aparecen en Zipkin, una petición por el gateway público forma una sola traza `api.public` → `services.orders`, y Prometheus recibe las métricas HTTP. También aparece un servicio `dotnet-cli`: es el propio `dotnet run`, que hereda la variable; no afecta.
 
 ## Lo que el paso 1.4 dejó fuera a propósito
 Sin vulnerabilidades conocidas, pero sin la última versión. Cada uno cambia la API de Scattered y merece su propio paso:

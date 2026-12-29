@@ -138,16 +138,16 @@ Scattered/
 │   ├── consul/config.sh      Registro de RabbitMQ, SecretManager, MySql, MongoDb, Graylog y los microservicios
 │   ├── mysql/init.sql        Tabla Products + 3 productos (escritura)
 │   ├── mongodb/mongo-init.js Colección Products + 3 productos (lectura) + EventsOrders + ProductName
-│   └── local-development/    up.sh (docker-compose up + config de Vault y Consul) + Scattered.Tools.Aspire (AppHost, ServiceDefaults, ejemplos)
+│   └── local-development/    up.sh (docker compose up del núcleo + config de Vault y Consul) + Scattered.Tools.Aspire (AppHost, ServiceDefaults, ejemplos)
 ├── docs/
 │   ├── flow/                 Guía del flujo paso a paso, un archivo por capítulo
 │   ├── communication/        Documentación de Shared.Communication
 │   ├── discovery/            Documentación de Shared.Discovery
 │   └── secrets/              Documentación de Shared.Secrets
 ├── assets/                   Imágenes de este README
-├── GlobalSettings.msbuild    Configuración común (net6.0, Nullable, TreatWarningsAsErrors, metadatos) de las librerías de src/Shared
-├── docker-compose.yaml       RabbitMQ 4.4.2 (:5672, UI :15672) + Vault (:8200) + Consul (:8500) + Graylog (:9000) + MySQL (:3307) + MongoDB (:27017) + collector (:4317) + Prometheus (:9090) + Grafana (:3000) + Zipkin (:9411)
-└── Scattered.sln             Solución (.NET 8), incluye el AppHost y ServiceDefaults de Aspire
+├── GlobalSettings.msbuild    Configuración común (net10.0, Nullable, TreatWarningsAsErrors, metadatos) de las librerías de src/Shared
+├── docker-compose.yaml       Núcleo: RabbitMQ 4.4.2 (:5672, UI :15672) + Vault (:8200) + Consul (:8500) + MySQL (:3307) + MongoDB (:27017). Perfil `observabilidad`: collector (:4317) + Prometheus (:9090) + Grafana (:3000) + Zipkin (:9411). Perfil `logs`: Graylog (:9000)
+└── Scattered.sln             Solución (.NET 10), incluye el AppHost y ServiceDefaults de Aspire
 ```
 
 * **Api**: los API Gateways. Reenvían peticiones HTTP con YARP y, en el caso del público, también **publican mensajes** (`POST /subscribe`).

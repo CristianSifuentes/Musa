@@ -6,6 +6,7 @@ La **línea base** de Scattered v2 (paso 1.1 del [plan](../../docs/musa-v2/READM
 tools/verificacion/levantar.sh   # infraestructura núcleo + Vault/Consul + compila + los 10 servicios con su log
 tools/verificacion/flujos.sh     # las 35 comprobaciones; sale con 1 si alguna falla
 tools/verificacion/detener.sh    # detiene los 10 servicios (no toca Docker)
+tools/verificacion/memoria.sh    # función de aptitud «Memoria»: el núcleo de Docker ≤ 3 GB; sale con 1 si no
 ```
 
 | Grupo | Comprobaciones |
@@ -18,7 +19,8 @@ tools/verificacion/detener.sh    # detiene los 10 servicios (no toca Docker)
 | Gateway privado | Sin API key 401, falsa 401, válida 200 |
 
 Detalles que importan:
-- **Infraestructura mínima.** `levantar.sh` solo arranca `rabbitmq`, `consul`, `vault`, `mysql` y `mongodb`, sin Graylog ni Elasticsearch, que agotan los 4 GB de Docker. Lo que ya responde `/health` no se vuelve a arrancar.
+- **Infraestructura mínima.** `levantar.sh` solo arranca el núcleo (`rabbitmq`, `consul`, `vault`, `mysql`, `mongodb`). La observabilidad y Graylog son perfiles de compose que se encienden a mano. Lo que ya responde `/health` no se vuelve a arrancar.
+- **Telemetría solo si hay a dónde mandarla.** Si el collector (perfil `observabilidad`) está corriendo, `levantar.sh` define `OTEL_EXPORTER_OTLP_ENDPOINT` y un `OTEL_SERVICE_NAME` por servicio; las trazas aparecen en Zipkin (http://localhost:9411) y las métricas en Prometheus. Enciende el perfil **antes** de `levantar.sh`.
 - **Nunca recompila con servicios en marcha.** Sobrescribir los binarios de un proceso vivo lo deja colgado. Para recompilar: `detener.sh` y luego `levantar.sh`.
 - **Las comprobaciones de los consumers leen sus logs** (`tools/local-development/logs/`, ignorado por git). Si el servicio no lo arrancó `levantar.sh`, esas comprobaciones salen como OMITIDA, no como FALLA.
 - **Cada corrida crea datos de prueba** en las bases de desarrollo: un producto, un pedido y dos suscripciones.
