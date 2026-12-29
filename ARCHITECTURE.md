@@ -1,6 +1,6 @@
 # ARCHITECTURE.md · Scattered v2 (dominio Musa)
 
-> **v0, estaciones 1 a 4 aprobadas el 28/12/2026. Construido al 29/12/2026: paso 1 (plataforma) y paso 2 (datos); avance en [`docs/musa-v2/README.md`](docs/musa-v2/README.md).** Describe el destino de la rama `features/musa-v2`; lo que ya existe en `integration-flow` se marca como «hoy». Se actualiza en el mismo commit que cambia la estructura. Recorrido completo: [`docs/musa-v2/`](docs/musa-v2/README.md).
+> **v1, 29/12/2026: estaciones 1 a 5 firmadas (la [spec](docs/musa-v2/05-spec.md) y sus [contratos](docs/musa-v2/05-contratos.md)); diseño detallado en la [estación 6](docs/musa-v2/06-arquitectura.md). Construido: paso 1 (plataforma) y paso 2 (datos); avance en [`docs/musa-v2/README.md`](docs/musa-v2/README.md).** Describe el destino de la rama `features/musa-v2`; lo que ya existe en `integration-flow` se marca como «hoy». Se actualiza en el mismo commit que cambia la estructura. Recorrido completo: [`docs/musa-v2/`](docs/musa-v2/README.md).
 
 ## Propósito
 Un sistema distribuido para **Musa**, una tienda de arte con 20 sucursales en 12 países: catálogo, clientes, organización, ventas, notificaciones y reportes, sobre las 9 tablas de [SQLDeep](https://github.com/CristianSifuentes/SQLDeep). Debe evolucionar sin romper lo que ya funciona y poder crecer en la nube sin atarse a un proveedor. El éxito se mide con el criterio firmado en la [estación 1](docs/musa-v2/01-intencion.md#criterio-de-éxito-firmado).
@@ -18,6 +18,7 @@ Un estilo mixto, el más simple coherente con el objetivo:
 - **servicios por contexto**, con contratos;
 - **orientado a eventos** entre contextos;
 - **CQRS** en Catálogo y **event sourcing** en Ventas (las dos fortalezas de Scattered).
+- **Dentro de cada servicio:** Dominio (reglas puras, sin base de datos ni red) → Aplicación (casos de uso, transacción y outbox) → Infraestructura (SQL Server, Mongo, RabbitMQ, HTTP). Cada regla de negocio se prueba sin contenedores.
 
 | Contexto | Hoy (`integration-flow`) | v2 | Base de datos | Publica |
 |---|---|---|---|---|
@@ -75,19 +76,20 @@ flowchart LR
 ```
 
 **Secuencia de un pedido** (D5, D6):
-1. El cliente envía el pedido.
+1. El cliente envía el pedido con una `Idempotency-Key`.
 2. Ventas valida **contra sus copias locales** el cliente y, si es de mostrador, la sucursal y el empleado (los dos o ninguno: un pedido en línea trae dirección de envío, D15).
-3. Ventas reserva el stock en Catálogo, que lo hace de forma atómica.
-4. Ventas guarda los eventos y la entrada del outbox en la misma transacción.
-5. El relevo publica `OrderCreated` (el contrato de integración).
+3. Ventas reserva el stock en Catálogo: todas las líneas o ninguna, con el precio del día como foto. La reserva **vence a los 15 minutos** si nadie la confirma.
+4. Ventas calcula el total y guarda los eventos y la entrada del outbox en la misma transacción.
+5. El relevo publica `OrderCreated`; Catálogo **confirma** la reserva al recibirlo.
 6. Notificaciones envía el recibo (con inbox, sin duplicados) y Reportes actualiza su proyección.
 
-Si el paso 4 falla, Ventas **compensa** liberando el stock reservado.
+Si el paso 4 falla, Ventas **compensa** liberando el stock; si Ventas se cae antes, la reserva vence sola. Después: `Created → Paid → Dispatched` (con número de guía) `→ Completed`, en ese orden; se cancela solo desde `Created` o `Paid`.
 
 ## Conceptos clave
 - **Contexto:** dueño de sus tablas. Nadie más escribe en ellas ni las consulta directamente.
 - **Copia local:** lo que un contexto guarda de otro, alimentado por eventos. Reemplaza a una FK cruzada.
-- **Foto:** un dato copiado en el momento del hecho, que no cambia después (el `PrecioUnitario` de la línea).
+- **Foto:** un dato copiado en el momento del hecho, que no cambia después (el `UnitPrice` de la línea).
+- **Reserva:** stock apartado para un pedido que todavía no se guarda; se confirma con `OrderCreated` o vence a los 15 minutos.
 - **Outbox e inbox:** el evento se guarda junto con el cambio y se publica después; quien lo recibe ignora los repetidos.
 - Glosario completo: [estación 2](docs/musa-v2/02-descubrimiento.md#glosario-del-lenguaje-común-hoja-k5).
 
@@ -97,17 +99,32 @@ Detalle de campos, versiones, exchanges y rutas: [anexo de la estación 5](docs/
 - **HTTP:** rutas `/api/<contexto>/…`, documentadas con OpenAPI y con errores en ProblemDetails. Las rutas de hoy (`order-ms/`, `product-ms/`) siguen vivas con aviso de obsolescencia.
 - **Eventos:** cada evento tiene id, tipo, versión, fecha y `traceparent`. Agregar un campo opcional es compatible; cualquier otro cambio es una versión nueva (D10).
 - **Síncrono:** solo la reserva y la liberación de stock (Ventas → Catálogo).
+- **Topes:** reserva 2 s y 2 reintentos; mensajes 5 reintentos y luego la cola de muertos; ningún bucle sin tope.
 
 ## Restricciones
-- SQL Server (decisión del cliente, D2): **una sola instancia** para que quepa en 4 GB de Docker. Hoy: `scattered-sqlserver` en el núcleo de compose, puerto **1434** (el 1433 queda para el de SQLDeep), con las 5 bases vacías. Las contraseñas (`sa` y un usuario `musa_<contexto>_app` por base, con permisos solo en la suya; Reportes solo lectura) viven en un `.env` fuera de git que crea `tools/sqlserver/preparar.sh`.
+- SQL Server (decisión del cliente, D2): **una sola instancia** para que quepa en 4 GB de Docker. Hoy: `scattered-sqlserver` en el núcleo de compose, puerto **1434** (el 1433 queda para el de SQLDeep), con las 5 bases: los maestros cargados con los IDs de SQLDeep, Ventas vacía hasta importar su historial (D18) y Reportes con las 1 020 filas. Las contraseñas (`sa` y un usuario `musa_<contexto>_app` por base, con permisos solo en la suya; Reportes solo lectura) viven en un `.env` fuera de git que crea `tools/sqlserver/preparar.sh`.
 - .NET 10 LTS; versiones de imágenes y paquetes fijas.
 - Ningún secreto en el repositorio: Vault en local, Key Vault en la nube.
 
 ## Decisiones
-D1 a D16, con sus alternativas descartadas: [estación 4](docs/musa-v2/04-decisiones.md#decisiones).
+D1 a D19, con sus alternativas descartadas: [estación 4](docs/musa-v2/04-decisiones.md#decisiones).
 
 ## Riesgos conocidos
 Tabla de severidad y frecuencia con respuesta y dueño: [estación 4](docs/musa-v2/04-decisiones.md#riesgos-hoja-k7).
+
+**Condiciones antes de la nube** (riesgos aceptados en la v1): autenticación de usuarios (JWT), la API key del gateway privado en Vault, la retención de datos personales y de la cola de muertos, y quitar la tarjeta en claro de los eventos viejos de Orders.
+
+## Dónde va un cambio
+| Si quieres… | Va en… | Lo vigila |
+|---|---|---|
+| Cambiar una regla de un pedido (estados, total, mostrador o en línea) | Dominio de Ventas | Pruebas de dominio; el arnés de la sección 4 de la spec |
+| Agregar un campo a un evento | El contrato en `Musa.Contracts.<Context>` + un ejemplo grabado | Prueba de contrato; reglas de versión (D10) |
+| Quitar o renombrar un campo | Una **versión nueva** del evento | Prueba de contrato; consumidores que leen las dos |
+| Agregar una columna a una tabla de contexto | `tools/sqlserver/contextos/<context>/01_esquema.sql` (idempotente, nunca borra) | `datos.sh`; `verificar.sh` |
+| Que un contexto use datos de otro | Una **copia local** alimentada por eventos, nunca una consulta a su base | `fronteras.sh` |
+| Un reporte nuevo | Una consulta sobre `musa_reportes` | `ejercicios.sh` (89/89) |
+| Un servicio nuevo | `src/Services/<Context>`, su base y su usuario, y una línea en `tools/verificacion/servicios.sh` | `flujos.sh`; `memoria.sh` |
+| Una imagen o un paquete | `docker-compose.yaml` o `Directory.Packages.props`, con versión fija | `verificar.sh`; la auditoría de NuGet |
 
 ## Flujos de trabajo
 - Rama `features/musa-v2` → `develop` → `main`.
@@ -128,3 +145,5 @@ Tabla de severidad y frecuencia con respuesta y dueño: [estación 4](docs/musa-
 | Memoria | [`tools/verificacion/memoria.sh`](tools/verificacion/README.md): el núcleo (los servicios de compose sin perfil) medido con `docker stats` | ≤ 3 GB | Cada cambio de infraestructura |
 | Sin datos de pago | Escaneo de eventos y tablas | 0 tarjetas | Cada build |
 | Reproducible | Clon nuevo, sin `.env`, binarios ni volúmenes: `tools/verificacion/levantar.sh` y luego `verificar.sh` | Un comando; todo en verde | Cada versión |
+| Reglas sin infraestructura | Las pruebas de dominio corren sin SQL Server, RabbitMQ ni HTTP | 100 % de las reglas de la spec | Cada build, desde el paso 3 |
+| Reservas que no se quedan | Ninguna reserva sin confirmar dura más de 15 minutos | 0 | Cada cambio en Catálogo o Ventas |
