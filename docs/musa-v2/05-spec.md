@@ -34,4 +34,6 @@
 
 **10 · Lo que NO hace.** No cobra ni guarda tarjetas. No autentica usuarios. No borra. Sin 2PC ni JOIN entre bases. No valida empleado contra sucursal. No recalcula el historial. No gestiona devoluciones. No envía emails reales. Reportes no escribe. Sin marketplace, Kafka ni Kubernetes. **Nombres:** todo en inglés salvo Reportes (D19).
 
-**Puerta de salida.** [x] Cabe en una página. [x] Cada escritura respondió «¿qué pasa si se usa por error?». [ ] Revisada y firmada por el decisor. *Secciones 1–10 y el anexo aprobados parte por parte el 29/12/2026; falta la firma.*
+**Puerta de salida.** [x] Cabe en una página. [x] Cada escritura respondió «¿qué pasa si se usa por error?». [x] Revisada y firmada por el decisor. *Secciones 1–10 y el anexo aprobados parte por parte el 29/12/2026.*
+
+**Firmado por Cristian Sifuentes, 29/12/2026.**

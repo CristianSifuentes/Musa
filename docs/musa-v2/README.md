@@ -10,7 +10,7 @@ El trabajo sigue el *Plan estratégico FDE v2*: diez estaciones, cada una con su
 | 2 · Descubrimiento | [Bitácora, glosario y alcance](02-descubrimiento.md) | **Confirmada** el 28/12/2026 |
 | 3 · Auditoría | [Tabla de auditoría](03-auditoria.md) | Cerrada |
 | 4 · Tamaño justo y decisiones | [Registro de decisiones y riesgos](04-decisiones.md) | **Aprobada** el 28/12/2026 (D1–D16) |
-| 5 · Spec | [Spec de una página](05-spec.md) y [anexo de contratos](05-contratos.md) | **Borrador**, pendiente de revisión y firma |
+| 5 · Spec | [Spec de una página](05-spec.md) y [anexo de contratos](05-contratos.md) | **Firmada** el 29/12/2026 |
 | 6 · Arquitectura | [`ARCHITECTURE.md`](../../ARCHITECTURE.md) en la raíz | v0 |
 | 7 · Construir, paso 1 · Plataforma | 1.1 [Línea base de no disrupción](../../tools/verificacion/README.md): 35/35 · 1.2 versiones centralizadas (`Directory.Packages.props`) · 1.3 .NET 8 → 10 LTS · 1.4 paquetes sin vulnerabilidades · 1.5 [imágenes con versión fija](#imágenes-con-versión-fija-paso-15) y RabbitMQ 4 · 1.6 [perfiles de compose](#perfiles-de-compose-paso-16) · 1.7 [SQL Server en el núcleo](#sql-server-en-el-núcleo-paso-17) | **Paso 1 completo** (1.1 a 1.7) |
 | 7 · Construir, paso 2 · Datos | [Plan](07-paso2-datos.md): 2.1 referencia y arnés de los 89 ejercicios · 2.2–2.5 tablas por contexto · 2.6 Reportes · 2.7 usuarios por contexto | **Paso 2 completo** (2.1 a 2.7) |
