@@ -146,7 +146,7 @@ Scattered/
 │   └── secrets/              Documentación de Shared.Secrets
 ├── assets/                   Imágenes de este README
 ├── GlobalSettings.msbuild    Configuración común (net6.0, Nullable, TreatWarningsAsErrors, metadatos) de las librerías de src/Shared
-├── docker-compose.yaml       RabbitMQ 3.8.34 (:5672, UI :15672) + Vault (:8200) + Consul (:8500) + Graylog (:9000) + MySQL (:3307) + MongoDB (:27017) + collector (:4317) + Prometheus (:9090) + Grafana (:3000) + Zipkin (:9411)
+├── docker-compose.yaml       RabbitMQ 4.4.2 (:5672, UI :15672) + Vault (:8200) + Consul (:8500) + Graylog (:9000) + MySQL (:3307) + MongoDB (:27017) + collector (:4317) + Prometheus (:9090) + Grafana (:3000) + Zipkin (:9411)
 └── Scattered.sln             Solución (.NET 8), incluye el AppHost y ServiceDefaults de Aspire
 ```
 

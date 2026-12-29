@@ -1,7 +1,6 @@
-version: "3.9"
 services:
   rabbitmq:
-    image: rabbitmq:3.8.34-management-alpine #management version needed to be able to have a User interface
+    image: rabbitmq:4.4.2-management # con «management» para tener la interfaz web. Versiones fijas: ver docs/musa-v2/README.md
     container_name: rabbitmq
     ports:
         - 5672:5672
@@ -12,14 +11,14 @@ services:
         - ./tools/rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins
   consul:
     container_name: consul
-    image: hashicorp/consul:latest
+    image: hashicorp/consul:2.1.0
     ports:
       - 8500:8500 # this is the UI/API calls
       - 8400:8400
       - 8600:8600
       - 8600:8600/udp
   vault:
-    image: hashicorp/vault:latest
+    image: hashicorp/vault:2.2.1
     container_name: vault
     ports:
       - 8200:8200
@@ -41,7 +40,7 @@ services:
   # mongo should be called mongo
   mongo:
     container_name: mongo_graylog
-    image: mongo:4.2
+    image: mongo:4.2.24
   elasticsearch:
     container_name: elasticserach_graylog
     image: docker.elastic.co/elasticsearch/elasticsearch-oss:7.10.2
@@ -81,7 +80,7 @@ services:
   # Graylog configuration end #
   #############################
   mongodb:
-    image: mongo:latest
+    image: mongo:9.0.4
     container_name: MongoDb
     ports:
       - 27017:27017
@@ -92,7 +91,7 @@ services:
     volumes:
       - ./tools/mongodb/mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js:ro
   mysql:
-    image: mysql:8.0
+    image: mysql:8.0.46
     container_name: MySql
     environment:
       MYSQL_DATABASE: 'scattered'
@@ -105,7 +104,7 @@ services:
     volumes:
       - ./tools/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql
   opentelemetry-collector:
-    image: otel/opentelemetry-collector:latest
+    image: otel/opentelemetry-collector:0.165.0
     container_name: open_telemetry_collector
     command: [ "--config=/etc/otel-collector-config.yaml" ]
     volumes:
@@ -116,14 +115,14 @@ services:
       - "8889:8889"   # Prometheus exporter metrics
       - "4317:4317"   # OTLP gRPC receiver
   prometheus:
-    image: prom/prometheus # the original bitnami/prometheus is no longer published on Docker Hub
+    image: prom/prometheus:v3.16.0 # the original bitnami/prometheus is no longer published on Docker Hub
     container_name: prometheus
     volumes:
       - ./tools/telemetry/prometheus.yaml:/etc/prometheus/prometheus.yml
     ports:
       - 9090:9090
   grafana:
-    image: grafana/grafana
+    image: grafana/grafana:13.3.1
     container_name: grafana
     environment:
       - GF_SECURITY_ADMIN_USER=admin
@@ -135,6 +134,6 @@ services:
       - 3000:3000
   zipkin:
     container_name: zipkin-traces
-    image: openzipkin/zipkin:latest
+    image: openzipkin/zipkin:3.6.1
     ports:
       - "9411:9411"

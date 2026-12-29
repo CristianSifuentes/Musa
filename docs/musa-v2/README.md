@@ -11,7 +11,7 @@ El trabajo sigue el *Plan estratégico FDE v2*: diez estaciones, cada una con su
 | 3 · Auditoría | [Tabla de auditoría](03-auditoria.md) | Cerrada |
 | 4 · Tamaño justo y decisiones | [Registro de decisiones y riesgos](04-decisiones.md) | **Aprobada** el 28/12/2026 (D1–D16) |
 | 6 · Arquitectura | [`ARCHITECTURE.md`](../../ARCHITECTURE.md) en la raíz | v0 |
-| 7 · Construir, paso 1 · Plataforma | 1.1 [Línea base de no disrupción](../../tools/verificacion/README.md): 35/35 · 1.2 versiones centralizadas (`Directory.Packages.props`) · 1.3 .NET 8 → 10 LTS · 1.4–1.7 paquetes, imágenes, perfiles de compose | 1.1 a 1.3 hechos |
+| 7 · Construir, paso 1 · Plataforma | 1.1 [Línea base de no disrupción](../../tools/verificacion/README.md): 35/35 · 1.2 versiones centralizadas (`Directory.Packages.props`) · 1.3 .NET 8 → 10 LTS · 1.4 paquetes sin vulnerabilidades · 1.5 [imágenes con versión fija](#imágenes-con-versión-fija-paso-15) y RabbitMQ 4 · 1.6–1.7 perfiles de compose, SQL Server | 1.1 a 1.5 hechos |
 | 8–11 | Blindar, desplegar y medir | Pendiente |
 
 Reglas que gobiernan todo el recorrido:
@@ -29,6 +29,29 @@ Lo que ya estaba roto antes de empezar. Se anota para no confundirlo con una reg
 | Paso 1.2 | Advertencia `NETSDK1206` (`SQLitePCLRaw`, `alpine-x64`) en 8 proyectos | La traía `AspNetCore.HealthChecks.UI` 6.0.4 | **Resuelta en el 1.4** (HealthChecks.UI 9.0.0) |
 | Paso 1.3 | **14 paquetes con vulnerabilidades conocidas** (1 crítica, 7 altas, 6 moderadas), que ya estaban con net8.0 y que NuGet destapó al auditar las dependencias transitivas | `AspNetCore.HealthChecks.UI` 6.0.4 traía 8; `MongoDB.Driver` 2.19 traía SharpCompress y Snappier; `HealthChecks.MySql` traía MySqlConnector; `Microsoft.AspNetCore.Mvc` 2.2 traía Cryptography.Xml; los OpenTelemetry alpha traían OpenTelemetry.Api 1.8.0; `Aspire.Hosting.AppHost` y `MySql.EntityFrameworkCore` traían System.Drawing.Common (crítica) | **Resuelta en el 1.4**: `dotnet list package --vulnerable --include-transitive` no encuentra ninguna; la auditoría completa vuelve a estar activa |
 | Paso 1.3 | Una corrida de la línea base dio 20/35: la primera escritura de producto no obtuvo respuesta HTTP y no llegó a la base | **Causa raíz, encontrada en el 1.4: una fuga de conexiones en los consumers** (ya existía en `integration-flow`). `RabbitMQMessageConsumer` volvía en cuanto se suscribía, sin cerrar nada, y `ConsumerHostedService` lo llamaba en un bucle sin pausa: cada vuelta abría otra conexión. `Orders.Consumer` llegó a **827 conexiones** abiertas en RabbitMQ; el Mac se quedó sin memoria (8,3 de 9,2 GB de swap) y los consumers murieron con `OutOfMemoryException` y un «Stack overflow» sin pila. Los contenedores de observabilidad encendidos solo lo aceleraban | **Resuelta**: el consumo espera a que lo cancelen y cierra canal y conexión (los `#5` y `#6` del código original); una falla espera 5 s y reconecta (`#3`); `PUT …/start` ahora sí reinicia. Medido: 1 conexión por consumer y cola, igual tras 3 corridas y 5 reinicios; 35/35 en las tres. `levantar.sh` avisa si queda menos de 1,5 GB de swap libre |
+
+## Imágenes con versión fija (paso 1.5)
+Ninguna imagen usa `latest` ni una etiqueta flotante: la misma etiqueta da siempre los mismos binarios, en el Mac y en la nube. Las que antes eran `latest` se fijaron en **la versión que ya corría** (mismo ID de imagen): para ellas el cambio es solo de nombre.
+
+| Contenedor | Antes | Ahora | Cambio real |
+|---|---|---|---|
+| `rabbitmq` | `3.8.34-management-alpine` (sin soporte desde 2022) | `4.4.2-management` | **Sí**: ver abajo |
+| `consul` | `hashicorp/consul:latest` | `2.1.0` | No |
+| `vault` | `hashicorp/vault:latest` | `2.2.1` | No |
+| `MongoDb` | `mongo:latest` | `9.0.4` | No |
+| `MySql` | `mysql:8.0` | `8.0.46` | No (sale con el paso de datos: el catálogo pasa a SQL Server, D2) |
+| `mongo_graylog` | `mongo:4.2` | `4.2.24` | No |
+| `open_telemetry_collector` | `latest` | `0.165.0` | No |
+| `prometheus` | sin etiqueta | `v3.16.0` | No |
+| `grafana` | sin etiqueta | `13.3.1` | No |
+| `zipkin-traces` | `latest` | `3.6.1` | No |
+| Graylog y Elasticsearch | `4.2.5`, `7.10.2-oss` | Igual (ya fijas) | Salen del perfil `nucleo` en el 1.6 (D12) |
+
+**RabbitMQ 3.8 → 4.4.** De 3.8 no se puede saltar a 4 conservando los datos del nodo (exige pasar por 3.9 … 3.13 con *feature flags*), así que el contenedor se recreó **con un volumen nuevo**: las colas, exchanges, enlaces y la política de mensajes muertos vienen de `definitions.json`. Lo único que había en el nodo eran 61 mensajes de `product-queue`, una cola de integración **sin ningún consumidor**; se respaldaron en `tools/local-development/logs/` (fuera de git). El resto conserva sus volúmenes: Mongo y MySQL tienen los mismos datos que antes.
+
+Un cambio de comportamiento: RabbitMQ 4 **no crea el usuario por defecto** cuando hay definiciones que cargar al arrancar («Will not seed default virtual host and user»), y los servicios fallaban con «invalid credentials». `ScatteredAdmin` y sus permisos pasan a `definitions.json`, con el hash de la misma contraseña de desarrollo de `rabbitmq.conf`. Es lo que Scattered ya había hecho con la 3.9 ([capítulo 3](../flow/flow3.md)) antes de bajar a 3.8 ([capítulo 12](../flow/flow12.md)). `RabbitMQ.Client` 6.8.1 habla AMQP 0-9-1, que la 4 sigue soportando. Queda un aviso de función obsoleta (`management_metrics_collection`), que no afecta.
+
+Verificado: 35/35 en tres corridas seguidas; 13 conexiones de los servicios, las mismas que con 3.8.
 
 ## Lo que el paso 1.4 dejó fuera a propósito
 Sin vulnerabilidades conocidas, pero sin la última versión. Cada uno cambia la API de Scattered y merece su propio paso:

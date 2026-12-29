@@ -1,11 +1,15 @@
 {
-  "users": [],
+  "users": [
+    {"name":"ScatteredAdmin","password_hash":"xdZw+InQma0iYc2nopX6IFnMBCeX90U5Vx9Zw6Lg4rcOsM4P","hashing_algorithm":"rabbit_password_hashing_sha256","tags":["administrator"]}
+  ],
   "vhosts": [
     {
       "name": "/"
     }
   ],
-  "permissions": [],
+  "permissions": [
+    {"user":"ScatteredAdmin","vhost":"/","configure":".*","write":".*","read":".*"}
+  ],
   "parameters": [],
   "policies": [
     {"vhost":"/","name":"DLX","pattern":".*","apply-to":"queues","definition":{"dead-letter-exchange":"dead-letter.exchange"},"priority":0}
