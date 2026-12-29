@@ -30,22 +30,33 @@ public class RabbitMQMessageConsumer<TMessage> : IMessageConsumer<TMessage>
 
     public Task StartAsync(CancellationToken cancelToken = default)
     {
-        return Task.Run(async () => await Consume(), cancelToken);
+        return Task.Run(async () => await Consume(cancelToken), cancelToken);
     }
 
-    private Task Consume()
+    /// <summary>
+    /// Abre UNA conexión y UN canal, consume de la cola y se queda escuchando hasta que lo cancelen; entonces los cierra.
+    ///
+    /// Antes volvía en cuanto llamaba a BasicConsume (Task.CompletedTask) sin cerrar nada, y ConsumerHostedService, que lo
+    /// llama en un bucle «mientras no me cancelen», abría otra conexión en cada vuelta, a toda velocidad: un consumer llegó a
+    /// 827 conexiones abiertas en RabbitMQ y los consumers morían con OutOfMemoryException. Esperar la cancelación aquí cierra
+    /// el bucle (#5 del original) y los using ya no molestan al BasicAck (#6): el canal vive mientras dura el consumo.
+    /// </summary>
+    private async Task Consume(CancellationToken cancelToken)
     {
-        //I had to remove the usings in the next two statements
-        //because the basicACk on the handler was giving "already disposed"
-        IConnection connection = _connectionFactory.CreateConnection(); // #6 using (implement it correctly)
-        IModel channel = connection.CreateModel(); // #6 using (implement it correctly)
+        using IConnection connection = _connectionFactory.CreateConnection();
+        using IModel channel = connection.CreateModel();
         RabbitMQMessageReceiver receiver = new RabbitMQMessageReceiver(channel, _serializer, _handleMessage);
         string queue = GetCorrectQueue();
-        
+
         channel.BasicConsume(queue, false, receiver);
-        
-       // #5 this should be here await consumer.HandleMessage();
-       return Task.CompletedTask;
+        try
+        {
+            await Task.Delay(Timeout.Infinite, cancelToken);
+        }
+        catch (OperationCanceledException)
+        {
+            // cancelado: al salir, los using cierran el canal y la conexión
+        }
     }
 
     private string GetCorrectQueue()
