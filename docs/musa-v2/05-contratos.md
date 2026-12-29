@@ -2,7 +2,7 @@
 
 [← Spec](05-spec.md) · [Decisiones](04-decisiones.md) · [Mitigaciones](#escrituras-qué-pasa-si-se-usan-por-error)
 
-> **En revisión, 29/12/2026.** Aprobado por el decisor: regla de nombres y tabla de equivalencias; escrituras y mitigaciones; sobre de los mensajes v2. Es lo que cada contexto promete a los demás. Una vez aprobado, cambiarlo sigue las reglas de versión de abajo (D10). Los tipos son los de C#; `?` marca un campo opcional.
+> **En revisión, 29/12/2026.** Aprobado por el decisor: regla de nombres y tabla de equivalencias; escrituras y mitigaciones; sobre de los mensajes v2; reglas de versión. Es lo que cada contexto promete a los demás. Una vez aprobado, cambiarlo sigue las reglas de versión de abajo (D10). Los tipos son los de C#; `?` marca un campo opcional.
 
 ## Regla de nombres (punto 3 de la spec, D19)
 - **Todo lo que el sistema nombra va en inglés:** código, eventos, campos, estados, rutas, exchanges, y también las bases y tablas de cada contexto (`musa_sales.dbo.Orders`).
@@ -59,6 +59,7 @@ Hoy (`IntegrationMessage<T>`) lleva `MessageIdentifier`, `Name`, `Content` y `Me
 2. **Cualquier otro cambio** (quitar, renombrar, cambiar el tipo, volver obligatorio) crea una **versión nueva**. Quien publica emite la nueva; los consumidores leen las dos mientras queden mensajes de la vieja.
 3. Cada evento tiene **ejemplos grabados** de cada versión, y una prueba de contrato los lee en cada build.
 4. Un consumidor que recibe una versión que no conoce **no la descarta**: va a la cola de muertos y avisa.
+5. **Una versión se retira** cuando ya no quedan mensajes suyos en ninguna cola y ningún dato guardado la necesita, en un commit propio. Los eventos del event store son historia: su v1 se lee para siempre.
 
 ## Eventos de integración por contexto
 Cada contexto publica en su exchange `musa.<context>` (tipo *topic*), con la clave de enrutado `<Name>.v<Version>`. Los exchanges de hoy (`products.exchange`, `order.exchange`…) siguen vivos hasta que sus flujos migren.
