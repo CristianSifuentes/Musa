@@ -11,7 +11,9 @@ source "$(dirname "$0")/../verificacion/servicios.sh"
 cd "$RAIZ"
 SALIDA="${1:-$LOGS/captura.json}"
 COLA=contrato-captura
-api() { curl -s -u ScatteredAdmin:ScatteredPass -H 'content-type: application/json' "$@"; }
+# Credenciales de desarrollo: de su única fuente, tools/rabbitmq/rabbitmq.conf (no se repiten aquí).
+USUARIO=$(sed -n 's/^default_user *= *//p' tools/rabbitmq/rabbitmq.conf); CLAVE=$(sed -n 's/^default_pass *= *//p' tools/rabbitmq/rabbitmq.conf)
+api() { curl -s -u "$USUARIO:$CLAVE" -H 'content-type: application/json' "$@"; }
 
 # RabbitMQ 4 no admite colas no durables y no exclusivas: se crea durable y se borra al final.
 api -X PUT "http://localhost:15672/api/queues/%2F/$COLA" -d '{"durable":true,"auto_delete":false,"arguments":{"x-queue-type":"classic"}}' -o /dev/null

@@ -37,7 +37,7 @@ jobs:
         with:
           fetch-depth: 0   # todo el historial
       - name: Buscar secretos nuevos (gitleaks)
-        # .github/gitleaks-baseline.json: los 19 hallazgos conocidos al 29/12/2026, todos credenciales de desarrollo de
+        # .github/gitleaks-baseline.json: los 20 hallazgos conocidos al 29/12/2026, todos credenciales de desarrollo de
         # localhost (RabbitMQ, Graylog, la API key del gateway privado, que pasa a Vault antes de la nube). Cualquier
         # otro hallazgo rompe el CI.
         run: |
