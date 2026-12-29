@@ -2,7 +2,7 @@
 
 [← Scattered v2](README.md) · [Spec](05-spec.md) · [Contratos](05-contratos.md) · **[`ARCHITECTURE.md`](../../ARCHITECTURE.md)**
 
-> **En revisión, 29/12/2026.** Aprobado por el decisor: secciones 1 y 2. Traduce la [spec firmada](05-spec.md) a un diseño que se puede construir. Las siete secciones son las de la plantilla FDE, adaptadas de un agente a un sistema distribuido. `ARCHITECTURE.md` resume esto para quien llega sin contexto.
+> **En revisión, 29/12/2026.** Aprobado por el decisor: secciones 1 a 3. Traduce la [spec firmada](05-spec.md) a un diseño que se puede construir. Las siete secciones son las de la plantilla FDE, adaptadas de un agente a un sistema distribuido. `ARCHITECTURE.md` resume esto para quien llega sin contexto.
 
 ## 1 · Resumen
 **Estilo:** servicios por contexto con contratos, comunicados por eventos; una sola llamada síncrona (la reserva de stock). Es el más simple que cumple la spec: Musa vende ≈ 0,3 pedidos al día, así que no hay presión de volumen. Lo que obliga a distribuir es el objetivo de aprender a operar un sistema distribuido, escrito desde la estación 1.
@@ -45,6 +45,8 @@ Cada operación de escritura es un **comando** con entrada tipada, salida y perm
 | `ReleaseStock` (solo Sales) | `OrderId` | — | nunca: idempotente |
 | `CreateProduct`, `UpdateProductDetails`, `ChangePrice`, `AdjustStock`, `RetireProduct` | los campos del [anexo](05-contratos.md) | el producto | `400` regla; `409` código repetido |
 | `Register/UpdateCustomer`, `Create/UpdateCountry`, `Open/UpdateBranch`, `Hire/UpdateEmployee` | ídem | la entidad | `400` regla; `409` email o código repetido |
+
+**La `IdempotencyKey` se recuerda 24 horas** *(aprobado el 29/12/2026; valor en configuración, como Stripe y la mayoría de las pasarelas)*: un reintento legítimo nunca tarda tanto, y la tabla de claves no crece sin fin.
 
 Las lecturas (`GET`) y Reportes no son comandos: no escriben.
 
