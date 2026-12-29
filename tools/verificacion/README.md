@@ -5,6 +5,7 @@ La **línea base** de Scattered v2 (paso 1.1 del [plan](../../docs/musa-v2/READM
 ```bash
 tools/verificacion/levantar.sh   # infraestructura núcleo + Vault/Consul + compila + los 10 servicios con su log
 tools/verificacion/flujos.sh     # las 35 comprobaciones; sale con 1 si alguna falla
+tools/verificacion/verificar.sh  # TODAS las funciones de aptitud de abajo, más las pruebas unitarias, con un resumen (≈ 1,5 min)
 tools/verificacion/detener.sh    # detiene los 10 servicios (no toca Docker)
 tools/verificacion/memoria.sh    # función de aptitud «Memoria»: el núcleo de Docker ≤ 3 GB; sale con 1 si no
 tools/verificacion/ejercicios.sh # función de aptitud «Datos fieles»: los 89 ejercicios de lectura, referencia contra Reportes

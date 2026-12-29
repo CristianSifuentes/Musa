@@ -112,6 +112,7 @@ Tabla de severidad y frecuencia con respuesta y dueño: [estación 4](docs/musa-
 - Un commit atómico por paso, revisado en VS Code antes del commit.
 - Todo cambio de estructura actualiza este archivo en el mismo commit.
 - La línea base (`tools/verificacion/flujos.sh`, 35/35) se corre en cada paso; un flujo viejo solo sale de ella cuando se retira de forma explícita.
+- `tools/verificacion/verificar.sh` corre todas las funciones de aptitud que existen y las pruebas unitarias; tiene que quedar en verde antes de cada commit de un paso.
 
 ## Funciones de aptitud
 | Propiedad que protege | Cómo se mide | Umbral | Cuándo corre |
