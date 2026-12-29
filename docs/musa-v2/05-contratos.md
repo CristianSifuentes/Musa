@@ -2,7 +2,7 @@
 
 [← Spec](05-spec.md) · [Decisiones](04-decisiones.md) · [Mitigaciones](#escrituras-qué-pasa-si-se-usan-por-error)
 
-> **Borrador para revisión, 29/12/2026.** Es lo que cada contexto promete a los demás. Una vez aprobado, cambiarlo sigue las reglas de versión de abajo (D10). Los tipos son los de C#; `?` marca un campo opcional.
+> **En revisión, 29/12/2026.** Aprobado por el decisor: regla de nombres y tabla de equivalencias; escrituras y mitigaciones. Es lo que cada contexto promete a los demás. Una vez aprobado, cambiarlo sigue las reglas de versión de abajo (D10). Los tipos son los de C#; `?` marca un campo opcional.
 
 ## Regla de nombres (punto 3 de la spec, D19)
 - **Todo lo que el sistema nombra va en inglés:** código, eventos, campos, estados, rutas, exchanges, y también las bases y tablas de cada contexto (`musa_sales.dbo.Orders`).
