@@ -28,7 +28,7 @@
 
 **6 · Memoria (estado).** Cada contexto guarda solo lo suyo en su base (D3), más **copias locales** de lo ajeno alimentadas por eventos (D4): Ventas copia clientes, sucursales, empleados y nombre y precio de producto; Clientes copia países. Ventas guarda eventos (fuente de verdad) y su proyección relacional (D7). Reportes es una proyección de las 9 tablas. Outbox e inbox por base (D6). Datos personales: los de SQLDeep (nombre, email, teléfono); **nunca datos de tarjeta** (D13).
 
-**7 · Parada.** Reserva de stock: 2 s de espera, 2 reintentos con espera creciente; si falla, la saga compensa y el pedido queda Failed. Mensajes: 5 reintentos con espera exponencial y luego la cola de muertos, que revisa una persona. Ninguna operación reintenta para siempre.
+**7 · Parada.** Reserva de stock: 2 s de espera, 2 reintentos con espera creciente; si falla, la saga compensa y el pedido queda Failed. Mensajes: 5 reintentos con espera exponencial y luego la cola de muertos, que revisa una persona. Ninguna operación reintenta para siempre. *Valores iniciales aprobados por el decisor el 29/12/2026; viven en la configuración y se ajustan al medir en el paso 3.*
 
 **8 · Criterio de éxito.** Las cinco condiciones firmadas en la [estación 1](01-intencion.md#criterio-de-éxito-firmado), medidas por `tools/verificacion/verificar.sh` y por las funciones de aptitud que faltan (caos, sobreventa, contratos, datos de pago).
 
