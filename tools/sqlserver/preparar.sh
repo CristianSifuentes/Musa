@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
-# Crea el .env de la raíz (ignorado por git) con una contraseña aleatoria para el usuario sa del SQL Server de desarrollo,
-# solo si todavía no existe. Nunca la imprime. La usan docker-compose.yaml (SCATTERED_SQL_SA_PASSWORD), levantar.sh y up.sh.
-#   Ver la contraseña (para conectarte desde VS Code):  grep SCATTERED_SQL_SA_PASSWORD .env
+# Crea o completa el .env de la raíz (ignorado por git, permisos 600) con contraseñas aleatorias para el SQL Server de
+# desarrollo: la de sa y la de cada usuario de contexto (paso 2.7). Solo agrega las que falten; nunca cambia ni imprime
+# una que ya exista. La usan docker-compose.yaml, levantar.sh y up.sh.
+#   Ver una contraseña (para conectarte desde VS Code):  grep SCATTERED_SQL_ .env
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-if [ -f .env ] && grep -q '^SCATTERED_SQL_SA_PASSWORD=' .env; then exit 0; fi
+umask 077; touch .env
 # SQL Server exige 8+ caracteres de al menos 3 tipos: mayúsculas, minúsculas, dígitos y un símbolo.
-clave="Sc-$(openssl rand -hex 12)-$(openssl rand -base64 9 | tr -dc 'A-Z' | head -c 3)Z9"
-umask 077
-echo "SCATTERED_SQL_SA_PASSWORD=$clave" >> .env
-echo "Creado .env con una contraseña nueva para sa (no se muestra)."
+clave() { echo "Sc-$(openssl rand -hex 12)-$(openssl rand -base64 9 | tr -dc 'A-Z' | head -c 3)Z9"; }
+nuevas=0
+for var in SCATTERED_SQL_SA_PASSWORD SCATTERED_SQL_CATALOGO_PASSWORD SCATTERED_SQL_VENTAS_PASSWORD \
+           SCATTERED_SQL_CLIENTES_PASSWORD SCATTERED_SQL_ORGANIZACION_PASSWORD SCATTERED_SQL_REPORTES_PASSWORD; do
+  grep -q "^$var=" .env || { echo "$var=$(clave)" >> .env; nuevas=$((nuevas+1)); }
+done
+[ $nuevas -gt 0 ] && echo "Agregadas $nuevas contraseña(s) nuevas al .env (no se muestran)." || true

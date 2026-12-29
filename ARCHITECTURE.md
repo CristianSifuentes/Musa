@@ -97,7 +97,7 @@ Si el paso 4 falla, Ventas **compensa** liberando el stock reservado.
 - **Síncrono:** solo la reserva y la liberación de stock (Ventas → Catálogo).
 
 ## Restricciones
-- SQL Server (decisión del cliente, D2): **una sola instancia** para que quepa en 4 GB de Docker. Hoy: `scattered-sqlserver` en el núcleo de compose, puerto **1434** (el 1433 queda para el de SQLDeep), con las 5 bases vacías. La contraseña de `sa` vive en un `.env` fuera de git que crea `tools/sqlserver/preparar.sh`.
+- SQL Server (decisión del cliente, D2): **una sola instancia** para que quepa en 4 GB de Docker. Hoy: `scattered-sqlserver` en el núcleo de compose, puerto **1434** (el 1433 queda para el de SQLDeep), con las 5 bases vacías. Las contraseñas (`sa` y un usuario `musa_<contexto>_app` por base, con permisos solo en la suya; Reportes solo lectura) viven en un `.env` fuera de git que crea `tools/sqlserver/preparar.sh`.
 - .NET 10 LTS; versiones de imágenes y paquetes fijas.
 - Ningún secreto en el repositorio: Vault en local, Key Vault en la nube.
 
@@ -118,7 +118,7 @@ Tabla de severidad y frecuencia con respuesta y dueño: [estación 4](docs/musa-
 |---|---|---|---|
 | No disrupción | [`tools/verificacion/flujos.sh`](tools/verificacion/README.md): 35 comprobaciones de los flujos de hoy | 35/35 | Cada paso |
 | Datos fieles a SQLDeep | Conteos por base y **los 89 ejercicios de lectura contra Reportes** ([`datos.sh`](tools/verificacion/README.md) por tabla, [`ejercicios.sh`](tools/verificacion/README.md) los 89) | 1 020 filas; 89/89 | Cada cambio de datos o de proyección |
-| Fronteras de contexto | Prueba de arquitectura: ningún acceso a la base de otro contexto | 0 violaciones | Cada build |
+| Fronteras de contexto | [`tools/verificacion/fronteras.sh`](tools/verificacion/README.md): cada usuario de contexto intenta leer, escribir y cambiar el esquema en su base y leer las demás (41 comprobaciones). Falta la prueba de código cuando existan los repositorios | 0 violaciones | Cada build |
 | Entrega confiable | Caos: apagar RabbitMQ o un servicio durante N pedidos | 0 perdidos, 0 duplicados | Cada cambio en la mensajería |
 | Sin sobreventa | N compradores simultáneos por la última unidad | 0 | Cada cambio en Catálogo o Ventas |
 | Contratos | Ejemplos grabados de cada evento (v1 y v2) | 100 % leídos | Cada build |

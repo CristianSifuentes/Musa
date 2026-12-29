@@ -26,6 +26,7 @@ Cada uno es un commit atómico; la línea base (35/35) y `memoria.sh` corren en 
 | 2.4 | **Hecho** | `musa_catalogo`: Categorias 8, Productos 39 = **47 filas**, iguales a la referencia (stock 9 763). Código único, `CHECK` de precio y stock, FK a categoría: probados. Products (MySQL) sin cambios: 35/35 |
 | 2.5 | **Hecho** | `musa_ventas`: esquema de la proyección, **vacío** (D18). Los 200 pedidos y 597 líneas de la historia caben (probado dentro de una transacción que se deshace) |
 | 2.6 | **Hecho** | `musa_reportes`: las 9 tablas con **1 020 filas** (16/16 tablas iguales en `datos.sh`) y **89/89 ejercicios iguales a la referencia** |
+| 2.7 | **Hecho** | Un usuario `musa_<contexto>_app` por base: lee y escribe datos en la suya, sin DDL; Reportes solo lee; Ventas usa sus secuencias. `fronteras.sh`: **41/41**, 0 violaciones |
 
 **Lo que encontró el 2.1:**
 - La extracción del PDF partió una cadena en el ejercicio 97 (`'2024-04-` / `01'`). Se buscaron todas las líneas con comillas desbalanceadas: solo esa estaba rota (las del 79 y el 90 son SQL dinámico de varias líneas, legítimo). Se unió y quedó anotado en el archivo.
@@ -56,6 +57,19 @@ Cada uno es un commit atómico; la línea base (35/35) y `memoria.sh` corren en 
 - **Prueba negativa:** sumar un centavo al total de un pedido hace fallar 8 ejercicios y `datos.sh`. Al restaurarlo, todo vuelve a verde.
 
 **Qué significa el 89/89 hoy.** La función de aptitud «Datos fieles» está en verde **sobre la siembra**: Reportes tiene hoy los datos que se cargaron desde los CSV. La condición 3 del criterio de éxito se cumple de verdad cuando Reportes se alimente con los eventos de los contextos. Entonces este mismo `ejercicios.sh` es la prueba de que la proyección no pierde ni deforma nada.
+
+**Lo que dejó el 2.7:**
+- Las contraseñas de los usuarios van al `.env`, igual que la de `sa`. `preparar.sh` agrega las que faltan y nunca cambia ni muestra las existentes. Llegan al contenedor con `docker exec -e VAR`, sin valor en la línea de comandos, así que no aparecen en `ps`.
+- Ningún usuario de contexto puede cambiar el esquema: eso queda para las migraciones. La escritura de la proyección de Reportes tendrá su propio usuario cuando exista.
+- Prueba negativa: darle a Catálogo lectura en Ventas produce 1 violación; al quitarla, 41/41.
+
+## Puerta del paso 2
+| Condición | Resultado |
+|---|---|
+| Las tablas de cada contexto con las reglas de SQLDeep y sus mismos IDs | Organización 72, Clientes 104, Catálogo 47 filas; Ventas vacía (D18) |
+| Reportes fiel al original | 1 020 filas; **89/89 ejercicios**; 16/16 tablas en `datos.sh` |
+| Fronteras | `fronteras.sh` 41/41 |
+| No disrupción y memoria | Línea base 35/35; núcleo dentro de 3 GB |
 
 ## Por qué el arnés no usa el SQL Server de SQLDeep
 Los dos SQL Server no caben juntos en memoria (paso 1.7). La referencia vive en la misma instancia, cargada con los mismos scripts y CSV, así que la comparación es en vivo: también sirve para los ejercicios que dependen de la fecha de hoy (`GETDATE()`), que unos resultados guardados no podrían comparar.

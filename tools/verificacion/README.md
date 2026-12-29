@@ -9,6 +9,7 @@ tools/verificacion/detener.sh    # detiene los 10 servicios (no toca Docker)
 tools/verificacion/memoria.sh    # función de aptitud «Memoria»: el núcleo de Docker ≤ 3 GB; sale con 1 si no
 tools/verificacion/ejercicios.sh # función de aptitud «Datos fieles»: los 89 ejercicios de lectura, referencia contra Reportes
 tools/verificacion/datos.sh      # «Datos fieles» por tabla: las filas históricas de cada contexto iguales a la referencia
+tools/verificacion/fronteras.sh  # «Fronteras de contexto»: ningún usuario de contexto llega a la base de otro (41 comprobaciones)
 ```
 
 ### Datos por contexto (`datos.sh`)
