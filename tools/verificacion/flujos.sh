@@ -17,10 +17,11 @@ marcar() {   # marcar <resultado> <nombre> [detalle]
 }
 # pedir <método> <url> [cuerpo-json] [cabecera]: deja la respuesta en $ultimo y el estado HTTP en $codigo
 pedir() {
-  local args=(-sk -o /tmp/flujos.$$ -w '%{http_code}' -X "$1" "$2" --max-time 15)
+  local args=(-sk -o /tmp/flujos.$$ -w '%{http_code}|%{errormsg}' -X "$1" "$2" --max-time 15)
   [ -n "${3:-}" ] && args+=(-H 'Content-Type: application/json' -d "$3")
   [ -n "${4:-}" ] && args+=(-H "$4")
-  codigo=$(curl "${args[@]}"); ultimo=$(cat /tmp/flujos.$$ 2>/dev/null); rm -f /tmp/flujos.$$
+  local salida; salida=$(curl "${args[@]}"); codigo="${salida%%|*}"; ultimo=$(cat /tmp/flujos.$$ 2>/dev/null); rm -f /tmp/flujos.$$
+  [ "$codigo" = "000" ] && ultimo="sin respuesta HTTP: ${salida#*|}"   # timeout, conexión rechazada o cortada: que se vea cuál
 }
 # json <expresión python sobre d>: lee $ultimo
 json() { python3 -I -c 'import json,sys; d=json.loads(sys.argv[2]); print(eval(sys.argv[1]))' "$1" "$ultimo" 2>/dev/null; }

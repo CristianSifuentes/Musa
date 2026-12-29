@@ -5,7 +5,7 @@
 set -uo pipefail
 source "$(dirname "$0")/servicios.sh"
 cd "$RAIZ" && mkdir -p "$LOGS"
-export DOTNET_ROLL_FORWARD=Major   # los servicios apuntan a net8.0; corre en el runtime más nuevo instalado (se quita al pasar a .NET 10)
+export DOTNET_ROLL_FORWARD=Major   # apuntan a net10.0; si esta máquina no tiene el runtime 10 (hoy solo el 11), corren en el más nuevo instalado
 
 sano() { [ "$(curl -sk -o /dev/null -w '%{http_code}' --max-time 10 "$1/health")" = "200" ]; }
 

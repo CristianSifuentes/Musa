@@ -6,6 +6,13 @@
   -->
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <!--
+      TEMPORAL (paso 1.3 → se quita en el 1.4). Con net10.0, NuGet audita también las dependencias TRANSITIVAS (antes, solo
+      las directas) y destapó 14 paquetes con vulnerabilidades conocidas que ya estaban con net8.0. Con TreatWarningsAsErrors,
+      cada aviso rompe la compilación. Se vuelve al modo de antes para que este paso solo cambie el framework; la lista y su
+      origen están en docs/musa-v2/README.md (deuda) y se resuelven al actualizar los paquetes.
+    -->
+    <NuGetAuditMode>direct</NuGetAuditMode>
   </PropertyGroup>
   <ItemGroup Label="Plataforma">
     <PackageVersion Include="AspNetCore.HealthChecks.MongoDb" Version="6.0.2" />
