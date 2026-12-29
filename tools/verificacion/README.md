@@ -8,7 +8,13 @@ tools/verificacion/flujos.sh     # las 35 comprobaciones; sale con 1 si alguna f
 tools/verificacion/detener.sh    # detiene los 10 servicios (no toca Docker)
 tools/verificacion/memoria.sh    # función de aptitud «Memoria»: el núcleo de Docker ≤ 3 GB; sale con 1 si no
 tools/verificacion/ejercicios.sh # función de aptitud «Datos fieles»: los 89 ejercicios de lectura, referencia contra Reportes
+tools/verificacion/datos.sh      # «Datos fieles» por tabla: las filas históricas de cada contexto iguales a la referencia
 ```
+
+### Datos por contexto (`datos.sh`)
+- Compara cada tabla migrada con la de `musa_referencia`, **solo hasta el último ID de SQLDeep**: filas y checksum del contenido (distingue mayúsculas y tildes), y que el siguiente `IDENTITY` no quede por debajo de ese ID.
+- Las filas nuevas que escriban los servicios no cuentan, y los huecos de `IDENTITY` tampoco: SQL Server no devuelve el ID de un alta que falla o se deshace.
+- Agregar una tabla es agregar una línea a `TABLAS` en el script.
 
 ### Los 89 ejercicios (`ejercicios.sh`)
 - Corre la **respuesta oficial** de cada ejercicio de lectura de SQLDeep (`tools/sqlserver/ejercicios/NNN.sql`) en dos bases y compara la salida completa: columnas, filas, orden y errores. Por defecto, `musa_referencia` (el Musa original) contra `musa_reportes`.

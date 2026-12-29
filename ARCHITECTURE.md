@@ -117,7 +117,7 @@ Tabla de severidad y frecuencia con respuesta y dueño: [estación 4](docs/musa-
 | Propiedad que protege | Cómo se mide | Umbral | Cuándo corre |
 |---|---|---|---|
 | No disrupción | [`tools/verificacion/flujos.sh`](tools/verificacion/README.md): 35 comprobaciones de los flujos de hoy | 35/35 | Cada paso |
-| Datos fieles a SQLDeep | Conteos por base y **los 89 ejercicios de lectura contra Reportes** ([`tools/verificacion/ejercicios.sh`](tools/verificacion/README.md)) | 1 020 filas; 89/89 | Cada cambio de datos o de proyección |
+| Datos fieles a SQLDeep | Conteos por base y **los 89 ejercicios de lectura contra Reportes** ([`datos.sh`](tools/verificacion/README.md) por tabla, [`ejercicios.sh`](tools/verificacion/README.md) los 89) | 1 020 filas; 89/89 | Cada cambio de datos o de proyección |
 | Fronteras de contexto | Prueba de arquitectura: ningún acceso a la base de otro contexto | 0 violaciones | Cada build |
 | Entrega confiable | Caos: apagar RabbitMQ o un servicio durante N pedidos | 0 perdidos, 0 duplicados | Cada cambio en la mensajería |
 | Sin sobreventa | N compradores simultáneos por la última unidad | 0 | Cada cambio en Catálogo o Ventas |

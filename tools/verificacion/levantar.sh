@@ -30,6 +30,7 @@ for i in $(seq 1 60); do [ "$(docker inspect -f '{{.State.Health.Status}}' scatt
 docker exec scattered-sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -b -h -1 -i /scripts/crear-bases.sql' \
   | tr -d ' \r' | grep . | tr '\n' ' ' | sed 's/^/  /'; echo
 docker exec scattered-sqlserver bash /scripts/referencia/cargar.sh | sed 's/^/  /'   # el Musa original, vara de los ejercicios
+docker exec scattered-sqlserver bash /scripts/contextos/cargar.sh | sed 's/^/  /'    # tablas y datos iniciales por contexto
 
 echo "== Vault y Consul (idempotente)"
 sed 's/docker exec -it/docker exec/' tools/vault/config.sh | bash > "$LOGS/vault.log" 2>&1   # «secrets enable» falla si ya existe: es inofensivo
