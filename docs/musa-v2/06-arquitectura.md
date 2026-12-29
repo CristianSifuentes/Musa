@@ -91,7 +91,7 @@ Lo que la spec dejó fuera sigue fuera: pagos reales, autenticación de usuarios
 ## Ambigüedades encontradas (no se inventa respuesta)
 | # | Ambigüedad | Por qué importa | Quién decide |
 |---|---|---|---|
-| AA1 | **¿Cuántos procesos?** La spec pide contextos que «se despliegan y fallan por separado». Hoy hay 10 procesos .NET; Customers, Organization y Reportes suman 3 más, y el Mac tiene 8 GB | Memoria del Mac. Alternativa: un host para los contextos pequeños (Customers y Organization), cada uno con su base y su usuario, separable después | Decisor, antes del paso 5 |
+| AA1 | **¿Cuántos procesos?** La spec pide contextos que «se despliegan y fallan por separado». Hoy hay 10 procesos .NET; Customers, Organization y Reportes suman 3 más, y el Mac tiene 8 GB | Memoria del Mac. Alternativa: un host para los contextos pequeños (Customers y Organization), cada uno con su base y su usuario, separable después | **Resuelta: D20** (29/12/2026). Medido: ≈ 162 MB por proceso .NET, 1,6 GB los 10 de hoy. Opción B: un host para Customers y Organization; 12 procesos; `memoria.sh` vigila los procesos .NET |
 | AA2 | **¿Dónde viven los comandos de Reportes?** Reconstruir Reportes es una escritura con aprobación humana | Si es un comando de `tools/`, no hay ruta que alguien pueda llamar por error | Arquitectura, en el paso 8 |
 | AA3 | **¿Qué ve el operador de la cola de muertos?** Reenviar exige aprobación humana, pero hoy solo existe la UI de RabbitMQ | Sin una vista clara, la aprobación es a ciegas | Decisor, en el paso 3 |
 

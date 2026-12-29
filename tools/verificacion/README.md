@@ -7,7 +7,7 @@ tools/verificacion/levantar.sh   # infraestructura núcleo + Vault/Consul + comp
 tools/verificacion/flujos.sh     # las 35 comprobaciones; sale con 1 si alguna falla
 tools/verificacion/verificar.sh  # TODAS las funciones de aptitud de abajo, más las pruebas unitarias, con un resumen (≈ 1,5 min)
 tools/verificacion/detener.sh    # detiene los 10 servicios (no toca Docker)
-tools/verificacion/memoria.sh    # función de aptitud «Memoria»: el núcleo de Docker ≤ 3 GB; sale con 1 si no
+tools/verificacion/memoria.sh    # función de aptitud «Memoria»: núcleo de Docker ≤ 3 GB y procesos .NET ≤ 2,5 GB; sale con 1 si no
 tools/verificacion/ejercicios.sh # función de aptitud «Datos fieles»: los 89 ejercicios de lectura, referencia contra Reportes
 tools/verificacion/datos.sh      # «Datos fieles» por tabla: las filas históricas de cada contexto iguales a la referencia
 tools/verificacion/fronteras.sh  # «Fronteras de contexto»: ningún usuario de contexto llega a la base de otro (41 comprobaciones)

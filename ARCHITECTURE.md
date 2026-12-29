@@ -24,8 +24,8 @@ Un estilo mixto, el más simple coherente con el objetivo:
 |---|---|---|---|---|
 | Catálogo | `Services/Products` (MySQL + Mongo) | Categorías + Productos (escritura relacional, vista Mongo) | `musa_catalog` + Mongo | `ProductCreated`, `ProductUpdated`, `PriceChanged`, `StockChanged`, `ProductRetired`, `CategoryCreated` |
 | Ventas | `Services/Orders` (event store en Mongo) | Pedidos de Musa con saga, estados validados y proyección relacional | event store Mongo + `musa_sales` (proyección) | `OrderCreated`, `OrderPaid`, `OrderDispatched`, `OrderCompleted`, `OrderCancelled`, `OrderFailed` (contratos de integración; el event store guarda sus propios `OrderCreated` v1 y v2) |
-| Clientes | — | Tipos de cliente + clientes | `musa_customers` | `CustomerRegistered`, `CustomerUpdated`, `CustomerTypeCreated` |
-| Organización | — | Países, sucursales y empleados | `musa_organization` | `CountryCreated`, `CountryUpdated`, `BranchOpened`, `BranchUpdated`, `EmployeeHired`, `EmployeeUpdated` |
+| Clientes | — | Tipos de cliente + clientes; comparte proceso con Organización (D20) | `musa_customers` | `CustomerRegistered`, `CustomerUpdated`, `CustomerTypeCreated` |
+| Organización | — | Países, sucursales y empleados; comparte proceso con Clientes (D20) | `musa_organization` | `CountryCreated`, `CountryUpdated`, `BranchOpened`, `BranchUpdated`, `EmployeeHired`, `EmployeeUpdated` |
 | Notificaciones | `Services/Emails` (stub) | Recibos y avisos a partir de los eventos de Ventas | inbox propio | — |
 | Reportes | — | Proyección de las 9 tablas, solo lectura | `musa_reportes` | — |
 | Suscripciones | `Services/Subscriptions` | Sin cambios; después, enlazada a Clientes | — | `SubscriptionDto` |
@@ -142,7 +142,7 @@ Tabla de severidad y frecuencia con respuesta y dueño: [estación 4](docs/musa-
 | Entrega confiable | Caos: apagar RabbitMQ o un servicio durante N pedidos | 0 perdidos, 0 duplicados | Cada cambio en la mensajería |
 | Sin sobreventa | N compradores simultáneos por la última unidad | 0 | Cada cambio en Catálogo o Ventas |
 | Contratos | Ejemplos grabados de cada evento (v1 y v2) | 100 % leídos | Cada build |
-| Memoria | [`tools/verificacion/memoria.sh`](tools/verificacion/README.md): el núcleo (los servicios de compose sin perfil) medido con `docker stats` | ≤ 3 GB | Cada cambio de infraestructura |
+| Memoria | [`tools/verificacion/memoria.sh`](tools/verificacion/README.md): el núcleo (los servicios de compose sin perfil) medido con `docker stats`, y los procesos .NET medidos con `top` (incluye la memoria comprimida) | Núcleo ≤ 3 GB; .NET ≤ 2,5 GB | Cada cambio de infraestructura o servicio nuevo |
 | Sin datos de pago | Escaneo de eventos y tablas | 0 tarjetas | Cada build |
 | Reproducible | Clon nuevo, sin `.env`, binarios ni volúmenes: `tools/verificacion/levantar.sh` y luego `verificar.sh` | Un comando; todo en verde | Cada versión |
 | Reglas sin infraestructura | Las pruebas de dominio corren sin SQL Server, RabbitMQ ni HTTP; cada regla y cada adversario tienen un identificador que una prueba cita, y un script falla si alguno queda sin prueba | 100 % de las reglas y adversarios | Cada build, desde el paso 3 |
