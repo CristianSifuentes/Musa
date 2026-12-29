@@ -65,6 +65,11 @@
       EntityFrameworkCore.InMemory 8/9, pero Productos usa EF Core 10 (por MySql.EntityFrameworkCore 10): mezclados, el
       servicio caía al arrancar con MissingMethodException (AbstractionsStrings.ArgumentIsEmpty).
     -->
+    <!--
+      HealthChecks.UI.Core 9.0.0 usa IdentityModel 5.2 en su colector pero no lo declara como dependencia: sin esto,
+      Orders (el único que configura el colector) registraba un FileNotFoundException cada 10 s desde el paso 1.4.
+    -->
+    <PackageVersion Include="IdentityModel" Version="5.2.0" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.16" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />

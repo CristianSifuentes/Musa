@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <PackageReference Include="AspNetCore.HealthChecks.UI" />
+    <PackageReference Include="IdentityModel" />   <!-- dependencia no declarada de HealthChecks.UI.Core 9.0.0 (ver Directory.Packages.props) -->
     <PackageReference Include="AspNetCore.HealthChecks.UI.Client" />
     <PackageReference Include="AspNetCore.HealthChecks.UI.InMemory.Storage" />
     <PackageReference Include="Netmentor.ROP.ApiExtensions" />
