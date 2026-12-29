@@ -3,7 +3,7 @@
 > **v0, estación 4 cerrada en borrador.** Describe el destino de la rama `features/musa-v2`; lo que ya existe en `integration-flow` se marca como «hoy». Se actualiza en el mismo commit que cambia la estructura. Recorrido completo: [`docs/musa-v2/`](docs/musa-v2/README.md).
 
 ## Propósito
-Un sistema distribuido para **Musa**, una tienda de arte con 20 sucursales en 12 países: catálogo, clientes, organización, ventas, notificaciones y reportes, sobre las 9 tablas de [SQLDeep](https://github.com/CristianSifuentes/SQLDeep). Debe evolucionar sin romper lo que ya funciona y poder crecer en la nube sin atarse a un proveedor. El éxito se mide con el criterio de la [estación 1](docs/musa-v2/01-intencion.md#criterio-de-éxito-propuesto-lo-firma-el-decisor).
+Un sistema distribuido para **Musa**, una tienda de arte con 20 sucursales en 12 países: catálogo, clientes, organización, ventas, notificaciones y reportes, sobre las 9 tablas de [SQLDeep](https://github.com/CristianSifuentes/SQLDeep). Debe evolucionar sin romper lo que ya funciona y poder crecer en la nube sin atarse a un proveedor. El éxito se mide con el criterio firmado en la [estación 1](docs/musa-v2/01-intencion.md#criterio-de-éxito-firmado).
 
 ## Qué NO es
 - **No es una reescritura:** Scattered evoluciona en su lugar, y las rutas y los flujos de hoy siguen vivos mientras migran.
@@ -11,7 +11,7 @@ Un sistema distribuido para **Musa**, una tienda de arte con 20 sucursales en 12
 - **No usa transacciones distribuidas** (2PC) **ni JOIN entre bases.**
 - **No guarda datos de pago.**
 - **No usa Kafka ni Kubernetes en la v1.**
-- **No es la fuente de los ejercicios:** SQLDeep sigue siéndolo. Aquí corren contra la base de Reportes, como verificación.
+- **No es la fuente de los ejercicios:** SQLDeep sigue siéndolo. Aquí corren los 89 de lectura contra la base de Reportes, como verificación.
 
 ## Estilo y mapa de módulos
 Un estilo mixto, el más simple coherente con el objetivo:
@@ -117,7 +117,7 @@ Tabla de severidad y frecuencia con respuesta y dueño: [estación 4](docs/musa-
 | Propiedad que protege | Cómo se mide | Umbral | Cuándo corre |
 |---|---|---|---|
 | No disrupción | Los flujos de `docs/flow/` (verificación 30/30) | 100 % | Cada paso |
-| Datos fieles a SQLDeep | Conteos por base y **los 100 ejercicios contra Reportes** | 1 020 filas; 100/100 | Cada cambio de datos o de proyección |
+| Datos fieles a SQLDeep | Conteos por base y **los 89 ejercicios de lectura contra Reportes** | 1 020 filas; 89/89 | Cada cambio de datos o de proyección |
 | Fronteras de contexto | Prueba de arquitectura: ningún acceso a la base de otro contexto | 0 violaciones | Cada build |
 | Entrega confiable | Caos: apagar RabbitMQ o un servicio durante N pedidos | 0 perdidos, 0 duplicados | Cada cambio en la mensajería |
 | Sin sobreventa | N compradores simultáneos por la última unidad | 0 | Cada cambio en Catálogo o Ventas |

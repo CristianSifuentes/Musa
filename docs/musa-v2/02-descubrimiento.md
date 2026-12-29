@@ -28,7 +28,7 @@ Una persona: diseña, construye, opera y decide. Revisa cada cambio en VS Code a
 | Ventas | Transiciones En proceso → Enviado → Completado, y Cancelado desde En proceso o Enviado (cancelar devuelve el stock) | Prueba de la máquina de estados | Ninguno |
 | Maestros | Altas y cambios de países, sucursales, empleados, tipos de cliente y clientes, que llegan a quien guarda una copia | Copias locales iguales a la fuente | Retraso de segundos (consistencia eventual) |
 | Notificaciones | Recibo al crear un pedido y aviso al cambiar de estado, una sola vez | Un duplicado produce un solo efecto | Retraso, sí; duplicado, no |
-| Reportes | Las 9 tablas juntas, de solo lectura, para responder las preguntas de negocio | **Los 100 ejercicios dan la respuesta oficial** | Retraso de segundos |
+| Reportes | Las 9 tablas juntas, de solo lectura, para responder las preguntas de negocio | **Los 89 ejercicios de lectura dan la respuesta oficial** | Retraso de segundos |
 
 ## Requisitos no funcionales y restricciones
 - **No disruptivo:** los flujos documentados en `docs/flow/` siguen funcionando mientras conviven con el dominio nuevo, y la verificación de 30/30 se vuelve la prueba de regresión.
@@ -62,7 +62,7 @@ Una persona: diseña, construye, opera y decide. Revisa cada cambio en VS Code a
 | Catálogo, Ventas, Clientes, Organización, Notificaciones y Reportes | Pago con pasarela (con aprobación humana) | Transacciones distribuidas (2PC) |
 | Outbox e inbox idempotente | Kubernetes | Microservicio por tabla |
 | .NET 10 LTS, imágenes, versiones fijas | Autenticación de usuarios (JWT) | |
-| Los 100 ejercicios contra Reportes | Otro broker (Service Bus, SQS) | |
+| Los 89 ejercicios de lectura contra Reportes | Otro broker (Service Bus, SQS) | |
 | Despliegue de referencia en Azure | Varios países con equipos propios | |
 
 ## Ambigüedades (se marcan; no se inventan respuestas)
@@ -75,7 +75,7 @@ Una persona: diseña, construye, opera y decide. Revisa cada cambio en VS Code a
 | A5 | `Pedidos.Total` es un dato derivado de las líneas. ¿Qué gana si no coinciden? | Gana la suma de las líneas al crear; para el historial, el ejercicio 77 detecta los descuadres |
 
 ## Criterio de éxito
-El de la [estación 1](01-intencion.md#criterio-de-éxito-propuesto-lo-firma-el-decisor), pendiente de firma.
+El de la [estación 1](01-intencion.md#criterio-de-éxito-firmado), firmado el 28/12/2026.
 
 ## Puerta de salida
 - [ ] El cliente revisó esta bitácora y confirma que refleja su realidad.

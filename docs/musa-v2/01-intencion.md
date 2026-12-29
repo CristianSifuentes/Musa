@@ -30,14 +30,16 @@ La petición llegó disfrazada de solución («crear una versión distribuida co
 ## Riesgo que se nombra desde el día 1
 Tu plan advierte contra el **desarrollo orientado al currículum**: elegir tecnología por lo que suma a la hoja de vida. Aquí distribuir **es** parte del objetivo (aprender a operar un sistema distribuido), y queda escrito como una decisión consciente. La consecuencia práctica es que cada servicio nuevo tiene que justificar su frontera con el dominio (estación 4), no con la moda.
 
-## Criterio de éxito (propuesto; lo firma el decisor)
+## Criterio de éxito (firmado)
 La v1 está terminada cuando se cumplen las cinco condiciones:
 1. **Un pedido se crea de punta a punta entre al menos 4 servicios** (gateway, Ventas, Catálogo, y Clientes u Organización), con el modelo de las 9 tablas.
 2. **Ningún pedido se pierde ni se vende dos veces** aunque se apague RabbitMQ o cualquier servicio durante la operación (pruebas de caos).
-3. **Los 100 ejercicios de SQLDeep** dan el mismo resultado contra la base de reportes del sistema distribuido que contra la base original.
+3. **Los 89 ejercicios de lectura de SQLDeep** (1–69, 79–94 y 96–100) dan el mismo resultado contra la base de reportes del sistema distribuido que contra la base original. Los 11 que escriben (70–78, 95 y 99: transacciones, triggers, `MERGE`, reservas) no aplican a una base de solo lectura; su intención la cubren las condiciones 1 y 2.
 4. **Ningún flujo documentado de `integration-flow` se rompe** mientras convive con el dominio nuevo; las rutas viejas avisan su obsolescencia antes de retirarse.
 5. **El perfil `nucleo` de Docker cabe en 3 GB**, y el sistema se reconstruye desde cero con un comando.
 
 ## Puerta de salida
 - [x] Se puede nombrar a quien decide y a quien opera.
-- [ ] El decisor aceptó (o ajustó) el criterio de éxito.
+- [x] El decisor aceptó el criterio de éxito, con un ajuste en la condición 3 (los 89 ejercicios de lectura, no los 100).
+
+**Firmado por Cristian Sifuentes, 28/12/2026.**
