@@ -97,7 +97,7 @@ Si el paso 4 falla, Ventas **compensa** liberando el stock reservado.
 - **Síncrono:** solo la reserva y la liberación de stock (Ventas → Catálogo).
 
 ## Restricciones
-- SQL Server (decisión del cliente, D2): **una sola instancia** para que quepa en 4 GB de Docker.
+- SQL Server (decisión del cliente, D2): **una sola instancia** para que quepa en 4 GB de Docker. Hoy: `scattered-sqlserver` en el núcleo de compose, puerto **1434** (el 1433 queda para el de SQLDeep), con las 5 bases vacías. La contraseña de `sa` vive en un `.env` fuera de git que crea `tools/sqlserver/preparar.sh`.
 - .NET 10 LTS; versiones de imágenes y paquetes fijas.
 - Ningún secreto en el repositorio: Vault en local, Key Vault en la nube.
 

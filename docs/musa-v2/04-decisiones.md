@@ -46,7 +46,7 @@ La auditoría mostró ≈ 0,3 pedidos al día: el volumen no pide distribuir. Lo
 | Sobreventa por dos compradores simultáneos | Venta de algo que no hay | Alta | Baja | **Resolver antes** (D5, reserva atómica) | Catálogo |
 | Una copia local atrasada (cliente recién creado que Ventas aún no ve) | Un pedido rechazado por un cliente que sí existe | Media | Media | **Mitigar**: el error lo explica; se reintenta | Ventas |
 | La migración del historial sale distinta de SQLDeep | Reportes con números falsos | Alta | Media | **Resolver antes**: conteos, totales y los 89 ejercicios de lectura como verificación | Ventas y Reportes |
-| SQL Server agota la memoria de Docker (637 MiB más el resto) | Caídas como las de Graylog | Media | Media | **Mitigar**: una sola instancia, perfiles, presupuesto medido | Plataforma |
+| SQL Server agota la memoria de Docker (637 MiB más el resto; **medido en el paso 1.7: 1,14 GiB**, núcleo 1 990 MiB) | Caídas como las de Graylog | Media | Media | **Mitigar**: una sola instancia, perfiles, presupuesto medido | Plataforma |
 | Deriva de contratos entre servicios | Un consumidor que deja de entender | Media | Media | **Mitigar**: D10 y pruebas de contrato | Todos |
 | Eventos viejos con tarjeta en claro en el event store de Orders | Dato regulado guardado | Alta | Cierta (ya existen) | **Resolver antes de la nube**: purgar los pedidos de prueba de Scattered al migrar | Ventas |
 | Atadura a Azure | Costo de salida | Media | Baja | **Aceptar con registro** (D11, adaptadores) | Arquitectura |

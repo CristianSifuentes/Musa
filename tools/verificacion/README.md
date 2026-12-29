@@ -19,7 +19,7 @@ tools/verificacion/memoria.sh    # función de aptitud «Memoria»: el núcleo d
 | Gateway privado | Sin API key 401, falsa 401, válida 200 |
 
 Detalles que importan:
-- **Infraestructura mínima.** `levantar.sh` solo arranca el núcleo (`rabbitmq`, `consul`, `vault`, `mysql`, `mongodb`). La observabilidad y Graylog son perfiles de compose que se encienden a mano. Lo que ya responde `/health` no se vuelve a arrancar.
+- **Infraestructura mínima.** `levantar.sh` solo arranca el núcleo (`rabbitmq`, `consul`, `vault`, `mysql`, `mongodb` y `sqlserver`, con sus 5 bases de Musa). La primera vez crea el `.env` con la contraseña de `sa` (fuera de git). La observabilidad y Graylog son perfiles de compose que se encienden a mano. Lo que ya responde `/health` no se vuelve a arrancar.
 - **Telemetría solo si hay a dónde mandarla.** Si el collector (perfil `observabilidad`) está corriendo, `levantar.sh` define `OTEL_EXPORTER_OTLP_ENDPOINT` y un `OTEL_SERVICE_NAME` por servicio; las trazas aparecen en Zipkin (http://localhost:9411) y las métricas en Prometheus. Enciende el perfil **antes** de `levantar.sh`.
 - **Nunca recompila con servicios en marcha.** Sobrescribir los binarios de un proceso vivo lo deja colgado. Para recompilar: `detener.sh` y luego `levantar.sh`.
 - **Las comprobaciones de los consumers leen sus logs** (`tools/local-development/logs/`, ignorado por git). Si el servicio no lo arrancó `levantar.sh`, esas comprobaciones salen como OMITIDA, no como FALLA.

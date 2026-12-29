@@ -1,5 +1,6 @@
 # Perfiles (paso 1.6 de docs/musa-v2). Lo que no tiene perfil es el NÚCLEO: lo que los servicios necesitan para funcionar.
-#   docker compose up -d                                   núcleo: RabbitMQ, Consul, Vault, MongoDB, MySQL (presupuesto ≤ 3 GB)
+#   docker compose up -d                                   núcleo: RabbitMQ, Consul, Vault, MongoDB, MySQL, SQL Server (≤ 3 GB)
+# SQL Server toma la contraseña de sa del .env de la raíz (ignorado por git): créalo con tools/sqlserver/preparar.sh.
 #   docker compose --profile observabilidad up -d          + collector de OpenTelemetry, Prometheus, Grafana, Zipkin
 #   docker compose --profile logs up -d                    + Graylog con su Elasticsearch y su MongoDB (≈ 1,5 GB por sí solo)
 #   docker compose --profile "*" up -d                     todo (no cabe cómodo en el Mac de 8 GB)
@@ -113,6 +114,26 @@ services:
       - 3307:3306
     volumes:
       - ./tools/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql
+  sqlserver:
+    # Modelo relacional de Musa (D2): UNA instancia, una base por contexto (D3). Misma imagen que SQLDeep, con versión fija.
+    image: mcr.microsoft.com/mssql/server:2022-CU28-GDR1-ubuntu-22.04
+    platform: linux/amd64          # no hay imagen ARM: en el Mac corre emulado (Rosetta)
+    container_name: scattered-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${SCATTERED_SQL_SA_PASSWORD:?falta en .env, créalo con tools/sqlserver/preparar.sh}
+    ports:
+      - 1434:1433                  # 1433 queda libre para el SQL Server de SQLDeep (musa-sqlserver)
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+      - ./tools/sqlserver:/scripts:ro
+    healthcheck:
+      test: /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -Q "SELECT 1" -b -o /dev/null
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
   opentelemetry-collector:
     profiles: ["observabilidad"]
     image: otel/opentelemetry-collector:0.165.0
@@ -151,3 +172,6 @@ services:
     image: openzipkin/zipkin:3.6.1
     ports:
       - "9411:9411"
+
+volumes:
+  sqlserver-data:

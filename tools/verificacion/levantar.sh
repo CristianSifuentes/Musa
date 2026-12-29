@@ -14,15 +14,21 @@ sano() { [ "$(curl -sk -o /dev/null -w '%{http_code}' --max-time 10 "$1/health")
 libre_mb=$(sysctl -n vm.swapusage 2>/dev/null | sed -E 's/.*free = ([0-9.]+)M.*/\1/' | cut -d. -f1)
 if [ -n "${libre_mb:-}" ] && [ "$libre_mb" -lt 1500 ]; then
   echo "⚠ Memoria justa: quedan ${libre_mb} MB de swap libre. Contenedores fuera del núcleo en marcha:"
-  docker ps --format '{{.Names}}' | grep -v -x -E 'rabbitmq|consul|vault|MySql|MongoDb' | sed 's/^/    /'
+  docker ps --format '{{.Names}}' | grep -v -x -E 'rabbitmq|consul|vault|MySql|MongoDb|scattered-sqlserver' | sed 's/^/    /'
   echo "  Si la línea base falla con timeouts o «Out of memory», detén esos contenedores (docker stop <nombre>)."
 fi
 
 echo "== Infraestructura núcleo"
-docker compose up -d rabbitmq consul vault mysql mongodb 2>&1 | grep -v 'attribute `version` is obsolete'
+bash tools/sqlserver/preparar.sh
+docker compose up -d 2>&1 | grep -v 'attribute `version` is obsolete'   # sin perfil = el núcleo, SQL Server incluido
 until curl -s -o /dev/null http://localhost:8500/v1/status/leader; do sleep 2; done
 until curl -s -o /dev/null http://localhost:8200/v1/sys/health; do sleep 2; done
 until curl -s -o /dev/null -u ScatteredAdmin:ScatteredPass http://localhost:15672/api/overview; do sleep 2; done
+
+echo "== SQL Server: las 5 bases de Musa (idempotente)"
+for i in $(seq 1 60); do [ "$(docker inspect -f '{{.State.Health.Status}}' scattered-sqlserver 2>/dev/null)" = healthy ] && break; sleep 3; done
+docker exec scattered-sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -b -h -1 -i /scripts/crear-bases.sql' \
+  | tr -d ' \r' | grep . | tr '\n' ' ' | sed 's/^/  /'; echo
 
 echo "== Vault y Consul (idempotente)"
 sed 's/docker exec -it/docker exec/' tools/vault/config.sh | bash > "$LOGS/vault.log" 2>&1   # «secrets enable» falla si ya existe: es inofensivo

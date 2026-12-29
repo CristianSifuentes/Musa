@@ -1,6 +1,7 @@
 #!/bin/bash
 
 # Solo el núcleo; para más: docker compose --profile observabilidad up -d (ver la cabecera de docker-compose.yaml)
+./tools/sqlserver/preparar.sh   # .env con la contraseña de sa, si no existe
 docker compose up -d
 
 sleep 15 # sleep 10 seconds to give time to docker to finish the setup

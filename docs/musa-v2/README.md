@@ -11,7 +11,7 @@ El trabajo sigue el *Plan estratégico FDE v2*: diez estaciones, cada una con su
 | 3 · Auditoría | [Tabla de auditoría](03-auditoria.md) | Cerrada |
 | 4 · Tamaño justo y decisiones | [Registro de decisiones y riesgos](04-decisiones.md) | **Aprobada** el 28/12/2026 (D1–D16) |
 | 6 · Arquitectura | [`ARCHITECTURE.md`](../../ARCHITECTURE.md) en la raíz | v0 |
-| 7 · Construir, paso 1 · Plataforma | 1.1 [Línea base de no disrupción](../../tools/verificacion/README.md): 35/35 · 1.2 versiones centralizadas (`Directory.Packages.props`) · 1.3 .NET 8 → 10 LTS · 1.4 paquetes sin vulnerabilidades · 1.5 [imágenes con versión fija](#imágenes-con-versión-fija-paso-15) y RabbitMQ 4 · 1.6 [perfiles de compose](#perfiles-de-compose-paso-16) · 1.7 SQL Server | 1.1 a 1.6 hechos |
+| 7 · Construir, paso 1 · Plataforma | 1.1 [Línea base de no disrupción](../../tools/verificacion/README.md): 35/35 · 1.2 versiones centralizadas (`Directory.Packages.props`) · 1.3 .NET 8 → 10 LTS · 1.4 paquetes sin vulnerabilidades · 1.5 [imágenes con versión fija](#imágenes-con-versión-fija-paso-15) y RabbitMQ 4 · 1.6 [perfiles de compose](#perfiles-de-compose-paso-16) · 1.7 [SQL Server en el núcleo](#sql-server-en-el-núcleo-paso-17) | **Paso 1 completo** (1.1 a 1.7) |
 | 8–11 | Blindar, desplegar y medir | Pendiente |
 
 Reglas que gobiernan todo el recorrido:
@@ -58,7 +58,7 @@ Verificado: 35/35 en tres corridas seguidas; 13 conexiones de los servicios, las
 
 | Perfil | Contenedores | Memoria medida (servicios en marcha) |
 |---|---|---|
-| *(núcleo, sin perfil)* | RabbitMQ, Consul, Vault, MongoDB, MySQL | **810–1 198 MiB** de 3 072 (criterio de éxito 5). Varía entre corridas: Vault pasó de 66 a 300 MiB y MySQL ronda 400–430 |
+| *(núcleo, sin perfil)* | RabbitMQ, Consul, Vault, MongoDB, MySQL | **810–1 198 MiB** de 3 072 (criterio de éxito 5). Varía entre corridas: Vault pasó de 66 a 300 MiB y MySQL ronda 400–430. Con SQL Server (paso 1.7): **1 990 MiB** |
 | `observabilidad` | collector de OpenTelemetry, Prometheus, Grafana, Zipkin | 1 192 MiB (Grafana sola, 835) |
 | `logs` | Graylog, Elasticsearch, su MongoDB | No medido en este paso; Elasticsearch sola midió 572 MiB y tiene un límite de 1 GB (D12: sale del núcleo) |
 
@@ -67,6 +67,19 @@ La función de aptitud «Memoria» ya es un comando: [`tools/verificacion/memori
 Los servicios funcionan igual sin los perfiles: la línea base dio 35/35 con el núcleo solo y con `observabilidad` encendido.
 
 **Encontrado al medir:** con el perfil `observabilidad` encendido, Zipkin no recibía ninguna traza. No era por los perfiles: desde el [capítulo 16](../flow/flow16.md) la telemetría vive en los `ServiceDefaults` de Aspire, que solo exportan si existe `OTEL_EXPORTER_OTLP_ENDPOINT`, y esa variable solo la define el AppHost. Con `dotnet run` (como en `levantar.sh`) los servicios no mandaban nada. Ahora `levantar.sh` la define cuando el collector corre, con un `OTEL_SERVICE_NAME` por servicio. Resultado: los 10 servicios aparecen en Zipkin, una petición por el gateway público forma una sola traza `api.public` → `services.orders`, y Prometheus recibe las métricas HTTP. También aparece un servicio `dotnet-cli`: es el propio `dotnet run`, que hereda la variable; no afecta.
+
+## SQL Server en el núcleo (paso 1.7)
+La instancia única de D2 ya es parte del núcleo: `scattered-sqlserver`, con la misma imagen que SQLDeep pero con versión fija (`2022-CU28-GDR1-ubuntu-22.04`, SQL Server 16.0.4335.5; el mismo ID de imagen que el `2022-latest` de SQLDeep).
+
+| | |
+|---|---|
+| Puerto | **1434** en el Mac (1433 dentro de la red). El 1433 queda para `musa-sqlserver`, el de SQLDeep, que sigue siendo la fuente de los datos y de los ejercicios |
+| Datos | Volumen propio `scattered_sqlserver-data`: nada se comparte con SQLDeep |
+| Bases | `musa_catalogo`, `musa_ventas`, `musa_clientes`, `musa_organizacion` y `musa_reportes` (D3), **vacías**: tablas, usuarios por contexto y datos llegan con el paso 2. `levantar.sh` corre `tools/sqlserver/crear-bases.sql` en cada arranque (idempotente) |
+| Contraseña de `sa` | En el `.env` de la raíz, **ignorado por git** y con permisos `600`. `tools/sqlserver/preparar.sh` lo crea con una contraseña aleatoria si no existe, y nunca la imprime. Sin `.env`, `docker compose` se niega a arrancar y dice cómo crearlo. Para conectarte desde VS Code: `localhost,1434`, usuario `sa`, contraseña con `grep SCATTERED_SQL_SA_PASSWORD .env` |
+| Salud | Un `healthcheck` con `sqlcmd`; `levantar.sh` espera a que esté sano antes de crear las bases |
+
+**Medido:** SQL Server usa **1,14 GiB** recién arrancado y vacío, casi el doble de los 637 MiB anotados en D2 (aquel era el de SQLDeep, medido en otro momento). Con él, el núcleo mide 1 990 MiB: dentro de los 3 GB, pero con 1 GB de margen, no 2. **Los dos SQL Server a la vez no caben**: detén `musa-sqlserver` mientras trabajas en Scattered (`levantar.sh` lo lista en su aviso de memoria). Verificado: línea base 35/35; `memoria.sh` OK.
 
 ## Lo que el paso 1.4 dejó fuera a propósito
 Sin vulnerabilidades conocidas, pero sin la última versión. Cada uno cambia la API de Scattered y merece su propio paso:
