@@ -137,7 +137,7 @@ D26 pasa los 100 flujos en tiempo normal, dos de dos. El rojo anterior (90/100 e
 
 ### 9 · D27: liberar la reserva al rendirse
 
-*Se completa a medida que avanza: propuesta, regla vista fallar, código y medición.*
+Decisión [D27](04-decisiones.md) y regla `R-reserva-liberada-al-rendirse`, con tres pruebas sobre un Catalog simulado (determinista: no depende de que la máquina esté lenta). **Vistas fallar contra `132474a`**: con Catalog sin responder a tiempo y con Catalog respondiendo 5xx, la última llamada de Sales es otro `POST` de reserva y nunca un `DELETE` (`Expected: DELETE /api/catalog/reservations/4242, Actual: POST …`). La tercera, «con 409 no se libera nada», pasa también con el código viejo, como debe.
 
 ### Propuestas que quedan para el decisor
 
