@@ -20,15 +20,17 @@ El trabajo sigue el *Plan estratégico FDE* (v4 desde el 29/12/2026, `Plan-estra
 | 7 · Construir, paso 6 · Sales | [Plan](11-paso6-ventas.md): servicio nuevo (D23), copias locales, saga, estados | **Completo** (29/12/2026) |
 | 8 · Evaluar y blindar | [Suite, invariantes y evidencia](12-estacion8-evaluar.md): funciones de aptitud con archivo de evidencia por corrida (anexo P): `verificar.sh` y `caos.sh`, las reglas activas como invariantes | **En curso** |
 | 9 · Integrar y desplegar | [Contracción por escalones](13-estacion9-desplegar.md) (anexo O): rutas por contexto en el gateway y aviso de obsolescencia, sombra, limitado y completo, con interruptor para volver | **Escalón 1 en curso**; 3 y 4 requieren D24 (propuesta) |
-| 10 · Medir y cerrar | Criterio de éxito de la estación 1 contra la línea base del paso 1.1 (anexo M) | Pendiente |
+| 10 · Medir y cerrar | [El criterio de éxito contra la evidencia](14-estacion10-medir.md) (anexo M) | **En curso**: 5 de 5 condiciones con evidencia; falta la decisión del cliente |
 
 ### Qué está demostrado hoy
-Lo comprobado, lo estimado y lo pendiente, por separado (regla del plan v4). Última corrida: 29/12/2026, commit `4544c74`.
+Lo comprobado, lo estimado y lo pendiente, por separado (regla del plan v4). Cada fila comprobada tiene su archivo en `tools/verificacion/evidencia/` (`evidencia.sh resumen`). Actualizada el 30/12/2026.
 
 | Afirmación | Estado | Evidencia |
 |---|---|---|
-| Lo que funcionaba antes sigue funcionando | Comprobado | `verificar.sh`: 90/90 flujos y 141/141 pruebas en 8 proyectos |
-| Ningún mensaje se pierde ni se duplica con RabbitMQ o un consumer caídos | Comprobado | `caos.sh` tras el paso 6.4: 0 perdidos, 0 duplicados, 0 en outbox, 0 en colas de muertos, con Sales y Catalog |
+| Un pedido se crea de punta a punta por el gateway, Sales, Catalog y Customers (criterio 1) | Comprobado | `flujos.sh` desde `b4b39f9` |
+| Lo que funcionaba antes sigue funcionando | Comprobado | `verificar.sh`: 100/100 flujos y 143/143 pruebas en 8 proyectos |
+| Ningún pedido se pierde ni se vende dos veces aunque caiga RabbitMQ, un consumer, Sales o Catalog (criterio 2) | Comprobado | `caos.sh` con fases A, B y C: 0 perdidos, 0 duplicados y el stock exacto; más de 800 mensajes acumulados sin falla (límite de fallo ≤ 0,4 %) |
+| Los consumers se recuperan solos tras reiniciar RabbitMQ | Comprobado | Las 7 colas recuperan su consumer en 10 a 18 s (antes `sales-copies` no volvía: arreglado en `405df53`) |
 | Los datos distribuidos son fieles al Musa original | Comprobado | 16/16 tablas y 89/89 ejercicios iguales a `musa_referencia` |
 | Cada contexto solo toca lo suyo | Comprobado | 41/41 comprobaciones de fronteras |
 | Cada regla de negocio activa tiene prueba | Comprobado | 29/29 reglas |

@@ -3,6 +3,9 @@
 # servicio durante la operación no pierde ni duplica ningún mensaje.
 #   Fase A · RabbitMQ caído: crea productos y pedidos, apaga RabbitMQ a la mitad, sigue creando y lo vuelve a prender.
 #   Fase B · un consumer caído: detiene Orders.Consumer, crea pedidos y lo vuelve a arrancar.
+#   Fase C · servicios caídos (criterio 2, «cualquier servicio»): con Sales detenido, Catalog y Customers escriben y sus
+#   eventos deben llegar a las copias de Sales al volver; con Catalog detenido, Sales rechaza con 503 y el reintento con la
+#   misma clave vende UNA vez: el stock del producto de las ventas debe quedar en 1000 menos los pedidos vendidos.
 #   Al final: cada producto en la vista de lectura, cada pedido recibido por Orders.Consumer EXACTAMENTE una vez, 0
 #   pendientes en los outbox (MySQL, Mongo y musa_catalog) y 0 mensajes en las colas de muertos.
 #   Catalog (paso 4): sus productos se crean con RabbitMQ caído; cada uno debe existir y su evento salir del outbox.
@@ -20,7 +23,7 @@ ESPERA_MAXIMA=180   # segundos para que todo llegue después de restablecer
 [ "${AUTOPRUEBA:-0}" = 1 ] && ESPERA_MAXIMA=45   # lo saboteado no llegará nunca: no hace falta esperar 3 min
 LOG_ORDERS="$LOGS/Scattered.Services.Orders.Consumer.log"
 marca="caos-$(date +%s)"
-productos=(); pedidos=(); catalogo=(); clientes=(); ventas=()
+productos=(); pedidos=(); catalogo=(); clientes=(); ventas=(); copias_prod=(); copias_cli=()
 fallas=0
 
 producto() {   # crea un producto y deja su id en $id
@@ -87,6 +90,32 @@ tools/verificacion/levantar.sh > /dev/null 2>&1
 cat "$LOG_ORDERS.antes-caos" "$LOG_ORDERS" > "$LOG_ORDERS.caos" 2>/dev/null
 echo "  Orders.Consumer arrancado de nuevo"
 
+# Fase C (criterio 2: «aunque se apague RabbitMQ o CUALQUIER servicio»). Hasta aquí solo caían RabbitMQ y Orders.Consumer.
+echo "== Fase C · Sales y Catalog caídos"
+# C.1 Sales caído: Catalog y Customers siguen escribiendo; sus eventos esperan en sales-copies hasta que Sales vuelva.
+pkill -f 'net10.0/Scattered.Services.Sales$'; pkill -f 'Scattered.Services.Sales --launch-profile'
+echo "  Sales detenido"
+for i in $(seq 1 "$N"); do
+  producto_catalogo "C$i"; [ -n "$id" ] && copias_prod+=("$id")
+  cliente "C$i"; [ -n "$id" ] && copias_cli+=("$id")
+done
+tools/verificacion/levantar.sh > /dev/null 2>&1
+sano https://localhost:60350 && echo "  Sales arrancado de nuevo" || { echo "  FALLA  Sales no volvió"; fallas=$((fallas+1)); }
+# C.2 Catalog caído al vender: Sales no puede reservar y responde 503, sin pedido ni reserva. Con Catalog de vuelta, el
+# MISMO pedido con la MISMA clave de idempotencia se vende una sola vez (la comprobación de stock lo exige al final).
+pkill -f 'net10.0/Scattered.Services.Catalog$'; pkill -f 'Scattered.Services.Catalog --launch-profile'
+echo "  Catalog detenido"
+rechazados=0
+for i in $(seq 1 "$N"); do
+  c=$(curl -sk -o /dev/null -w '%{http_code}' --max-time 60 -X POST https://localhost:60350/api/sales/orders -H 'Content-Type: application/json' \
+    -H "Idempotency-Key: $marca-C$i" -d "{\"customerId\":2,\"branchId\":1,\"employeeId\":1,\"lines\":[{\"productId\":$producto_venta,\"quantity\":1}]}")
+  [ "$c" = 503 ] && rechazados=$((rechazados+1)) || { echo "  FALLA  con Catalog caído, el pedido C$i respondió $c (se esperaba 503)"; fallas=$((fallas+1)); }
+done
+echo "  $rechazados de $N pedidos rechazados con 503 mientras Catalog estaba caído"
+tools/verificacion/levantar.sh > /dev/null 2>&1
+sano https://localhost:60330 && echo "  Catalog arrancado de nuevo" || { echo "  FALLA  Catalog no volvió"; fallas=$((fallas+1)); }
+for i in $(seq 1 "$N"); do venta "C$i"; done   # el reintento del cliente, con la misma clave
+
 echo "== Esperando a que todo llegue (hasta $ESPERA_MAXIMA s)"
 pendientes_outbox() {
   local mysql mongo catalogo_pendientes clientes_pendientes ventas_pendientes
@@ -106,6 +135,8 @@ while :; do
   cat "$LOG_ORDERS.antes-caos" "$LOG_ORDERS" > "$LOG_ORDERS.caos" 2>/dev/null
   for o in ${pedidos[@]+"${pedidos[@]}"}; do grep -q "Order $o created" "$LOG_ORDERS.caos" || faltan=$((faltan+1)); done
   for v in ${ventas[@]+"${ventas[@]}"}; do [ "$(sql_catalogo "SELECT Status FROM dbo.Reservations WHERE OrderId = $v")" = Confirmed ] || faltan=$((faltan+1)); done
+  for c in ${copias_prod[@]+"${copias_prod[@]}"}; do [ "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost:60350/api/sales/copies/products/$c)" = 200 ] || faltan=$((faltan+1)); done
+  for c in ${copias_cli[@]+"${copias_cli[@]}"}; do [ "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost:60350/api/sales/copies/customers/$c)" = 200 ] || faltan=$((faltan+1)); done
   [ "$faltan" -eq 0 ] && [ "$(pendientes_outbox)" = "0" ] && break
   [ $(( $(date +%s) - inicio )) -ge $ESPERA_MAXIMA ] && break
   sleep 3
@@ -138,22 +169,35 @@ for o in ${pedidos[@]+"${pedidos[@]}"}; do
   [ "$n" -eq 0 ] && { perdidos=$((perdidos+1)); perdido "pedido $o"; }
   [ "$n" -gt 1 ] && { duplicados=$((duplicados+1)); duplicado "pedido $o ($n veces)"; }
 done
+for c in ${copias_prod[@]+"${copias_prod[@]}"}; do
+  [ "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost:60350/api/sales/copies/products/$c)" = 200 ] || { perdidos=$((perdidos+1)); perdido "producto $c no llegó a la copia de Sales (Sales caído)"; }
+done
+for c in ${copias_cli[@]+"${copias_cli[@]}"}; do
+  [ "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost:60350/api/sales/copies/customers/$c)" = 200 ] || { perdidos=$((perdidos+1)); perdido "cliente $c no llegó a la copia de Sales (Sales caído)"; }
+done
+# Nunca se vende dos veces: el producto de las ventas empezó con 1000 y cada pedido de Sales lleva 1 unidad.
+stock=$(curl -sk https://localhost:60330/api/catalog/products/$producto_venta | python3 -I -c 'import json,sys;print(json.load(sys.stdin)["stock"])' 2>/dev/null)
+esperado=$((1000 - ${#ventas[@]}))
+if [ "${stock:-x}" != "$esperado" ]; then
+  [ "${stock:-0}" -lt "$esperado" ] 2>/dev/null && { duplicados=$((duplicados+1)); duplicado "stock del producto $producto_venta: $stock, se esperaba $esperado (vendido de más)"; } \
+    || { perdidos=$((perdidos+1)); perdido "stock del producto $producto_venta: ${stock:-?}, se esperaba $esperado (reserva sin descontar)"; }
+fi
 outbox=$(pendientes_outbox)
 muertos=$(tools/operacion/cola-muertos.sh listar | sed -n 's/^Total en colas de muertos: //p')
-echo "  productos: ${#productos[@]} · pedidos: ${#pedidos[@]} · productos de Catalog: ${#catalogo[@]} · clientes: ${#clientes[@]} · pedidos de Sales: ${#ventas[@]}"
+echo "  productos: ${#productos[@]} · pedidos: ${#pedidos[@]} · productos de Catalog: ${#catalogo[@]} · clientes: ${#clientes[@]} · pedidos de Sales: ${#ventas[@]} · copias con Sales caído: $(( ${#copias_prod[@]} + ${#copias_cli[@]} )) · stock final: ${stock:-?} (esperado $esperado)"
 echo "  perdidos: $perdidos · duplicados: $duplicados · pendientes en outbox: $outbox · en colas de muertos: $muertos"
 rm -f "$LOG_ORDERS.antes-caos"
 source "$(dirname "$0")/evidencia.sh"
 ok_caos=1; [ "$fallas" -eq 0 ] && [ "$perdidos" -eq 0 ] && [ "$duplicados" -eq 0 ] && [ "$outbox" = "0" ] && [ "${muertos:-1}" = "0" ] && ok_caos=0
 [ "$AUTOPRUEBA" = 1 ] && { [ "$perdidos" -ge 1 ] && ok_caos=0 || ok_caos=1; }   # en la autoprueba, lo correcto es detectar la pérdida
-total=$(( ${#productos[@]} + ${#pedidos[@]} + ${#catalogo[@]} + ${#clientes[@]} + ${#ventas[@]} ))
-guardar_evidencia "$([ "$AUTOPRUEBA" = 1 ] && echo caos-autoprueba || echo caos)" "$ok_caos" "{\"autoprueba\": $([ "$AUTOPRUEBA" = 1 ] && echo true || echo false), \"operaciones_por_fase\": $N, \"mensajes_verificados\": $total, \"productos\": ${#productos[@]}, \"pedidos\": ${#pedidos[@]}, \"productos_catalog\": ${#catalogo[@]}, \"clientes\": ${#clientes[@]}, \"pedidos_sales\": ${#ventas[@]}, \"perdidos\": $perdidos, \"duplicados\": $duplicados, \"pendientes_outbox\": \"$outbox\", \"en_colas_de_muertos\": \"${muertos:-?}\", \"fallas_al_crear\": $fallas, \"detalle\": $(python3 -I -c 'import json,sys;print(json.dumps([l.strip() for l in open(sys.argv[1]) if l.strip()][:200],ensure_ascii=False))' "$DETALLE")}"
+total=$(( ${#productos[@]} + ${#pedidos[@]} + ${#catalogo[@]} + ${#clientes[@]} + ${#ventas[@]} + ${#copias_prod[@]} + ${#copias_cli[@]} ))
+guardar_evidencia "$([ "$AUTOPRUEBA" = 1 ] && echo caos-autoprueba || echo caos)" "$ok_caos" "{\"autoprueba\": $([ "$AUTOPRUEBA" = 1 ] && echo true || echo false), \"operaciones_por_fase\": $N, \"mensajes_verificados\": $total, \"productos\": ${#productos[@]}, \"pedidos\": ${#pedidos[@]}, \"productos_catalog\": ${#catalogo[@]}, \"clientes\": ${#clientes[@]}, \"pedidos_sales\": ${#ventas[@]}, \"copias_con_sales_caido\": $(( ${#copias_prod[@]} + ${#copias_cli[@]} )), \"rechazados_con_catalog_caido\": ${rechazados:-0}, \"stock_final\": \"${stock:-?}\", \"stock_esperado\": $esperado, \"perdidos\": $perdidos, \"duplicados\": $duplicados, \"pendientes_outbox\": \"$outbox\", \"en_colas_de_muertos\": \"${muertos:-?}\", \"fallas_al_crear\": $fallas, \"detalle\": $(python3 -I -c 'import json,sys;print(json.dumps([l.strip() for l in open(sys.argv[1]) if l.strip()][:200],ensure_ascii=False))' "$DETALLE")}"
 rm -f "$DETALLE"
 if [ "$AUTOPRUEBA" = 1 ]; then
   [ "$perdidos" -ge 1 ] && { echo "Resultado: OK (autoprueba), la pérdida provocada se detectó"; exit 0; }
   echo "Resultado: FALLA (autoprueba), la pérdida provocada NO se detectó: la prueba no sirve"; exit 1
 fi
 if [ "$fallas" -eq 0 ] && [ "$perdidos" -eq 0 ] && [ "$duplicados" -eq 0 ] && [ "$outbox" = "0" ] && [ "${muertos:-1}" = "0" ]; then
-  echo "Resultado: OK, 0 perdidos y 0 duplicados con RabbitMQ y un consumer caídos"; exit 0
+  echo "Resultado: OK, 0 perdidos y 0 duplicados con RabbitMQ, un consumer, Sales y Catalog caídos"; exit 0
 fi
 echo "Resultado: FALLA"; exit 1
