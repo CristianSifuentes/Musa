@@ -3,7 +3,7 @@ using Microsoft.Extensions.FileProviders;
 namespace Musa.API.Public;
 
 /// <summary>
-/// La puerta exterior (D34, R-puerta-exterior): lo que llega de internet por el túnel solo puede ver la web y las APIs que
+/// La puerta exterior (D34, R-puerta-exterior): lo que llega de fuera de la Mac, por Tailscale, solo puede ver la web y las APIs que
 /// la web usa. Es una lista de lo PERMITIDO: una ruta nueva nace cerrada. En local no cambia nada.
 /// </summary>
 public static class PuertaExterior
@@ -11,9 +11,9 @@ public static class PuertaExterior
     private static readonly PathString[] Apis =
         ["/api/catalog/products", "/api/catalog/categories", "/api/customers", "/api/organization", "/api/sales/orders"];
 
-    /// <summary>¿Viene de fuera? Todo lo que no se pida como localhost, o que Cloudflare haya marcado.</summary>
-    public static bool EsExterior(string? host, bool pasoPorCloudflare) =>
-        pasoPorCloudflare || host?.Trim('[', ']').ToLowerInvariant() is not ("localhost" or "127.0.0.1" or "::1");
+    /// <summary>¿Viene de fuera? Todo lo que no se pida como localhost, o que un intermediario haya reenviado.</summary>
+    public static bool EsExterior(string? host, bool reenviada) =>
+        reenviada || host?.Trim('[', ']').ToLowerInvariant() is not ("localhost" or "127.0.0.1" or "::1");
 
     /// <summary>¿Puede llegar a un servicio desde fuera?</summary>
     public static bool ApiAbierta(PathString ruta) =>
@@ -24,7 +24,7 @@ public static class PuertaExterior
     /// 404. Nada de lo demás llega a Swagger, a los paneles ni a las rutas antiguas.
     /// </summary>
     public static void UsarPuertaExterior(this WebApplication app, IFileProvider? web) =>
-        app.MapWhen(c => EsExterior(c.Request.Host.Host, c.Request.Headers.ContainsKey("Cf-Connecting-Ip")) && !ApiAbierta(c.Request.Path),
+        app.MapWhen(c => EsExterior(c.Request.Host.Host, c.Request.Headers.ContainsKey("X-Forwarded-For")) && !ApiAbierta(c.Request.Path),
             fuera => fuera.Run(c => MusaWeb.Responder(c, web)));
 }
 

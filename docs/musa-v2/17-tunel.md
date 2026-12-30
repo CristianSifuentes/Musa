@@ -2,13 +2,13 @@
 
 [← Musa v2](README.md) · [Musa Web](16-musa-web.md) · [Decisiones](04-decisiones.md) · Plan FDE v7, estaciones 1 a 9
 
-**Estado:** la parte local está hecha y probada. **Nada está publicado en internet.** Publicar exige un dominio, la cuenta de Cloudflare del decisor y su confirmación.
+**Estado:** la parte local está hecha y probada. **Todavía no se comparte con nadie.** Falta instalar Tailscale, la cuenta del decisor y su confirmación.
 
 ## Estación 1 · Intención
 
-**La petición (30/12/2026):** «¿Cuál sería la mejor forma de llevar esto a prd sin gastar dinero?» De las opciones, el decisor eligió: **la Mac con Cloudflare Tunnel**.
+**La petición (30/12/2026):** «¿Cuál sería la mejor forma de llevar esto a prd sin gastar dinero?» El decisor eligió primero la Mac con Cloudflare Tunnel. Como exige pagar un dominio, el mismo día decidió: «no quiero gastar nada, vamos con **Tailscale**».
 
-**Hipótesis verificable:** una persona invitada entra con su correo a una dirección pública y usa Musa Web; alguien no invitado no ve nada, y nadie llega a lo interno.
+**Hipótesis verificable:** una persona invitada, con Tailscale instalado, abre una dirección y usa Musa Web; alguien no invitado no llega ni a la dirección, y nadie llega a lo interno.
 
 **Qué no es:** no es producción. Sin clientes ni datos reales, sin disponibilidad prometida y solo con la Mac encendida.
 
@@ -22,61 +22,59 @@ Comprobado el 30/12/2026. El gateway público no se puede exponer tal cual:
 | `/order-ms/swagger`, `/order-ms/health-ui`, `/product-ms/…` | `200`: las rutas antiguas dejan pasar cualquier cosa |
 | `/subscribe` | Acepta `POST` y publica un mensaje |
 
+**Y la infraestructura estaba abierta a la red local.** SQL Server, MySQL, MongoDB, RabbitMQ, Consul y Vault escuchaban en todas las direcciones: 20 puertos, con contraseñas de desarrollo que están en el repositorio público. Cualquiera en la misma wifi podía entrar, y un invitado de Tailscale también. Los servicios .NET ya escuchaban solo en `localhost`.
+
 ### Escenarios
 
 | # | Escenario | Debe pasar |
 |---|---|---|
-| T1 | Alguien sin invitación abre la dirección, o llama a la API directamente | Cloudflare pide identificarse; sin sesión no recibe ni un byte de Musa |
+| T1 | Alguien sin invitación abre la dirección | No llega: la dirección solo existe dentro de Tailscale |
 | T2 | Un invitado pide una ruta interna | `404` o la página de la web, nunca lo interno |
 | T3 | Un invitado usa la web | Todo funciona igual que en local, en la misma dirección y sin CORS |
 | T4 | Hay que cortar | Un comando, y la dirección deja de responder |
+| T6 | Un invitado, o alguien en la misma wifi, prueba otros puertos de la Mac | Ningún puerto de Musa responde |
 | T5 | Se trabaja en local como siempre | `verificar.sh` en verde; nada cambia para `localhost` |
 
-## Estación 6 · Decisión propuesta
+## Estación 6 · Decisión
 
-**D34 · Elegida por el decisor el 30/12/2026. Musa se enseña desde la Mac con Cloudflare Tunnel, con login delante y una lista de lo permitido.**
+**D34 · Musa se enseña desde la Mac con Tailscale.** Tres barreras, cada una suficiente por separado para lo interno:
 
-- **El login lo pone Cloudflare Access**, con correos invitados uno a uno. `cloudflared` comprueba además la firma de cada petición: si Access se desactiva por error, no pasa nada.
-- **La puerta exterior del gateway** decide por el nombre pedido. Si no es `localhost`, solo existen la web, `/health` y las cuatro APIs que usa. Es una lista de lo permitido: lo nuevo nace cerrado.
-- **El gateway sirve la web**, compilada, en el mismo origen.
+- **Quién entra:** solo las personas invitadas, una a una, a esta máquina. Nunca se usa Funnel, que la abriría a internet; el script lo comprueba.
+- **Qué ven:** la puerta exterior del gateway. Lo que no se pide como `localhost`, o llega reenviado, solo ve la web, `/health` y las cuatro APIs que usa. Es una lista de lo permitido: lo nuevo nace cerrado.
+- **Qué más hay:** nada. Todos los puertos de `docker-compose.yaml` escuchan solo en `127.0.0.1`.
+
+El gateway sirve la web compilada en el mismo origen, sin CORS.
 
 | Descartado | Por qué |
 |---|---|
-| Un túnel rápido, sin dominio | Dirección pública sin login |
-| Bloquear rutas concretas en el túnel | Una lista de prohibidos olvida algo; `/Swagger` y `/order-ms/swagger` ya lo demuestran |
-| Otro proceso solo para fuera | La memoria está en 2 046 de 2 560 MiB |
+| Cloudflare Tunnel con Access | Exige un dominio de pago |
+| Tailscale Funnel, o un túnel rápido de Cloudflare | Dirección pública sin login |
+| Bloquear rutas concretas | Una lista de prohibidos olvida algo; `/Swagger` y `/order-ms/swagger` ya lo demuestran |
 
-**Se revisa cuando** entren datos o clientes reales: entonces hace falta el login propio de Musa y un servidor.
+**Consecuencias aceptadas:** cada invitado instala una aplicación; puede crear y cambiar datos, y Musa no sabe quién fue; la Mac tiene que estar encendida y con la tapa abierta. El plan gratuito de Tailscale es para uso no comercial.
 
-**Consecuencias aceptadas:** los invitados pueden crear y cambiar datos, y Musa no sabe quién fue. La Mac tiene que estar encendida y sin dormir.
+**Se revisa cuando** entren clientes, uso comercial o datos reales: entonces hacen falta el login propio de Musa y un servidor.
 
-**Regla:** `R-puerta-exterior`, desde fuera solo existe lo permitido.
-
-## Lo que hace cada quien
+## Guía, una sola vez
 
 | Paso | Quién |
 |---|---|
-| Puerta exterior, web en el gateway, script del túnel y pruebas en local | Claude |
-| Dominio, cuenta de Cloudflare, aceptar sus condiciones y crear la aplicación de Access | El decisor |
-| Instalar `cloudflared` | Claude, con permiso |
-| Encender el túnel | El decisor lo confirma |
+| 1. Instalar Tailscale, abrirlo e iniciar sesión; macOS pide permiso para la extensión de red | El decisor |
+| 2. En el panel, dar a la máquina un nombre neutro: al activar HTTPS, ese nombre queda en un registro público de certificados | El decisor, o Claude con permiso |
+| 3. En el panel, *DNS*: activar MagicDNS y HTTPS Certificates | El decisor, o Claude con permiso |
+| 4. En el panel, *Access controls*: que los invitados (`autogroup:shared`) solo lleguen al puerto 443 | El decisor, o Claude con permiso |
+| 5. `tools/operacion/compartir.sh comprobar` y después `encender` | El decisor lo confirma |
+| 6. Invitar: en *Machines*, *Share* sobre esta Mac, y enviar el enlace | El decisor |
 
-### Guía para el decisor, una sola vez
-
-1. **Dominio.** Si ya hay uno, se añade a Cloudflare (plan gratuito) y se cambian sus servidores de nombres en el registrador. Cuidado si ese dominio ya tiene correo o una web: hay que revisar que sus registros se copiaron.
-2. **Zero Trust.** En el panel de Cloudflare, abrir Zero Trust, elegir el nombre del equipo y el plan gratuito.
-3. **Aplicación de Access**, de tipo autoalojada, para `musa.<dominio>`, **sin ruta** (que cubra todo). Una política *Allow* con los correos invitados, uno a uno. Copiar su etiqueta **AUD**.
-4. **En la Mac:** `cloudflared tunnel login`, `cloudflared tunnel create musa` y, **solo cuando el paso 3 esté hecho**, `cloudflared tunnel route dns musa musa.<dominio>`.
-5. **En `.env`:** `MUSA_TUNEL=musa`, `MUSA_TUNEL_HOST`, `MUSA_ACCESS_EQUIPO` y `MUSA_ACCESS_AUD`.
-6. `tools/operacion/tunel.sh comprobar` y después `encender`.
+Para cortar: `tools/operacion/compartir.sh apagar`. Para quitar a una persona: en *Machines*, retirarle el acceso.
 
 ## Resultados
 
 | Comprobación | Resultado |
 |---|---|
-| T2 · lo interno no se ve desde fuera | `puerta.sh`, 67 de 67, simulando el origen externo. Antes, `/swagger` y `/order-ms/swagger` respondían |
+| T2 · lo interno no se ve desde fuera | `puerta.sh`, 67 de 67, simulando el origen externo |
 | T3 · la web funciona por la puerta exterior | Las 39 E2E de Musa Web, sobre la web compilada y servida por el gateway |
-| T5 · en local nada cambia | [`verificar.sh`](../../tools/verificacion/evidencia/20261230-225312-verificar.json) en verde: 100 flujos y 270/270 pruebas |
-| T1 y T4 · Cloudflare pide identificarse, y el corte | **Pendientes:** necesitan el dominio. El script los comprueba al encender y corta si alguien entra sin sesión |
-
-**Límites.** Si la sesión de Access caduca con la web abierta, las peticiones fallan como si Musa no respondiera: se arregla recargando. Un invitado puede crear, cambiar y retirar datos.
+| T6 · puertos cerrados | `puertos.sh`: antes, 20 abiertos a la red; ahora, ninguno. Un sondeo desde la dirección de la red local no encontró ninguno |
+| Recrear los contenedores no perdió nada | Mismas filas en Mongo, MySQL y SQL Server, con copia previa |
+| T5 · en local nada cambia | EVIDENCIA |
+| T1 y T4 · quien no está invitado no entra, y el corte | **Pendientes:** necesitan Tailscale |

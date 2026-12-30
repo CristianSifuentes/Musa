@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# La puerta exterior (D34, R-puerta-exterior) en vivo: pide al gateway como si viniera de internet, cambiando solo el nombre
-# pedido, y comprueba que lo interno no se ve y que en local todo sigue igual. Solo lee. No necesita el túnel.
+# La puerta exterior (D34, R-puerta-exterior) en vivo: pide al gateway como si viniera de fuera, cambiando solo el nombre
+# pedido, y comprueba que lo interno no se ve y que en local todo sigue igual. Solo lee. No necesita Tailscale.
 #   tools/verificacion/puerta.sh        sale con 1 si algo no es como debe
 set -uo pipefail
 G=https://localhost:7283; ok=0; mal=0
-probar() {   # $1 desde (fuera|marcado|local), $2 método, $3 ruta, $4 estado, $5 qué: web (la página), json o - (da igual)
-  local cab=(); [ "$1" = fuera ] && cab=(-H 'Host: musa.ejemplo.com'); [ "$1" = marcado ] && cab=(-H 'Cf-Connecting-Ip: 203.0.113.9')
+probar() {   # $1 desde (fuera|reenviado|local), $2 método, $3 ruta, $4 estado, $5 qué: web (la página), json o - (da igual)
+  local cab=(); [ "$1" = fuera ] && cab=(-H 'Host: musa.ejemplo.ts.net'); [ "$1" = reenviado ] && cab=(-H 'X-Forwarded-For: 203.0.113.9')
   local r estado cuerpo que=otro
   r=$(curl -sk --path-as-is -m 20 -X "$2" ${cab[@]+"${cab[@]}"} -w '\n%{http_code}' "$G$3"); estado=${r##*$'\n'}; cuerpo=${r%$'\n'*}
   case "$cuerpo" in *'<app-root'*) que=web;; '['*|'{'*) que=json;; esac
   if [ "$estado" = "$4" ] && { [ "$5" = - ] || [ "$5" = "$que" ]; }; then ok=$((ok+1)); else mal=$((mal+1)); echo "  FALLA  $1 $2 $3: $estado $que (esperado $4 $5)"; fi
 }
-for d in fuera marcado; do
+for d in fuera reenviado; do
   for ruta in / /orders /countries/new /swagger /Swagger /health-ui /healthchecks-api /order-ms/health-ui /order-ms/order/x \
               /product-ms/health //swagger /%73wagger /api/../swagger; do probar $d GET "$ruta" 200 web; done   # solo la página de la web
   for ruta in /swagger/index.html /swagger/v1/swagger.json /order-ms/swagger/index.html /no-existe.js /..%2f..%2fpackage.json; do probar $d GET "$ruta" 404 -; done

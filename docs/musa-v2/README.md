@@ -25,7 +25,7 @@ El trabajo sigue el *Plan estratégico FDE* (v4 desde el 29/12/2026, `Plan-estra
 | 10 · Medir y cerrar | [El criterio de éxito contra la evidencia](14-estacion10-medir.md) (anexo M) | **v1 cerrada** el 30/12/2026: 5 de 5 condiciones con evidencia; D24 queda para después |
 | Nueva intención · Carga | [1000 pedidos a la vez](15-carga-1000-pedidos.md): escenario C1 con sus umbrales fijados antes de medir (anexos P y Q del plan v5) | **Cruzada** el 30/12/2026 sobre `4c5e805`: D25, D26 y D27 firmadas; el escenario C1 en verde 3 de 3, también en frío |
 | Nueva intención · Musa Web | [Operar las 9 tablas desde Angular](16-musa-web.md): huecos de la API, contrato propuesto y escenarios W1 a W4 con sus umbrales | **Completa** el 30/12/2026 para uso local: las 9 tablas se operan desde Angular, con W1 a W4 en verde y D28 a D32 firmadas |
-| Nueva intención · Túnel | [Enseñar Musa desde la Mac](17-tunel.md), a costo cero: puerta exterior del gateway y login de Cloudflare Access (D34) | **Parte local hecha** el 30/12/2026. Sin publicar: faltan el dominio y la cuenta de Cloudflare |
+| Nueva intención · Compartir | [Enseñar Musa desde la Mac](17-tunel.md), a costo cero, con Tailscale: puerta exterior del gateway y puertos cerrados a la red (D34) | **Parte local hecha** el 30/12/2026. Sin compartir: falta instalar Tailscale e iniciar sesión |
 
 ### Qué está demostrado hoy
 Lo comprobado, lo estimado y lo pendiente, por separado (regla del plan v4). Cada fila comprobada tiene su archivo en `tools/verificacion/evidencia/` (`evidencia.sh resumen`). Actualizada el 30/12/2026.

@@ -12,14 +12,14 @@ public class TestPuertaExterior
     [InlineData("127.0.0.1", false, false)]
     [InlineData("::1", false, false)]
     [InlineData("[::1]", false, false)]
-    [InlineData("musa.ejemplo.com", false, true)]
+    [InlineData("musa.ejemplo.ts.net", false, true)]
     [InlineData("localhost.ejemplo.com", false, true)]
     [InlineData("192.168.1.20", false, true)]
     [InlineData("", false, true)]
     [InlineData(null, false, true)]
-    [InlineData("localhost", true, true)]   // Cloudflare lo marcó: diga lo que diga el nombre, viene de fuera
-    public void R_puerta_exterior_todo_lo_que_no_es_localhost_viene_de_fuera(string? host, bool cloudflare, bool exterior) =>
-        Assert.Equal(exterior, PuertaExterior.EsExterior(host, cloudflare));
+    [InlineData("localhost", true, true)]   // un intermediario la reenvió: diga lo que diga el nombre, viene de fuera
+    public void R_puerta_exterior_todo_lo_que_no_es_localhost_viene_de_fuera(string? host, bool reenviada, bool exterior) =>
+        Assert.Equal(exterior, PuertaExterior.EsExterior(host, reenviada));
 
     [Theory]
     [InlineData("/api/catalog/products", true)]
