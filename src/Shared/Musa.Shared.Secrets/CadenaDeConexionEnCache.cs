@@ -1,7 +1,8 @@
-namespace Musa.Shared.Setup.Databases;
+namespace Musa.Shared.Secrets;
 
 /// <summary>
-/// Guarda la cadena de conexión de un contexto unos minutos (D25; regla R-cadena-de-conexion-en-cache; escenario C1). Antes, cada DbContext —uno
+/// Guarda la cadena de conexión de un contexto unos minutos (D25 para SQL Server y MySQL, D26 para MongoDB; regla
+/// R-cadena-de-conexion-en-cache; escenario C1). Vive en Secrets porque la usan Setup y Shared.Databases.MongoDb. Antes, cada DbContext —uno
 /// por petición y por mensaje— pedía la dirección a Consul y la contraseña a Vault por HTTP, con un VaultClient nuevo cada
 /// vez: con 1000 pedidos y 25 hilos a la vez, algunas de esas llamadas se cortaban («response ended prematurely») y la
 /// petición o el mensaje fallaban sin que la base tuviera nada que ver. La caducidad deja que una contraseña rotada en

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
@@ -23,6 +24,7 @@ public static class MongoDbDependencyInjection
         BsonSerializer.TryRegisterSerializer(new ObjectSerializer(type =>
             ObjectSerializer.DefaultAllowedTypes(type) || type.FullName?.StartsWith("Musa.") == true));
         
+        serviceCollection.TryAddKeyedSingleton<Musa.Shared.Secrets.CadenaDeConexionEnCache>(MongoDbConnectionProvider.ClaveCache);   // D26
         return serviceCollection.AddScoped<IMongoDbConnectionProvider, MongoDbConnectionProvider>(); 
     }
     

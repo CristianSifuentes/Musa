@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Musa.Shared.Databases.MongoDb;
 using Musa.Shared.Discovery;
 using Musa.Shared.Secrets;
 using Musa.Shared.Setup.Databases;
@@ -105,5 +106,63 @@ public class TestCadenaDeConexion
 
         reloj.Ahora += TimeSpan.FromMinutes(2);
         Assert.Contains("Password=rotada", Abrir(provider));    // pasados 5 minutos
+    }
+
+    // ── D26: MongoDB. El proveedor es Scoped y el event store de Sales lo usa en cada petición: una lectura de Vault por
+    // petición (2 820 por corrida del escenario C1, evidencia 20261230-101339).
+
+    private static (ServiceProvider, SecretosContados, DescubrimientoContado) MontarMongo(Reloj? reloj = null)
+    {
+        var secretos = new SecretosContados();
+        var descubrimiento = new DescubrimientoContado();
+        var services = new ServiceCollection();
+        services.AddSingleton<ISecretManager>(secretos);
+        services.AddSingleton<IServiceDiscovery>(descubrimiento);
+        if (reloj is not null) services.AddSingleton<TimeProvider>(reloj);
+        services.AddMongoDbConnectionProvider();
+        return (services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true }), secretos, descubrimiento);
+    }
+
+    private static string AbrirMongo(ServiceProvider provider)
+    {
+        using IServiceScope scope = provider.CreateScope();
+        return scope.ServiceProvider.GetRequiredService<IMongoDbConnectionProvider>().GetMongoConnectionString();
+    }
+
+    [Fact]
+    public async Task R_cadena_de_conexion_en_cache_mongo_mil_scopes_a_la_vez_no_van_mil_veces_a_Vault()
+    {
+        var (provider, secretos, descubrimiento) = MontarMongo();
+
+        string[] cadenas = await Task.WhenAll(Enumerable.Range(0, 1000).Select(_ => Task.Run(() => AbrirMongo(provider))));
+
+        Assert.All(cadenas, c => Assert.Equal("mongodb://app:primera@localhost:1433", c));
+        Assert.Equal(1, secretos.Lecturas);
+        Assert.Equal(1, descubrimiento.Consultas);
+    }
+
+    [Fact]
+    public void R_cadena_de_conexion_en_cache_mongo_un_fallo_de_Vault_no_se_guarda()
+    {
+        var (provider, secretos, _) = MontarMongo();
+        secretos.FallarLasPrimeras = 1;
+
+        Assert.ThrowsAny<Exception>(() => AbrirMongo(provider));
+        Assert.Contains(":primera@", AbrirMongo(provider));
+    }
+
+    [Fact]
+    public void R_cadena_de_conexion_en_cache_mongo_una_contrasena_rotada_se_recoge_al_caducar()
+    {
+        var reloj = new Reloj();
+        var (provider, secretos, _) = MontarMongo(reloj);
+        Assert.Contains(":primera@", AbrirMongo(provider));
+
+        secretos.Password = "rotada";
+        reloj.Ahora += TimeSpan.FromMinutes(4);
+        Assert.Contains(":primera@", AbrirMongo(provider));
+
+        reloj.Ahora += TimeSpan.FromMinutes(2);
+        Assert.Contains(":rotada@", AbrirMongo(provider));
     }
 }

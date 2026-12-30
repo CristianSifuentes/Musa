@@ -1,5 +1,6 @@
 using Musa.Shared.Discovery;
 using Musa.Shared.Secrets;
+using Microsoft.Extensions.DependencyInjection;
 using MongoDB.Driver;
 
 namespace Musa.Shared.Databases.MongoDb;
@@ -12,16 +13,22 @@ public interface IMongoDbConnectionProvider
 
 public class MongoDbConnectionProvider : IMongoDbConnectionProvider
 {
+    /// <summary>Clave de la caché compartida por el proceso (D26): el proveedor sigue Scoped, la cadena no.</summary>
+    public const string ClaveCache = "mongodb";
+
     private readonly ISecretManager _secretManager;
     private readonly IServiceDiscovery _serviceDiscovery;
+    private readonly CadenaDeConexionEnCache _cache;
 
     private MongoUrl? MongoUrl { get; set; }
     private string? MongoConnectionString { get; set; }
 
-    public MongoDbConnectionProvider(ISecretManager secretManager, IServiceDiscovery serviceDiscovery)
+    public MongoDbConnectionProvider(ISecretManager secretManager, IServiceDiscovery serviceDiscovery,
+        [FromKeyedServices(ClaveCache)] CadenaDeConexionEnCache cache)
     {
         _secretManager = secretManager;
         _serviceDiscovery = serviceDiscovery;
+        _cache = cache;
     }
 
 
@@ -30,7 +37,8 @@ public class MongoDbConnectionProvider : IMongoDbConnectionProvider
         if (MongoUrl is not null)
             return MongoUrl;
 
-        MongoConnectionString = RetrieveMongoUrl().Result;
+        // Antes, cada scope (cada petición a Sales) leía Vault: 2 820 lecturas por corrida del escenario C1 (D26).
+        MongoConnectionString = _cache.Obtener(RetrieveMongoUrl).GetAwaiter().GetResult();
         MongoUrl = new MongoUrl(MongoConnectionString);
 
         return MongoUrl;
