@@ -133,6 +133,8 @@ Mismos flujos y misma máquina, cambiando solo `src/` (prueba hecha el 30/12/202
 
 D26 pasa los 100 flujos en tiempo normal, dos de dos. El rojo anterior (90/100 en 66 minutos) no se reprodujo. La vuelta B no sirve para comparar: con el swap lleno el gateway no arrancó, que es un fallo del entorno y no del código, y apoya la hipótesis de la presión de memoria sin demostrarla.
 
+**Contrapeso cumplido:** [`verificar.sh` sobre `85acb86`](../../tools/verificacion/evidencia/20261230-182451-verificar.json) (código de D26, árbol limpio) todo en verde: 100/100 flujos, 152/152 pruebas, 30/30 reglas, en 2 min 22 s, con 7,7 GB de swap en uso. **D26 cumple sus condiciones** (Vault de 2 820 a 0–6 peticiones por corrida, regla vista fallar, contrapeso en verde) y queda **pendiente de la firma del decisor**.
+
 ### 9 · D27: liberar la reserva al rendirse
 
 *Se completa a medida que avanza: propuesta, regla vista fallar, código y medición.*
@@ -142,7 +144,7 @@ D26 pasa los 100 flujos en tiempo normal, dos de dos. El rojo anterior (90/100 e
 | # | Propuesta | Por qué |
 |---|---|---|
 | D25 | **Firmada y cerrada por Cristian Sifuentes el 30/12/2026**, sobre `86ce7d1` con evidencia (secciones 4 y 5) | Hecho |
-| Firma de D26 | Aceptar la caché compartida para MongoDB | Construida y medida (sección 7): Vault de 2 820 a 0–6 peticiones por corrida |
+| Firma de D26 | Aceptar la caché compartida para MongoDB | Cumple sus condiciones (secciones 7 y 8): Vault de 2 820 a 0–6 peticiones por corrida y contrapeso en verde |
 | D27 | Que Sales libere la reserva cuando se rinde, en lugar de esperar 15 minutos. **Aceptado abrirla el 30/12/2026**: sigue en la sección 9 | 11 unidades retenidas 15 minutos en la primera corrida tras reiniciar |
 | Arranque en frío | Diagnosticar por qué la primera corrida tras reiniciar es lenta (medir Catalog por separado, calentar antes de abrir el tráfico) | Explica, como hipótesis, el 503 de D26 y el p95 de D25 |
 | p95 y 5xx en frío | Decidir si el escenario C1 se mide con el sistema recién arrancado o tras un calentamiento declarado | Las dos corridas en rojo con D25 y D26 son las primeras tras reiniciar |
