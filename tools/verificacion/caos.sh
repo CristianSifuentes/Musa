@@ -110,27 +110,30 @@ done
 echo "  tardó $(( $(date +%s) - inicio )) s"
 
 echo "== Resultado"
+DETALLE=$(mktemp)   # cada pérdida o duplicado, con su id, para la evidencia
+perdido()   { echo "  PERDIDO  $1";  echo "PERDIDO $1"  >> "$DETALLE"; }
+duplicado() { echo "  DUPLICADO $1"; echo "DUPLICADO $1" >> "$DETALLE"; }
 perdidos=0; duplicados=0
 for p in "${productos[@]}"; do
-  [ "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost:60321/product/$p)" = 200 ] || { perdidos=$((perdidos+1)); echo "  PERDIDO  producto $p"; }
+  [ "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost:60321/product/$p)" = 200 ] || { perdidos=$((perdidos+1)); perdido "producto $p"; }
 done
 for c in "${catalogo[@]}"; do
-  [ "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost:60330/api/catalog/products/$c)" = 200 ] || { perdidos=$((perdidos+1)); echo "  PERDIDO  producto de Catalog $c"; }
+  [ "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost:60330/api/catalog/products/$c)" = 200 ] || { perdidos=$((perdidos+1)); perdido "producto de Catalog $c"; }
   n=$(sql_catalogo "SELECT COUNT(*) FROM dbo.Outbox WHERE RoutingKey = 'ProductCreated.v1' AND PublishedUtc IS NOT NULL AND JSON_VALUE(Payload, '\$.Content.ProductId') = $c")
-  [ "$n" = 1 ] || { perdidos=$((perdidos+1)); echo "  PERDIDO  evento ProductCreated de $c (publicados: $n)"; }
+  [ "$n" = 1 ] || { perdidos=$((perdidos+1)); perdido "evento ProductCreated de $c (publicados: $n)"; }
 done
 for v in "${ventas[@]}"; do   # el OrderCreated llegó a Catalog exactamente una vez: su reserva quedó confirmada
   e=$(sql_catalogo "SELECT Status FROM dbo.Reservations WHERE OrderId = $v")
-  [ "$e" = Confirmed ] || { perdidos=$((perdidos+1)); echo "  PERDIDO  OrderCreated del pedido de Sales $v (reserva: $e)"; }
+  [ "$e" = Confirmed ] || { perdidos=$((perdidos+1)); perdido "OrderCreated del pedido de Sales $v (reserva: $e)"; }
 done
 for c in "${clientes[@]}"; do
   n=$(sql_base musa_customers "SELECT COUNT(*) FROM dbo.Outbox WHERE RoutingKey = 'CustomerRegistered.v1' AND PublishedUtc IS NOT NULL AND JSON_VALUE(Payload, '\$.Content.CustomerId') = $c")
-  [ "$n" = 1 ] || { perdidos=$((perdidos+1)); echo "  PERDIDO  evento CustomerRegistered de $c (publicados: $n)"; }
+  [ "$n" = 1 ] || { perdidos=$((perdidos+1)); perdido "evento CustomerRegistered de $c (publicados: $n)"; }
 done
 for o in "${pedidos[@]}"; do
   n=$(grep -c "Order $o created" "$LOG_ORDERS.caos")
-  [ "$n" -eq 0 ] && { perdidos=$((perdidos+1)); echo "  PERDIDO  pedido $o"; }
-  [ "$n" -gt 1 ] && { duplicados=$((duplicados+1)); echo "  DUPLICADO pedido $o ($n veces)"; }
+  [ "$n" -eq 0 ] && { perdidos=$((perdidos+1)); perdido "pedido $o"; }
+  [ "$n" -gt 1 ] && { duplicados=$((duplicados+1)); duplicado "pedido $o ($n veces)"; }
 done
 outbox=$(pendientes_outbox)
 muertos=$(tools/operacion/cola-muertos.sh listar | sed -n 's/^Total en colas de muertos: //p')
@@ -141,7 +144,8 @@ source "$(dirname "$0")/evidencia.sh"
 ok_caos=1; [ "$fallas" -eq 0 ] && [ "$perdidos" -eq 0 ] && [ "$duplicados" -eq 0 ] && [ "$outbox" = "0" ] && [ "${muertos:-1}" = "0" ] && ok_caos=0
 [ "$AUTOPRUEBA" = 1 ] && { [ "$perdidos" -ge 1 ] && ok_caos=0 || ok_caos=1; }   # en la autoprueba, lo correcto es detectar la pérdida
 total=$(( ${#productos[@]} + ${#pedidos[@]} + ${#catalogo[@]} + ${#clientes[@]} + ${#ventas[@]} ))
-guardar_evidencia "$([ "$AUTOPRUEBA" = 1 ] && echo caos-autoprueba || echo caos)" "$ok_caos" "{\"autoprueba\": $([ "$AUTOPRUEBA" = 1 ] && echo true || echo false), \"operaciones_por_fase\": $N, \"mensajes_verificados\": $total, \"productos\": ${#productos[@]}, \"pedidos\": ${#pedidos[@]}, \"productos_catalog\": ${#catalogo[@]}, \"clientes\": ${#clientes[@]}, \"pedidos_sales\": ${#ventas[@]}, \"perdidos\": $perdidos, \"duplicados\": $duplicados, \"pendientes_outbox\": \"$outbox\", \"en_colas_de_muertos\": \"${muertos:-?}\", \"fallas_al_crear\": $fallas}"
+guardar_evidencia "$([ "$AUTOPRUEBA" = 1 ] && echo caos-autoprueba || echo caos)" "$ok_caos" "{\"autoprueba\": $([ "$AUTOPRUEBA" = 1 ] && echo true || echo false), \"operaciones_por_fase\": $N, \"mensajes_verificados\": $total, \"productos\": ${#productos[@]}, \"pedidos\": ${#pedidos[@]}, \"productos_catalog\": ${#catalogo[@]}, \"clientes\": ${#clientes[@]}, \"pedidos_sales\": ${#ventas[@]}, \"perdidos\": $perdidos, \"duplicados\": $duplicados, \"pendientes_outbox\": \"$outbox\", \"en_colas_de_muertos\": \"${muertos:-?}\", \"fallas_al_crear\": $fallas, \"detalle\": $(python3 -I -c 'import json,sys;print(json.dumps([l.strip() for l in open(sys.argv[1]) if l.strip()][:200],ensure_ascii=False))' "$DETALLE")}"
+rm -f "$DETALLE"
 if [ "$AUTOPRUEBA" = 1 ]; then
   [ "$perdidos" -ge 1 ] && { echo "Resultado: OK (autoprueba), la pérdida provocada se detectó"; exit 0; }
   echo "Resultado: FALLA (autoprueba), la pérdida provocada NO se detectó: la prueba no sirve"; exit 1
