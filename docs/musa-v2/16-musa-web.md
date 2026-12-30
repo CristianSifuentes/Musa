@@ -1,0 +1,143 @@
+# Nueva intención · Musa Web: operar las 9 tablas desde Angular
+
+[← Musa v2](README.md) · [Spec](05-spec.md) · [Contratos](05-contratos.md) · Plan FDE v7, estaciones 1 a 6
+
+**Fase 0: intención y contrato, sin código.** Se escribe antes de construir. Nada de lo propuesto aquí existe todavía. **Estado: pendiente de firma.**
+
+## Estación 1 · Intención
+
+**La petición, en palabras del cliente (30/12/2026):** «Necesito poder crear una aplicación en Angular que consuma la aplicación de Musa […] las 9 tablas y todos los flujos: poder crear, actualizar, eliminar y listar.»
+
+**Hipótesis verificable:** un operador puede mantener los datos de las 9 tablas y llevar un pedido de principio a fin desde el navegador, sin `curl` ni Swagger, y sin que Musa pierda ninguna de sus reglas.
+
+| | |
+|---|---|
+| Quién decide | Cristian Sifuentes |
+| Quién opera | El operador de Musa y el vendedor de sucursal ([spec §2](05-spec.md)) |
+| Qué no es | No es la tienda del cliente final. Sin login, pagos, devoluciones, reportes, suscripciones, emails ni nube |
+| Restricciones | La Mac de 8 GB; lo que hoy consume la API no cambia; Musa no borra ([spec §10](05-spec.md)) |
+
+## Estación 2 · Lo que hay hoy
+
+Comprobado el 30/12/2026 sobre `ac56117`, leyendo el código y con consultas de solo lectura al gateway público (`https://localhost:7283`) y a las bases.
+
+| Tabla | Listar | Crear | Actualizar | Retirar |
+|---|---|---|---|---|
+| Countries | Sí | Sí | Sí | **No** |
+| Branches | Sí | Sí | Sí | Con `isActive: false` |
+| Employees | Sí | Sí | Sí | Con `isActive: false` |
+| CustomerTypes | Sí | **No** | **No** | **No** |
+| Customers | **No** (`405`) | Sí | Sí | Con `isActive: false` |
+| Categories | Sí | Sí | **No** | **No** |
+| Products | Solo activos | Sí | Sí, con precio y stock aparte | `retire`, sin vuelta atrás |
+| Orders | **No** (`405`) | Sí | Solo cambios de estado | `cancel` |
+| OrderLines | Dentro del pedido | Con el pedido | **Nunca:** es una foto | Con el pedido |
+
+### Hallazgos que cambian el diseño
+
+1. **Hay 16 163 pedidos** en `musa_sales`, casi todos de las pruebas de carga. La lista tiene que paginar en el servidor. `Orders` solo tiene índice por `OrderId`.
+2. **Los 200 pedidos de SQLDeep no están en Sales.** Su primer `OrderId` es 201; el historial está en Reportes y su importación (D9) no se ha hecho. Pedir el 1 da `404`, y es correcto. Musa Web no los muestra.
+3. **Editar un dato de SQLDeep rompe una función de aptitud.** `datos.sh`, que corre dentro de `verificar.sh`, compara las filas originales columna por columna. Cambiar un cliente del 1 al 100, o vender un producto del 1 al 39 (baja su stock), la pone en rojo. Hoy da 16 de 16. Es la decisión D29.
+4. **Añadir `IsActive` a una tabla también la pondría en rojo**, porque compara todas las columnas. Hay que nombrar en `datos.sh` las columnas originales de esas tres tablas, como ya se hace con `Pedidos`. La comparación de los datos no se relaja.
+5. **Un evento nuevo no llega a quien no lo pide.** Las colas se enlazan por clave (`ProductRetired.v1`), así que no llenará las colas de muertos. A cambio, quien lo necesite tiene que enlazarlo en `definitions.json`.
+6. **La respuesta de un pedido no incluye el motivo** de una cancelación o un fallo, aunque el evento lo guarda.
+7. **El gateway no tiene CORS** (el `OPTIONS` da `405`). En desarrollo se resuelve con el proxy de Angular, sin tocar Musa.
+
+### Escenarios, con umbrales fijados antes de medir
+
+| # | Escenario | Umbral | Cualidad |
+|---|---|---|---|
+| W1 | El operador pulsa dos veces «Crear pedido», o reintenta tras un corte | **1** pedido y una sola reserva | Integridad |
+| W2 | Abre y filtra la lista de pedidos, con al menos 16 000 y el núcleo levantado en la Mac | p95 < 500 ms en 100 peticiones por el gateway; página ≤ 100 | Rendimiento |
+| W3 | Usa un registro retirado en un alta nueva | `400` con el campo; lo que ya lo usaba se sigue leyendo y editando | Integridad |
+| W4 | Se amplía la API | `verificar.sh` en verde y ninguna respuesta actual pierde ni cambia un campo | Compatibilidad |
+
+**Lo que se decide empeorar:** la lista de pedidos sale de la proyección y puede ir unos segundos detrás. El detalle se lee del event store y siempre está al día.
+
+## Estación 4 · Tamaño justo
+
+| Alternativa | A favor | En contra | ¿Se elige? |
+|---|---|---|---|
+| Herramienta de administración ya hecha, sobre las bases | Rápida | Escribe sin pasar por las reglas ni el outbox: las copias y los eventos dejarían de ser ciertos | No |
+| Angular solo con la API de hoy | No toca Musa | Sin lista de clientes ni de pedidos; dos tablas a medias | No |
+| **Angular y completar la API** | Todo pasa por las reglas de Musa | Hay que cambiar tres servicios | **Sí** |
+
+## Estación 6 · Decisiones propuestas
+
+Al firmarse pasan a [04-decisiones.md](04-decisiones.md).
+
+| # | Decisión | Descartado | Consecuencia | Se revisa cuando |
+|---|---|---|---|---|
+| **D28** | **«Eliminar» es retirar.** Países, categorías y tipos de cliente reciben `IsActive`, `retire` y `reactivate`; los productos, `reactivate`. Clientes, sucursales y empleados usan su `isActive`. Los pedidos se cancelan | Borrado físico: contradice la spec y deja sin referencia a pedidos y copias. Borrar solo lo que nadie usa: ningún contexto puede saberlo sin preguntar a los demás | Tres columnas nuevas y sus eventos | La ley o el cliente exijan borrar datos personales |
+| **D29** | **Las filas originales de SQLDeep son de solo lectura en Musa Web**, y sus productos no se ofrecen en pedidos nuevos. Llevan una marca que lo explica. El límite por tabla vive en un solo archivo de configuración | Permitir editarlas: `datos.sh` quedaría en rojo. Quitar `datos.sh`: se perdería un criterio firmado | 100 clientes y 39 productos se ven y no se editan. **La API no lo impide:** es una protección de la interfaz | Musa deje de compararse con SQLDeep |
+| **D30** | **Las listas nuevas paginan en el servidor** con `{ items, total, page, pageSize }`. La de pedidos lee la proyección, con un índice por fecha | Leer el event store: tendría que reconstruir cada pedido. Paginar también las listas actuales: cambiaría su forma | Conviven arreglos y páginas | Un maestro pase de 1 000 filas |
+| **D31** | **Musa Web vive en su propio repositorio** (`workspace/angular/musa-web`), con Angular 22, y solo habla con el gateway público | Dentro de Musa: mezcla dos cadenas de build. Un BFF: otro proceso en 8 GB sin una necesidad que lo pida | Un contrato entre dos repositorios | Haya login: el BFF guardaría la sesión |
+
+## Contrato propuesto
+
+Todo es aditivo. Errores en ProblemDetails, como hoy.
+
+| Contexto | Ruta | Notas |
+|---|---|---|
+| Customers | `GET /api/customers/customers?page&pageSize&search&isActive&customerTypeId&countryId` | Busca en nombre, apellido y email |
+| Customers | `POST /customer-types`, `PUT /customer-types/{id}`, `POST …/{id}/retire`, `…/reactivate` | Nombre obligatorio, ≤ 30; descripción ≤ 255 |
+| Organization | `POST /api/organization/countries/{id}/retire`, `…/reactivate` | |
+| Catalog | `PUT /api/catalog/categories/{id}`, `POST …/{id}/retire`, `…/reactivate` | Nombre ≤ 60; descripción ≤ 255 |
+| Catalog | `GET /api/catalog/products?includeInactive=true`, `POST /products/{id}/reactivate` | Sin el parámetro, responde como hoy |
+| Sales | `GET /api/sales/orders?page&pageSize&status&customerId&branchId&from&to` | De la más reciente a la más antigua; sin líneas |
+| Sales | `GET /api/sales/orders/{id}` | Añade `reason` |
+
+- `page` empieza en 1. `pageSize` es 20 por defecto y 100 como máximo; fuera de rango, `400`.
+- Países, categorías y tipos añaden `isActive` a su respuesta. Sus listas siguen devolviendo todo, y la interfaz filtra.
+- `retire` y `reactivate` son idempotentes, como el `retire` actual.
+- La categoría, el tipo o el país retirado se rechaza **al crear o al cambiarlo**. Editar otro campo de un registro que ya lo tenía sigue permitido.
+
+**Eventos nuevos, v1:** `CategoryUpdated`, `CategoryRetired`, `CategoryReactivated`, `ProductReactivated`, `CustomerTypeUpdated`, `CustomerTypeRetired`, `CustomerTypeReactivated`, `CountryRetired`, `CountryReactivated`. `CustomerTypeCreated` ya existe.
+
+**Quién tiene que escucharlos:** Sales, `ProductReactivated` (sin él, el producto reactivado seguiría sin poder venderse). Customers, `CountryRetired` y `CountryReactivated`, con `IsActive` también en `CountriesCopy`. Los demás no tienen consumidor hoy.
+
+## Reglas nuevas
+
+Entran en [reglas.md](../../tools/verificacion/reglas.md) en la fase 1. Cada una se ve fallar antes de construirse.
+
+| Identificador | Regla |
+|---|---|
+| R-maestro-retirado | Lo retirado no se acepta en un alta ni al cambiar la referencia; lo que ya lo usaba sigue siendo válido |
+| R-reactivado-se-vende | Un producto reactivado vuelve a poder pedirse cuando llega su evento a Sales |
+| R-lista-paginada | `total` es exacto, la página respeta el máximo y el orden no repite ni salta filas |
+| R-motivo-visible | Un pedido cancelado o fallido devuelve su motivo |
+
+## Riesgos
+
+| Riesgo | Severidad | Frecuencia | Respuesta |
+|---|---|---|---|
+| Sin autenticación, cualquiera que abra Musa Web escribe | Alta | Baja en local | **Aceptar**, como en la v1: solo en local. JWT antes de la nube |
+| Las pruebas E2E ensucian las bases | Media | Cierta | **Mitigar:** prefijo `E2E-`, solo filas nuevas, y al final se retiran o cancelan |
+| El cliente recién creado aún no llegó a Sales | Baja | Media | **Mitigar:** el mensaje lo explica y permite reintentar con la misma clave |
+| Angular, el navegador y los servicios no caben en 8 GB | Media | Media | **Mitigar:** `memoria.sh` antes de los E2E; sin contenedores opcionales |
+
+## Fases y puertas
+
+| Fase | Entrega | Puerta |
+|---|---|---|
+| 0 | Este documento | Firma de D28 a D31 |
+| 1 | API ampliada, un contexto a la vez: Organization, Customers, Catalog, Sales | W2, W3 y W4 en verde |
+| 2 | Base de Angular y Países completo | CRUD de Países contra Musa real |
+| 3 | Sucursales, empleados, tipos y clientes | E2E de cada tabla |
+| 4 | Categorías y productos | E2E con precio, stock, retiro y reactivación |
+| 5 | Pedidos | W1 y el ciclo hasta `Completed` en verde |
+| 6 | Accesibilidad, README, `ARCHITECTURE.md` y CI | Tabla final por tabla y operación, con evidencia |
+
+## Preguntas para el decisor
+
+1. **¿Se firma D29** (datos de SQLDeep en solo lectura), o prefieres editarlos y que `datos.sh` deje de ser una garantía?
+2. **¿En qué moneda están los precios?** Ningún documento lo dice; van de 1,00 a 4 810,87. Sin respuesta, se muestran sin símbolo.
+3. **¿Se firman D28, D30 y D31**, y los umbrales W1 a W4?
+
+## Estado
+
+| | |
+|---|---|
+| Comprobado | Los huecos de la API, los conteos, los enlaces de las colas y `datos.sh` en 16 de 16 |
+| Estimado | Que un índice por fecha baste para W2 |
+| Pendiente | La firma y todo lo construido: fases 1 a 6 |
