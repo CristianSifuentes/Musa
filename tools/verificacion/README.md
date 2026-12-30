@@ -13,6 +13,7 @@ tools/verificacion/datos.sh      # «Datos fieles» por tabla: las filas histór
 tools/verificacion/fronteras.sh  # «Fronteras de contexto»: ningún usuario de contexto llega a la base de otro (41 comprobaciones)
 tools/verificacion/reglas.sh     # cada regla activa de reglas.md tiene al menos una prueba que la cita (R-…, A-…)
 tools/verificacion/caos.sh       # «Entrega confiable»: RabbitMQ y un consumer caídos, 0 perdidos y 0 duplicados (aparte: apaga RabbitMQ)
+tools/verificacion/carga.sh      # 1000 pedidos a la vez por el gateway: stock exacto, idempotencia, sin vender de más, ciclo de vida y mensajería limpia
 tools/verificacion/evidencia.sh resumen  # última corrida de cada herramienta y límite de fallo acumulado del caos (estación 8)
 ```
 
