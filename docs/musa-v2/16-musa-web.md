@@ -158,6 +158,19 @@ Construido: `retire` y `reactivate` de países, sus dos eventos, la copia de Cus
 
 **La fase 1 está completa.** W1 (doble clic) es de la interfaz y se mide en la fase 5.
 
+### Fase 2 · Base de Angular y Países (`musa-web`, `7cb49a5`)
+
+| Comprobación | Resultado |
+|---|---|
+| Pruebas unitarias | 27 de 27 |
+| E2E contra Musa real, por el gateway | 8 de 8, tres corridas seguidas, sin errores en consola |
+| CRUD de Países | Crear, buscar, editar, retirar y reactivar |
+| Doble clic al guardar | Un solo `POST` y un solo país. Es el control que W1 necesitará en pedidos |
+| D29 | Argentina se ve y no se edita, tampoco escribiendo su dirección |
+| Tamaño inicial | 82 kB transferidos (estimación de la compilación) |
+
+**Pendiente:** la revisión de accesibilidad completa y el CI, en la fase 6. Cada corrida E2E gasta 3 de los 676 códigos de país posibles, porque Musa no borra.
+
 ## Preguntas para el decisor
 
 1. **¿En qué moneda están los precios?** Ningún documento lo dice; van de 1,00 a 4 810,87. Mientras tanto se muestran sin símbolo.
@@ -169,4 +182,5 @@ Respondidas el 30/12/2026: D28 a D31, firmadas.
 | | |
 |---|---|
 | Comprobado | La API completa de la fase 1, con W2, W3 y W4 en verde |
-| Pendiente | La moneda; W1 y las fases 2 a 6. En Angular no hay nada construido |
+| Comprobado | La base de Angular y Países, de punta a punta |
+| Pendiente | La moneda; W1 y las fases 3 a 6 |
