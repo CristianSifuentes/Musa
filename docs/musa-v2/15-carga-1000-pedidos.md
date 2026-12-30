@@ -105,6 +105,8 @@ Antes de esta tabla hubo una corrida exploratoria, sin el escenario escrito, que
 
 Las ≈ 2 820 peticiones que quedaban con D25 coinciden **exactamente** con las llamadas a Sales de una corrida: 1000 pedidos, 100 reintentos, 20 extras, 300 pagos, 100 despachos, 100 completados, 200 cancelaciones y 1000 lecturas suman 2 820 (las corridas dieron 2 820, 2 824 y 2 821; el resto son chequeos de salud). En el código: `MongoEventStoreManager` es *Transient* y crea su `MongoClient` desde `MongoDbConnectionProvider`, que es *Scoped* y lee el secreto de MongoDB en Vault. Una petición a Sales, una lectura de Vault. Decisión: [D26](04-decisiones.md). Umbral nuevo del escenario, fijado antes de medir: ≤ 100 peticiones a Vault por corrida.
 
+Medido después de fijarlo, con D25 y sin D26 ([`20261230-101339`](../../tools/verificacion/evidencia/20261230-101339-carga.json)): **2 820 peticiones a Vault, FALLA**; todo lo demás en verde (0 errores 5xx, p95 764 ms). Las pruebas de MongoDB de `R-cadena-de-conexion-en-cache`, contra ese mismo código: **mil scopes, mil lecturas a Vault** (`Expected: 1, Actual: 1000`), y la contraseña no se guardaba dentro de la vigencia.
+
 ### Propuestas que quedan para el decisor
 
 | # | Propuesta | Por qué |
