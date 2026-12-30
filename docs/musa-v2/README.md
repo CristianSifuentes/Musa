@@ -23,6 +23,7 @@ El trabajo sigue el *Plan estratégico FDE* (v4 desde el 29/12/2026, `Plan-estra
 | 8 · Evaluar y blindar | [Suite, invariantes y evidencia](12-estacion8-evaluar.md): funciones de aptitud con archivo de evidencia por corrida (anexo P): `verificar.sh` y `caos.sh`, las reglas activas como invariantes | **Cruzada** el 30/12/2026 sobre `983eb12` |
 | 9 · Integrar y desplegar | [Contracción por escalones](13-estacion9-desplegar.md) (anexo O): rutas por contexto en el gateway y aviso de obsolescencia, sombra, limitado y completo, con interruptor para volver | **Escalón 1 hecho**; 2 a 4 quedan para después (D24) |
 | 10 · Medir y cerrar | [El criterio de éxito contra la evidencia](14-estacion10-medir.md) (anexo M) | **v1 cerrada** el 30/12/2026: 5 de 5 condiciones con evidencia; D24 queda para después |
+| Nueva intención · Carga | [1000 pedidos a la vez](15-carga-1000-pedidos.md): escenario C1 con sus umbrales fijados antes de medir (anexos P y Q del plan v5) | **En curso** desde el 30/12/2026 |
 
 ### Qué está demostrado hoy
 Lo comprobado, lo estimado y lo pendiente, por separado (regla del plan v4). Cada fila comprobada tiene su archivo en `tools/verificacion/evidencia/` (`evidencia.sh resumen`). Actualizada el 30/12/2026.
