@@ -10,6 +10,8 @@ namespace Scattered.Services.Catalog.Data;
 public class CatalogDb(DbContextOptions<CatalogDb> options) : DbContext(options), IOutboxStore
 {
     public DbSet<OutboxMessage> Outbox => Set<OutboxMessage>();
+    public DbSet<Reservation> Reservations => Set<Reservation>();
+    public DbSet<ReservationLine> ReservationLines => Set<ReservationLine>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Product> Products => Set<Product>();
 
@@ -23,6 +25,16 @@ public class CatalogDb(DbContextOptions<CatalogDb> options) : DbContext(options)
             e.Property(p => p.Price).HasPrecision(10, 2);
         });
         modelBuilder.Entity<OutboxMessage>(e => { e.ToTable("Outbox"); e.HasKey(m => m.Id); });
+        modelBuilder.Entity<Reservation>(e => { e.ToTable("Reservations"); e.HasKey(r => r.OrderId); e.Property(r => r.OrderId).ValueGeneratedNever(); });
+        modelBuilder.Entity<ReservationLine>(e =>
+        {
+            e.ToTable("ReservationLines");
+            e.HasKey(l => new { l.OrderId, l.ProductId });
+            e.Property(l => l.UnitPrice).HasPrecision(10, 2);
+            // La FK de la base (FK_ReservationLines_Reservations): así EF inserta la reserva ANTES que sus líneas.
+            e.HasOne<Reservation>().WithMany().HasForeignKey(l => l.OrderId);
+            e.HasOne<Product>().WithMany().HasForeignKey(l => l.ProductId);
+        });
     }
 
     // IOutboxStore (paso 4.2): lo que usa el relevo para publicar en musa.catalog.
@@ -53,4 +65,20 @@ public class Product
     public int Stock { get; set; }
     public string? Description { get; set; }
     public bool IsActive { get; set; }
+}
+
+public class Reservation
+{
+    public int OrderId { get; set; }
+    public string Status { get; set; } = null!;
+    public DateTime CreatedUtc { get; set; }
+    public DateTime ExpiresUtc { get; set; }
+}
+
+public class ReservationLine
+{
+    public int OrderId { get; set; }
+    public int ProductId { get; set; }
+    public int Quantity { get; set; }
+    public decimal UnitPrice { get; set; }
 }

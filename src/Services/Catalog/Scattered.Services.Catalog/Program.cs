@@ -12,6 +12,10 @@ WebApplication app = DefaultScatteredWebApplication.Create(args, builder =>
     builder.Services.AddScoped<IOutboxStore>(sp => sp.GetRequiredService<CatalogDb>());
     builder.Services.AddOutboxRelay<IntegrationMessage>();
     builder.Services.AddServiceBusIntegrationPublisher(builder.Configuration);
+    // Paso 4.3: reservas de stock (solo de servicio a servicio) y su barrido de vencidas.
+    builder.Services.Configure<ReservasOptions>(builder.Configuration.GetSection("Catalog:Reservations"));
+    builder.Services.AddScoped<ServicioDeReservas>();
+    builder.Services.AddHostedService<BarridoDeReservas>();
 });
 
 // Lectura (anexo de contratos, rutas por contexto).
@@ -27,6 +31,7 @@ app.MapGet("/api/catalog/categories", async (CatalogDb db) =>
     await db.Categories.AsNoTracking().OrderBy(c => c.CategoryId).ToListAsync());
 
 app.MapEscrituras();
+app.MapReservas();
 
 DefaultScatteredWebApplication.Run(app);
 

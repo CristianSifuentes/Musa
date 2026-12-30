@@ -19,10 +19,10 @@ lista, no falla, y pasa a `activa` en el commit del paso que la construye.
 | R-reintentos | Un handler que falla se reintenta 5 veces y luego va a la cola de muertos | Spec §7 | 3.5 | activa |
 | A-version-desconocida | Un mensaje ilegible (tipo o versión desconocidos) va a la cola de muertos sin bloquear la cola | Estación 6 §4 | 3.5 | activa |
 | R-codigo-precio-stock | Código de producto único; precio y stock ≥ 0 | Spec §4 | 4 | activa |
-| R-reserva-atomica | Reservar todas las líneas o ninguna, idempotente por OrderId | D5 | 4 | pendiente |
-| R-reserva-vence | Una reserva sin confirmar vence a los 15 minutos | Anexo, saga | 4 | pendiente |
-| A-ultima-unidad | Dos compradores por la última unidad: uno gana, el otro 409 | Estación 6 §4 | 4 | pendiente |
-| A-reserva-vence-al-confirmar | Vencer y confirmar son excluyentes (ReservationLost) | Estación 6 §5 | 4 | pendiente |
+| R-reserva-atomica | Reservar todas las líneas o ninguna, idempotente por OrderId | D5 | 4 | activa |
+| R-reserva-vence | Una reserva sin confirmar vence a los 15 minutos | Anexo, saga | 4 | activa |
+| A-ultima-unidad | Dos compradores por la última unidad: uno gana, el otro 409 | Estación 6 §4 | 4 | activa |
+| A-reserva-vence-al-confirmar | Vencer y confirmar son excluyentes (ReservationLost) | Estación 6 §5 | 6 | pendiente |
 | R-mostrador-o-en-linea | Sucursal y empleado los dos o ninguno; en línea, dirección completa | D15 | 6 | pendiente |
 | R-total-suma-lineas | El total de un pedido nuevo es la suma de sus líneas | D16 | 6 | pendiente |
 | R-estados-en-orden | Created → Paid → Dispatched → Completed, sin saltos | D14, spec §4 | 6 | pendiente |

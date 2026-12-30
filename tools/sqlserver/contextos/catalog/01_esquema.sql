@@ -38,3 +38,24 @@ CREATE TABLE dbo.Outbox (
     INDEX IX_Outbox_Pendientes (PublishedUtc, CreatedUtc)
 );
 GO
+-- Reservas de stock (paso 4.3, D5): la llamada síncrona de la saga de Sales. Una reserva por pedido (OrderId, D8); se
+-- confirma con OrderCreated (paso 6), se libera por la saga o vence a los 15 minutos. Status: Pending, Confirmed,
+-- Released, Expired. Cada línea guarda el precio del día (la foto que usará el pedido).
+IF OBJECT_ID(N'dbo.Reservations', N'U') IS NULL
+CREATE TABLE dbo.Reservations (
+    OrderId    INT          NOT NULL CONSTRAINT PK_Reservations PRIMARY KEY,
+    Status     NVARCHAR(20) NOT NULL CONSTRAINT CK_Reservations_Status CHECK (Status IN (N'Pending', N'Confirmed', N'Released', N'Expired')),
+    CreatedUtc DATETIME2(3) NOT NULL,
+    ExpiresUtc DATETIME2(3) NOT NULL,
+    INDEX IX_Reservations_Vencen (Status, ExpiresUtc)
+);
+GO
+IF OBJECT_ID(N'dbo.ReservationLines', N'U') IS NULL
+CREATE TABLE dbo.ReservationLines (
+    OrderId   INT           NOT NULL CONSTRAINT FK_ReservationLines_Reservations REFERENCES dbo.Reservations(OrderId),
+    ProductId INT           NOT NULL CONSTRAINT FK_ReservationLines_Products REFERENCES dbo.Products(ProductId),
+    Quantity  INT           NOT NULL CONSTRAINT CK_ReservationLines_Quantity CHECK (Quantity > 0),
+    UnitPrice DECIMAL(10,2) NOT NULL,
+    CONSTRAINT PK_ReservationLines PRIMARY KEY (OrderId, ProductId)
+);
+GO
