@@ -11,6 +11,7 @@ SERVICIOS=(
   "Services/Emails/Scattered.Services.Emails|https://localhost:60120"
   "Api/Public/Scattered.API.Public|https://localhost:7283"
   "Api/Private/Scattered.API.Private|https://localhost:7022"
+  "Services/Catalog/Scattered.Services.Catalog|https://localhost:60330"
 )
 RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 LOGS="$RAIZ/tools/local-development/logs"      # ignorado por git (.gitignore: [Ll]ogs/)

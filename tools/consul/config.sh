@@ -14,6 +14,7 @@ register '{"Name":"RabbitMQ","Address":"localhost"}'
 register '{"Name":"SecretManager","Address":"http://localhost","Port":8200}'
 register '{"Name":"MySql","Address":"localhost","Port":3307}'
 register '{"Name":"MongoDb","Address":"localhost","Port":27017}'
+register '{"Name":"SqlServer","Address":"localhost","Port":1434}'
 register '{"Name":"Graylog","Address":"localhost","Port":12201}'
 register '{"Name":"OpenTelemetryCollector","Address":"localhost","Port":4317}'
 
@@ -23,3 +24,4 @@ register '{"Name":"ProductsApiWrite","Address":"https://localhost","Port":60320}
 register '{"Name":"ProductsApiRead","Address":"https://localhost","Port":60321}'
 register '{"Name":"OrdersApi","Address":"http://localhost","Port":60220}'
 register '{"Name":"SubscriptionsApi","Address":"http://localhost","Port":60420}'
+register '{"Name":"CatalogApi","Address":"https://localhost","Port":60330}'

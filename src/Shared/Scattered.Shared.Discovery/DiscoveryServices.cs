@@ -14,6 +14,7 @@ public class DiscoveryServices
         public const string Emails = "EmailsApi";
         public const string Orders = "OrdersAPi";
         public const string Subscriptions = "SubscriptionsAPi";
+        public const string Catalog = "CatalogApi";
 
         public class ProductsApi
         {

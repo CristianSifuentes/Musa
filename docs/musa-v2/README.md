@@ -15,6 +15,7 @@ El trabajo sigue el *Plan estratégico FDE v2*: diez estaciones, cada una con su
 | 7 · Construir, paso 1 · Plataforma | 1.1 [Línea base de no disrupción](../../tools/verificacion/README.md): 35/35 · 1.2 versiones centralizadas (`Directory.Packages.props`) · 1.3 .NET 8 → 10 LTS · 1.4 paquetes sin vulnerabilidades · 1.5 [imágenes con versión fija](#imágenes-con-versión-fija-paso-15) y RabbitMQ 4 · 1.6 [perfiles de compose](#perfiles-de-compose-paso-16) · 1.7 [SQL Server en el núcleo](#sql-server-en-el-núcleo-paso-17) | **Paso 1 completo** (1.1 a 1.7) |
 | 7 · Construir, paso 2 · Datos | [Plan](07-paso2-datos.md): 2.1 referencia y arnés de los 89 ejercicios · 2.2–2.5 tablas por contexto · 2.6 Reportes · 2.7 usuarios por contexto | **Paso 2 completo** (2.1 a 2.7) |
 | 7 · Construir, paso 3 · Mensajería | [Plan](08-paso3-mensajeria.md): sobre v2, contratos, inbox, outbox (D21), cola de muertos, `product-queue`, caos | **Paso 3 completo** (3.1 a 3.8): 0 perdidos y 0 duplicados con RabbitMQ y un consumer caídos |
+| 7 · Construir, paso 4 · Catalog | [Plan](09-paso4-catalogo.md): servicio nuevo (D22), escrituras con outbox, reserva | En curso: 4.1 hecho |
 | 8–11 | Blindar, desplegar y medir | Pendiente |
 
 Reglas que gobiernan todo el recorrido:

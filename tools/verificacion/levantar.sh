@@ -42,6 +42,11 @@ docker exec scattered-sqlserver bash /scripts/contextos/cargar.sh | sed 's/^/  /
 
 echo "== Vault y Consul (idempotente)"
 sed 's/docker exec -it/docker exec/' tools/vault/config.sh | bash > "$LOGS/vault.log" 2>&1   # «secrets enable» falla si ya existe: es inofensivo
+# Credenciales de los contextos de Musa en SQL Server (paso 4): de .env a Vault, para que el servicio las lea de Vault como
+# las demás. La contraseña viaja por entorno (docker exec -e), no en la línea de comandos del Mac.
+( set -a; . ./.env; set +a
+  docker exec -e SCATTERED_SQL_CATALOG_PASSWORD vault sh -c \
+    'vault kv put secret/sqlserver-catalog username=musa_catalog_app password="$SCATTERED_SQL_CATALOG_PASSWORD"' >> "$LOGS/vault.log" 2>&1 )
 bash tools/consul/config.sh > "$LOGS/consul.log" 2>&1
 
 echo "== Compilación"

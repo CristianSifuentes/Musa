@@ -1,0 +1,33 @@
+using Microsoft.EntityFrameworkCore;
+using Scattered.Services.Catalog.Data;
+
+// Catalog (paso 4, D22): el contexto de Musa que reemplazará a Products. Nace al lado (expandir): Products sigue vivo.
+WebApplication app = DefaultScatteredWebApplication.Create(args, builder =>
+{
+    builder.Services.AddSqlServer<CatalogDb>("musa_catalog", "sqlserver-catalog");
+    builder.Services.AddHealthChecks().AddCheck<BaseDelCatalogo>("musa_catalog");
+});
+
+// Lectura (anexo de contratos, rutas por contexto).
+app.MapGet("/api/catalog/products", async (CatalogDb db) =>
+    await db.Products.AsNoTracking().Where(p => p.IsActive).OrderBy(p => p.ProductId).ToListAsync());
+
+app.MapGet("/api/catalog/products/{id:int}", async (int id, CatalogDb db) =>
+    await db.Products.AsNoTracking().SingleOrDefaultAsync(p => p.ProductId == id) is { } producto
+        ? Results.Ok(producto)
+        : Results.Problem(statusCode: 404, title: $"No existe el producto {id}"));
+
+app.MapGet("/api/catalog/categories", async (CatalogDb db) =>
+    await db.Categories.AsNoTracking().OrderBy(c => c.CategoryId).ToListAsync());
+
+DefaultScatteredWebApplication.Run(app);
+
+/// <summary>/health incluye la base del contexto: si musa_catalog no responde, Catalog no está sano.</summary>
+sealed class BaseDelCatalogo(CatalogDb db) : Microsoft.Extensions.Diagnostics.HealthChecks.IHealthCheck
+{
+    public async Task<Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult> CheckHealthAsync(
+        Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckContext context, CancellationToken cancellationToken = default) =>
+        await db.Database.CanConnectAsync(cancellationToken)
+            ? Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Healthy()
+            : Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Unhealthy("musa_catalog no responde");
+}

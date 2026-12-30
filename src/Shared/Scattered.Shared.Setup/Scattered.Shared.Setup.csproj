@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <PackageReference Include="AspNetCore.HealthChecks.UI" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />   <!-- contextos de Musa (paso 4): SQL Server -->
     <PackageReference Include="IdentityModel" />   <!-- dependencia no declarada de HealthChecks.UI.Core 9.0.0 (ver Directory.Packages.props) -->
     <PackageReference Include="AspNetCore.HealthChecks.UI.Client" />
     <PackageReference Include="AspNetCore.HealthChecks.UI.InMemory.Storage" />
