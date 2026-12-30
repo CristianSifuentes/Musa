@@ -18,7 +18,7 @@ El trabajo sigue el *Plan estratégico FDE* (v4 desde el 29/12/2026, `Plan-estra
 | 7 · Construir, paso 4 · Catalog | [Plan](09-paso4-catalogo.md): servicio nuevo (D22), escrituras con outbox, reserva atómica que vence | **Completo** (29/12/2026) |
 | 7 · Construir, paso 5 · Customers + Organization | [Resumen](10-paso5-clientes-organizacion.md): un proceso, dos contextos (D20), escrituras con outbox a su exchange | **Completo** (29/12/2026) |
 | 7 · Construir, paso 6 · Sales | [Plan](11-paso6-ventas.md): servicio nuevo (D23), copias locales, saga, estados | **Completo** (29/12/2026) |
-| 8 · Evaluar y blindar | [Suite, invariantes y evidencia](12-estacion8-evaluar.md): funciones de aptitud con archivo de evidencia por corrida (anexo P): `verificar.sh` y `caos.sh`, las reglas activas como invariantes | **En curso** |
+| 8 · Evaluar y blindar | [Suite, invariantes y evidencia](12-estacion8-evaluar.md): funciones de aptitud con archivo de evidencia por corrida (anexo P): `verificar.sh` y `caos.sh`, las reglas activas como invariantes | **Cruzada** el 30/12/2026 sobre `983eb12` |
 | 9 · Integrar y desplegar | [Contracción por escalones](13-estacion9-desplegar.md) (anexo O): rutas por contexto en el gateway y aviso de obsolescencia, sombra, limitado y completo, con interruptor para volver | **Escalón 1 en curso**; 3 y 4 requieren D24 (propuesta) |
 | 10 · Medir y cerrar | [El criterio de éxito contra la evidencia](14-estacion10-medir.md) (anexo M) | **En curso**: 5 de 5 condiciones con evidencia; falta la decisión del cliente |
 

@@ -18,7 +18,6 @@ Una mejora que empeora otra cosa no cuenta. Se vigilan junto al criterio: la mem
 
 ## Lo que falta para cerrar la v1
 
-1. **Estación 8 cruzada** sobre el commit de cierre (ver su puerta).
-2. **Reconstrucción desde cero** repetida sobre ese commit.
-3. **D24 firmada o descartada** (estación 9): la v1 puede cerrarse con los servicios viejos conviviendo; retirarlos no es parte del criterio.
-4. La decisión del cliente: escalar, ajustar o detener.
+1. **Reconstrucción desde cero** repetida sobre el commit de cierre (la estación 8 ya está cruzada sobre `983eb12`).
+2. **D24 firmada o descartada** (estación 9): la v1 puede cerrarse con los servicios viejos conviviendo; retirarlos no es parte del criterio.
+3. La decisión del cliente: escalar, ajustar o detener.

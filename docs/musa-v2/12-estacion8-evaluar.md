@@ -29,6 +29,9 @@ Son las [reglas activas](../../tools/verificacion/reglas.md) más tres propiedad
 
 ## Puerta de salida
 
+> **Cruzada el 30/12/2026 sobre `983eb12`**, con el árbol limpio: `verificar.sh` todo en verde (100/100 flujos, 143 pruebas), la autoprueba detectó la pérdida provocada y el caos acumuló **440 mensajes** en 2 corridas con las fases A, B y C, sin pérdida ni duplicado y con el stock exacto (límite de fallo ≤ 0,7 %). Una tercera corrida salió en verde pero no dejó archivo (el repositorio cambió de rama mientras terminaba): no se cuenta. Antes de cruzarla, la estación encontró y corrigió un consumer que no se reconectaba tras reiniciar RabbitMQ (`405df53`) y dos defectos de `caos.sh` (`3987d77`).
+
+
 Se cruza cuando, **sobre un mismo commit y con evidencia limpia**:
 1. `verificar.sh` está todo en verde;
 2. la autoprueba de `caos.sh` detecta la pérdida provocada;
