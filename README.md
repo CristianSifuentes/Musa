@@ -4,41 +4,43 @@
 
 > **Nota:** Scattered es una copia renombrada de [Distribt](https://github.com/ElectNewt/Distribt), proyecto creado por Ivan Abad ([NetMentor](https://www.netmentor.es)) y publicado bajo licencia MIT. El curso y los artículos enlazados en este documento pertenecen al autor original.
 >
-> **Esta rama (`features/flow16`)** replica la rama [`17-Aspire-version2023`](https://github.com/ElectNewt/Distribt/tree/17-Aspire-version2023) del proyecto original (commit `d44834d`), renombrada de Distribt a Scattered. Es el **último capítulo** del curso; en el original es una rama aparte que no llegó a `main`. La guía de cada capítulo está en **[docs/flow/README.md](docs/flow/README.md)**.
+>
+> **Hoy (`main` = `develop` = `features/musa-v2`)** Scattered ya no es solo el curso: evoluciona **en su lugar** hacia el dominio real de [SQLDeep](https://github.com/CristianSifuentes/SQLDeep), las 9 tablas de **Musa**, siguiendo el *Plan estratégico FDE* (diez estaciones, cada una con su entregable y su puerta). Los 17 capítulos del curso siguen en sus ramas `features/flowN` y en [docs/flow](docs/flow/README.md).
 
-## Estado de esta rama
+## Estado
 
 | | |
 |---|---|
-| Rama | `features/flow16` (nace de `features/flow15`) |
-| Capítulo del curso | 17 · [.NET Aspire](https://www.netmentor.es/entrada/introduccion-net-aspire) (rama aparte en el original) |
-| Rama original | [`17-Aspire-version2023`](https://github.com/ElectNewt/Distribt/tree/17-Aspire-version2023) (`d44834d`) |
-| Qué hay | Todo lo de los capítulos anteriores en **.NET 8** con los microservicios en los puertos **`60xxx`**, + **.NET Aspire**: un AppHost que arranca los 3 servicios de Products con su dashboard, ServiceDefaults (OpenTelemetry, health, resiliencia) y tests de Consul |
-| Qué falta | Nada del curso. Aspire solo cubre Products y, fuera de él, ya no se envía telemetría al collector |
-| Infraestructura | Los 12 contenedores: `./tools/local-development/up.sh` |
-| Guía del capítulo | [docs/flow/flow16.md](docs/flow/flow16.md) |
-| Siguiente | Ninguno: el curso termina aquí. Para ver lo que queda hasta `main`: `git diff -M --stat features/flow16 main` |
+| Versión | **Musa v2 · v1 cerrada el 30/12/2026**: las cinco condiciones del criterio de éxito se cumplen, cada una con su archivo de evidencia |
+| Rama | `features/musa-v2`, igual a `develop` y `main`; CI en verde (build, pruebas y gitleaks) |
+| Qué hay | 13 servicios en **.NET 10**: los del curso (Products, Orders, Subscriptions, Emails y los dos gateways) y tres contextos nuevos de Musa sobre **SQL Server**: **Catalog** (:60330), **Customers + Organization** (:60340) y **Sales** (:60350) |
+| Cómo se verifica | `tools/verificacion/verificar.sh` (todas las funciones de aptitud) y `caos.sh` (caídas de RabbitMQ y de servicios); cada corrida deja evidencia en `tools/verificacion/evidencia/` |
+| Qué queda para después | Retirar Orders y Products (decisión D24, diferida), autenticación de usuarios y otras condiciones antes de la nube, prueba de carga |
+| Por dónde empezar | **[docs/musa-v2/README.md](docs/musa-v2/README.md)** (el recorrido por estaciones y qué está demostrado) y **[ARCHITECTURE.md](ARCHITECTURE.md)** (módulos, decisiones, riesgos y funciones de aptitud) |
 
-## Qué cambió en este capítulo
+## Qué cambió con Musa v2
 
-Respecto a `features/flow15` ([capítulo 16](docs/flow/flow15.md)) el sistema sube a **.NET 8** y prueba **.NET Aspire**: un proyecto AppHost describe en C# qué servicios arrancar y los lanza juntos con un dashboard de logs, trazas y métricas.
+Respecto al último capítulo del curso (`features/flow16`), el sistema pasa de un dominio de ejemplo al de Musa, sin romper lo que ya funcionaba: los flujos del curso siguen en la línea base y sus rutas viejas avisan su obsolescencia.
 
 | Cambio | Dónde | Para qué |
 |---|---|---|
-| `Scattered.Tools.Aspire.AppHost` (Aspire 13.6.5) | `tools/local-development/Scattered.Tools.Aspire/` | Arranca Products.Api.Read, Api.Write y Consumer con el dashboard en `:15175` |
-| `Scattered.Tools.Aspire.ServiceDefaults` + `builder.AddServiceDefaults()` | arranque común | OpenTelemetry, health check `self`, resiliencia y *service discovery* en los `HttpClient` |
-| − `Observability/OpenTelemetry.cs` (capítulo 14) | `Shared.Setup` | La telemetría pasa a Aspire: solo se exporta con `OTEL_EXPORTER_OTLP_ENDPOINT` |
-| `net8.0`, C# 12 | `GlobalSettings.msbuild`, `src/**/*.csproj` | Versión LTS de .NET de 2023 |
-| Puertos `50xxx` → `60xxx` | `launchSettings.json`, YARP, `tools/consul/config.sh` | Rango reservado por Windows en la máquina del autor |
-| Tests de `ConsulServiceDiscovery` | `src/Tests/Shared/Discovery/` | 4 tests unitarios con Moq |
+| Datos de Musa en **SQL Server**, una base y un usuario por contexto, más Reportes | `tools/sqlserver/`, `musa_catalog`, `musa_customers`, `musa_organization`, `musa_sales`, `musa_reportes` | Cada contexto es dueño de sus datos; los 89 ejercicios de lectura de SQLDeep dan lo mismo que en el original |
+| Servicios **Catalog**, **Customers + Organization** y **Sales** | `src/Services/` | Productos y categorías con reserva de stock; clientes, países, sucursales y empleados; pedidos con saga, copias locales y estados |
+| Contratos versionados y probados | `src/Contracts/`, `src/Tests/Contracts` | Cambiar un mensaje no rompe a quien lo lee |
+| **Outbox**, **inbox** y cola de muertos con reintentos | `Shared.Communication`, `tools/operacion/cola-muertos.sh` | Ningún mensaje perdido ni aplicado dos veces; reenviar es una acción humana |
+| Gateway público **por contexto** | `src/Api/Public` | `/api/sales/orders`, `/api/catalog/…`, `/api/customers`, `/api/organization`; `order-ms/` y `product-ms/` responden con `Deprecation` |
+| Consumers que se recuperan solos | `Shared.Communication.RabbitMQ` | Tras reiniciar RabbitMQ, las colas recuperan su consumer en 10 a 18 s |
+| **Funciones de aptitud** con evidencia | `tools/verificacion/` | 100 flujos, 143 pruebas, memoria, datos fieles, fronteras, reglas y caos; un comando reconstruye todo desde cero |
 
-```text
-dotnet run --project tools/local-development/Scattered.Tools.Aspire/Scattered.Tools.Aspire.AppHost
-  → Dashboard http://localhost:15175 (enlace con token en la consola)
-  → productsread :60321 · productswrite :60320 · productsconsumer :60322, exportando OTLP al dashboard (:16087)
-```
+### Criterio de éxito (firmado el 28/12/2026)
 
-Lo que conviene saber al probarlo: el original **no compila** con un SDK actual (conflictos de paquetes y el *workload* de Aspire retirado), así que el AppHost se migra a Aspire 13.6.5 y dos paquetes suben a 8.0.0; Aspire solo arranca Products, y **fuera de Aspire no hay telemetría** (Zipkin no recibe nada); los servicios cambian de puerto (`60xxx`). Detalle en **[docs/flow/flow16.md](docs/flow/flow16.md)**.
+| Condición | Evidencia |
+|---|---|
+| Un pedido de punta a punta entre al menos 4 servicios (gateway, Ventas, Catálogo y Clientes) | `flujos.sh` |
+| Ningún pedido se pierde ni se vende dos veces aunque caiga RabbitMQ o cualquier servicio | `caos.sh`: fases A, B y C, con el stock exacto |
+| Los 89 ejercicios de lectura iguales que en el Musa original | `ejercicios.sh` |
+| Ningún flujo documentado se rompe; las rutas viejas avisan su obsolescencia | `flujos.sh`: 100/100 |
+| El núcleo cabe en 3 GB y se reconstruye desde cero con un comando | `memoria.sh`; clon vacío en 1 min 58 s |
 
 ## ¿Qué es Scattered?
 
@@ -98,9 +100,14 @@ Nota: técnicamente cada carpeta representa un dominio y podría ser su propio r
 Scattered/
 ├── src/
 │   ├── Api/
-│   │   ├── Public/Scattered.API.Public       Gateway YARP :7283  /order-ms/* · /product-ms/* + POST /subscribe (publica)
+│   │   ├── Public/Scattered.API.Public       Gateway YARP :7283  /api/sales/orders · /api/catalog/* · /api/customers · /api/organization
+│   │   │                                                       + /order-ms/* y /product-ms/* (obsoletas, con Deprecation) + POST /subscribe
 │   │   └── Private/Scattered.API.Private     Gateway YARP :7022  /reports/* (exige cabecera apiKey) · /rate-limiting-test (2/hora)
+│   ├── Contracts/                     Musa.Contracts.Catalog · Customers · Organization · Sales: los mensajes de cada contexto
 │   ├── Services/
+│   │   ├── Catalog/Scattered.Services.Catalog              :60330  productos, categorías y reserva de stock (musa_catalog, outbox)
+│   │   ├── Customers/Scattered.Services.Customers          :60340  Customers + Organization: dos bases, dos outbox, un proceso
+│   │   ├── Sales/Scattered.Services.Sales                  :60350  pedidos: saga con reserva, estados, copias locales e inbox (musa_sales)
 │   │   ├── Emails/Scattered.Services.Emails                :60120  POST /email
 │   │   ├── Orders/
 │   │   │   ├── Scattered.Services.Orders                   :60220  POST /order/create (202) · GET /order/{id} · PUT markaspaid|markasdispatched|markasdelivered
@@ -130,7 +137,7 @@ Scattered/
 │       └── Shared.Communication/
 │           ├── Scattered.Shared.Communication            Mensajes, publisher, consumer y handlers (sin broker)
 │           └── Scattered.Shared.Communication.RabbitMQ   Implementación con RabbitMQ.Client
-│   └── Tests/Services/                Subscriptions…ApiTests (WebApplicationFactory) · Orders…BusinessLogicTests (Moq)
+│   └── Tests/                         Contracts · Services (Catalog, Customers, Orders, Sales, Subscriptions) · Shared (Communication, Discovery)
 ├── tools/
 │   ├── rabbitmq/             rabbitmq.conf + definitions.json (topología) + enabled_plugins (rabbitmq_prometheus)
 │   ├── telemetry/            Collector de OpenTelemetry, Prometheus, datasource de Grafana y dashboard de RabbitMQ
@@ -138,13 +145,17 @@ Scattered/
 │   ├── consul/config.sh      Registro de RabbitMQ, SecretManager, MySql, MongoDb, Graylog y los microservicios
 │   ├── mysql/init.sql        Tabla Products + 3 productos (escritura)
 │   ├── mongodb/mongo-init.js Colección Products + 3 productos (lectura) + EventsOrders + ProductName
-│   ├── sqlserver/            preparar.sh (.env con la contraseña de sa, fuera de git) + crear-bases.sql (las 5 bases de Musa)
+│   ├── sqlserver/            preparar.sh (.env, fuera de git) + crear-bases.sql (las 5 bases de Musa) + referencia, contextos y los 89 ejercicios
+│   ├── verificacion/         levantar.sh · verificar.sh · flujos.sh · caos.sh · evidencia/ (archivo por corrida) y el resto de funciones de aptitud
+│   ├── operacion/            cola-muertos.sh (listar y reenviar con aprobación humana) · capturar-mensajes.sh · purgar-tarjetas.sh
 │   └── local-development/    up.sh (docker compose up del núcleo + config de Vault y Consul) + Scattered.Tools.Aspire (AppHost, ServiceDefaults, ejemplos)
 ├── docs/
+│   ├── musa-v2/              Scattered v2: las diez estaciones del plan FDE, decisiones, contratos, pasos y evidencia
 │   ├── flow/                 Guía del flujo paso a paso, un archivo por capítulo
 │   ├── communication/        Documentación de Shared.Communication
 │   ├── discovery/            Documentación de Shared.Discovery
 │   └── secrets/              Documentación de Shared.Secrets
+├── ARCHITECTURE.md           Módulos, decisiones, riesgos conocidos y funciones de aptitud
 ├── assets/                   Imágenes de este README
 ├── GlobalSettings.msbuild    Configuración común (net10.0, Nullable, TreatWarningsAsErrors, metadatos) de las librerías de src/Shared
 ├── docker-compose.yaml       Núcleo: RabbitMQ 4.4.2 (:5672, UI :15672) + Vault (:8200) + Consul (:8500) + MySQL (:3307) + MongoDB (:27017) + SQL Server 2022 (:1434, las 5 bases de Musa). Perfil `observabilidad`: collector (:4317) + Prometheus (:9090) + Grafana (:3000) + Zipkin (:9411). Perfil `logs`: Graylog (:9000)
@@ -168,42 +179,37 @@ DefaultScatteredWebApplication.Run(app);
 
 ## Documentación
 
-* Flujo paso a paso por capítulo - [docs/flow](docs/flow/README.md)
+* **Scattered v2 (Musa)** - [docs/musa-v2](docs/musa-v2/README.md): estaciones, decisiones, contratos, pasos y qué está demostrado
+* **Arquitectura** - [ARCHITECTURE.md](ARCHITECTURE.md)
+* **Verificación** - [tools/verificacion/README.md](tools/verificacion/README.md): cada función de aptitud y cómo correrla
+* Flujo paso a paso por capítulo del curso - [docs/flow](docs/flow/README.md)
 * Shared.Communication - [docs/communication/Readme.md](docs/communication/Readme.md)
 * Shared.Discovery - [docs/discovery/Readme.md](docs/discovery/Readme.md)
 * Shared.Secrets - [docs/secrets/Readme.md](docs/secrets/Readme.md)
 
 ## ¿Cómo ejecutar la aplicación?
 
-Hace falta [Docker](https://www.netmentor.es/curso/docker) para RabbitMQ, Vault, Consul, Graylog, MySQL y MongoDB. `up.sh` levanta los contenedores, carga los secretos en Vault y registra los servicios (también Graylog) en Consul:
+Hace falta Docker y el runtime de **ASP.NET Core 10**. Un comando levanta todo desde cero: crea el `.env` con las contraseñas, los contenedores del núcleo, las bases de Musa, los secretos en Vault, el registro en Consul, compila y arranca los 13 servicios con su log en `tools/local-development/logs/`:
 
 ```bash
-./tools/local-development/up.sh
-dotnet build Scattered.sln
-dotnet test src/Tests/Services/Orders/Scattered.Tests.Services.Orders.BusinessLogicTests
-# Los 10 servicios con su log y la verificación (requiere el runtime ASP.NET Core 10): ver tools/verificacion/README.md
-tools/verificacion/levantar.sh && tools/verificacion/flujos.sh
-curl -k -X POST https://localhost:60320/product -H 'Content-Type: application/json' \
-  -d '{"details":{"name":"Monitor 27","description":"IPS 144Hz"},"stock":7,"price":219.99}'     # 201 + ResultDto
-curl -k https://localhost:7283/order-ms/order/00000000-0000-0000-0000-000000000001                # 404 + ResultDto
+tools/verificacion/levantar.sh             # se puede repetir: solo arranca lo que no responde
+tools/verificacion/verificar.sh            # todas las funciones de aptitud, con su resumen (≈ 2 min)
+tools/verificacion/caos.sh                 # apaga RabbitMQ y servicios: 0 perdidos, 0 duplicados, stock exacto
+tools/verificacion/evidencia.sh resumen    # la última corrida de cada herramienta y el límite de fallo acumulado
+tools/verificacion/detener.sh              # detiene los servicios (no toca Docker)
+
+# Un pedido de punta a punta por el gateway público
+curl -k -X POST https://localhost:7283/api/sales/orders -H 'Content-Type: application/json' -H 'Idempotency-Key: prueba-1' \
+  -d '{"customerId":2,"branchId":1,"employeeId":1,"lines":[{"productId":1,"quantity":1}]}'
 ```
 
-Si RabbitMQ ya estaba corriendo, reinícialo (`docker restart rabbitmq`) para que cree `order-domain-queue` y los enlaces nuevos. Las UIs: Consul (:8500), Vault (:8200, token `vault-scattered-token`), RabbitMQ (:15672, `ScatteredAdmin` / `ScatteredPass`) y Graylog (:9000, `admin` / `admin`). La lista completa de comandos, el flujo end to end y los problemas conocidos están en [docs/flow/flow10.md](docs/flow/flow10.md#cómo-ejecutarla); los health checks, en [docs/flow/flow12.md](docs/flow/flow12.md#cómo-ejecutarla); trazas (Zipkin :9411), métricas (Prometheus :9090) y paneles (Grafana :3000, `admin` / `admin`), en [docs/flow/flow13.md](docs/flow/flow13.md#cómo-ejecutarla). El gateway privado necesita la cabecera `apiKey` (valor en su `appsettings.json`, ver [docs/flow/flow14.md](docs/flow/flow14.md#cómo-ejecutarla)); el ejemplo de rate limiting, en [docs/flow/flow15.md](docs/flow/flow15.md#cómo-ejecutarla). Para arrancar Products con .NET Aspire (y su dashboard), ver [docs/flow/flow16.md](docs/flow/flow16.md#cómo-ejecutarla).
+Las UIs: Consul (:8500), Vault (:8200, token `vault-scattered-token`) y RabbitMQ (:15672, `ScatteredAdmin` / `ScatteredPass`). Los perfiles opcionales `logs` (Graylog) y `observabilidad` (Zipkin, Prometheus, Grafana) no se levantan por defecto, para que el núcleo quepa en 3 GB. Cómo se ejecutaba cada capítulo del curso está en su guía de [docs/flow](docs/flow/README.md).
 
 ## Cómo evoluciona este README
 
-Al replicar un capítulo nuevo en su rama `features/flowN`, actualiza:
+Cada paso de Musa v2 actualiza, en el mismo commit, la tabla **Estado** y **Qué cambió** de este archivo, el estado de su estación y la tabla **Qué está demostrado hoy** de [docs/musa-v2/README.md](docs/musa-v2/README.md), y [ARCHITECTURE.md](ARCHITECTURE.md) si cambia la estructura. Una cifra entra aquí solo si tiene su archivo de evidencia.
 
-1. La nota inicial, la tabla **Estado de esta rama** y la sección **Qué cambió en este capítulo** (se reescribe en cada capítulo; la de los anteriores queda en su guía de `docs/flow`).
-2. El **diagrama**: edita `assets/architecture.svg` (pasa a borde continuo y etiqueta amarilla lo que ya existe) y regenera `assets/diagram.png`:
-   ```bash
-   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new \
-     --hide-scrollbars --force-device-scale-factor=2 --window-size=1400,1090 \
-     --screenshot=assets/diagram.png "file://$PWD/assets/architecture.svg"
-   ```
-3. **Progreso del curso** no se edita a mano: lo genera `tools/docs/progress.py` desde `docs/flow/chapters.json`, y los hooks de `.githooks/` lo ejecutan en cada commit y merge (actívalos una vez con `git config core.hooksPath .githooks`; ver [docs/flow](docs/flow/README.md#4-documentar-y-cerrar-el-capítulo)).
-4. El árbol de **Descripción del repositorio** y **¿Cómo ejecutar la aplicación?** (a partir del capítulo 3 hace falta `docker-compose`).
-5. Crea `docs/flow/flowN.md` con el detalle del capítulo y enlázalo desde [docs/flow/README.md](docs/flow/README.md).
+**Progreso del curso** no se edita a mano: lo genera `tools/docs/progress.py` desde `docs/flow/chapters.json`, y los hooks de `.githooks/` lo ejecutan en cada commit y merge (actívalos una vez con `git config core.hooksPath .githooks`). Cómo se documentaba cada capítulo del curso está en [docs/flow](docs/flow/README.md#4-documentar-y-cerrar-el-capítulo).
 
 ## Dale una estrella ⭐
 Si te gusta el proyecto no dudes en darle una estrella al [proyecto original](https://github.com/ElectNewt/Distribt), hacer un fork junto a una PR o incluso apoyar económicamente al autor [donando un café](https://www.buymeacoffee.com/netmentor).
