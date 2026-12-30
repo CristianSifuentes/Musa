@@ -76,7 +76,7 @@ Comprobado el 30/12/2026. El gateway público no se puede exponer tal cual:
 |---|---|
 | T2 · lo interno no se ve desde fuera | `puerta.sh`, 67 de 67, simulando el origen externo. Antes, `/swagger` y `/order-ms/swagger` respondían |
 | T3 · la web funciona por la puerta exterior | Las 39 E2E de Musa Web, sobre la web compilada y servida por el gateway |
-| T5 · en local nada cambia | EVIDENCIA |
+| T5 · en local nada cambia | [`verificar.sh`](../../tools/verificacion/evidencia/20261230-225312-verificar.json) en verde: 100 flujos y 270/270 pruebas |
 | T1 y T4 · Cloudflare pide identificarse, y el corte | **Pendientes:** necesitan el dominio. El script los comprueba al encender y corta si alguien entra sin sesión |
 
 **Límites.** Si la sesión de Access caduca con la web abierta, las peticiones fallan como si Musa no respondiera: se arregla recargando. Un invitado puede crear, cambiar y retirar datos.
