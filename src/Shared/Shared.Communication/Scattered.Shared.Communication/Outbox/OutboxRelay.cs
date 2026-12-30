@@ -14,7 +14,18 @@ namespace Scattered.Shared.Communication.Outbox;
 /// borra ni salta un mensaje sin publicar. Si cae entre publicar y marcar, el mensaje se publica otra vez con el mismo
 /// MessageIdentifier y el inbox del consumer lo ignora (3.3).
 /// </summary>
-public sealed class OutboxRelay<TMessage> : BackgroundService where TMessage : IMessage
+/// <summary>El relevo de siempre: lee el IOutboxStore registrado y publica en el exchange configurado del publicador.</summary>
+public sealed class OutboxRelay<TMessage> : OutboxRelay<TMessage, IOutboxStore> where TMessage : IMessage
+{
+    public OutboxRelay(IServiceScopeFactory scopes, ISerializer serializer, IExternalMessagePublisher<TMessage> publisher,
+        ILogger<OutboxRelay<TMessage>> logger) : base(scopes, serializer, publisher, logger) { }
+}
+
+/// <summary>
+/// Un relevo por base (paso 5, D20): un proceso con dos contextos tiene dos outbox (TStore) y publica cada uno en el
+/// exchange de su contexto (musa.&lt;context&gt;). Sin exchange, usa el que el publicador tenga configurado.
+/// </summary>
+public class OutboxRelay<TMessage, TStore> : BackgroundService where TMessage : IMessage where TStore : IOutboxStore
 {
     public static readonly TimeSpan Intervalo = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan EsperaMaxima = TimeSpan.FromSeconds(30);
@@ -23,12 +34,13 @@ public sealed class OutboxRelay<TMessage> : BackgroundService where TMessage : I
     private readonly IServiceScopeFactory _scopes;
     private readonly ISerializer _serializer;
     private readonly IExternalMessagePublisher<TMessage> _publisher;
-    private readonly ILogger<OutboxRelay<TMessage>> _logger;
+    private readonly ILogger _logger;
+    private readonly string? _exchange;
 
     public OutboxRelay(IServiceScopeFactory scopes, ISerializer serializer, IExternalMessagePublisher<TMessage> publisher,
-        ILogger<OutboxRelay<TMessage>> logger)
+        ILogger logger, string? exchange = null)
     {
-        _scopes = scopes; _serializer = serializer; _publisher = publisher; _logger = logger;
+        _scopes = scopes; _serializer = serializer; _publisher = publisher; _logger = logger; _exchange = exchange;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -56,7 +68,7 @@ public sealed class OutboxRelay<TMessage> : BackgroundService where TMessage : I
     public async Task<int> PublicarPendientes(CancellationToken cancellationToken)
     {
         using IServiceScope scope = _scopes.CreateScope();
-        var store = scope.ServiceProvider.GetRequiredService<IOutboxStore>();
+        TStore store = scope.ServiceProvider.GetRequiredService<TStore>();
         IReadOnlyList<OutboxMessage> pendientes = await store.Pending(Lote, cancellationToken);
         int publicados = 0;
         foreach (OutboxMessage pendiente in pendientes)
@@ -65,7 +77,10 @@ public sealed class OutboxRelay<TMessage> : BackgroundService where TMessage : I
             var sobre = (TMessage)_serializer.DeserializeObject(Encoding.UTF8.GetBytes(pendiente.Payload), tipo)!;
             try
             {
-                await _publisher.Publish(sobre, pendiente.RoutingKey, cancellationToken);   // vuelve cuando RabbitMQ confirma
+                if (_exchange is null)
+                    await _publisher.Publish(sobre, pendiente.RoutingKey, cancellationToken);   // vuelve cuando RabbitMQ confirma
+                else
+                    await ((IExchangePublisher<TMessage>)_publisher).PublishTo(_exchange, sobre, pendiente.RoutingKey, cancellationToken);
             }
             catch
             {
@@ -85,6 +100,17 @@ public static class OutboxDependencyInjection
     public static IServiceCollection AddOutboxRelay<TMessage>(this IServiceCollection services) where TMessage : IMessage
     {
         services.AddHostedService<OutboxRelay<TMessage>>();
+        return services;
+    }
+
+    /// <summary>Un relevo más, para el outbox TStore, que publica en «exchange» (varios por proceso: D20).</summary>
+    public static IServiceCollection AddOutboxRelay<TMessage, TStore>(this IServiceCollection services, string exchange)
+        where TMessage : IMessage where TStore : IOutboxStore
+    {
+        services.AddSingleton<IHostedService>(sp => new OutboxRelay<TMessage, TStore>(
+            sp.GetRequiredService<IServiceScopeFactory>(), sp.GetRequiredService<ISerializer>(),
+            sp.GetRequiredService<IExternalMessagePublisher<TMessage>>(),
+            sp.GetRequiredService<ILoggerFactory>().CreateLogger($"OutboxRelay[{exchange}]"), exchange));
         return services;
     }
 }

@@ -7,7 +7,7 @@ using RabbitMQ.Client;
 
 namespace Scattered.Shared.Communication.RabbitMQ.Publisher;
 
-public class RabbitMQMessagePublisher<TMessage> : IExternalMessagePublisher<TMessage>
+public class RabbitMQMessagePublisher<TMessage> : IExternalMessagePublisher<TMessage>, IExchangePublisher<TMessage>
     where TMessage : IMessage
 {
     private readonly ISerializer _serializer;
@@ -44,6 +44,16 @@ public class RabbitMQMessagePublisher<TMessage> : IExternalMessagePublisher<TMes
         return Task.CompletedTask;
     }
 
+    public Task PublishTo(string exchange, TMessage message, string? routingKey = null, CancellationToken cancellationToken = default)
+    {
+        using IConnection connection = _connectionFactory.CreateConnection();
+        using IModel model = connection.CreateModel();
+        model.ConfirmSelect();
+        PublishSingle(message, model, routingKey, exchange);
+        model.WaitForConfirmsOrDie(Confirmacion);
+        return Task.CompletedTask;
+    }
+
     public Task PublishMany(IEnumerable<TMessage> messages, string? routingKey = null, CancellationToken cancellationToken = default)
     {
         using IConnection connection = _connectionFactory.CreateConnection();
@@ -60,13 +70,13 @@ public class RabbitMQMessagePublisher<TMessage> : IExternalMessagePublisher<TMes
 
 
    
-    private void PublishSingle(TMessage message, IModel model, string? routingKey)
+    private void PublishSingle(TMessage message, IModel model, string? routingKey, string? exchange = null)
     {
         var properties = model.CreateBasicProperties();
         properties.Persistent = true; 
         properties.Type = RemoveVersion(message.GetType());
 
-        model.BasicPublish(exchange: GetCorrectExchange(),
+        model.BasicPublish(exchange: exchange ?? GetCorrectExchange(),
             routingKey: routingKey ?? "",
             basicProperties: properties,
             body: _serializer.SerializeObjectToByteArray(message));

@@ -25,9 +25,15 @@ public class TestOutbox
         public Task MarkFailedAttempt(string id, CancellationToken c = default) { Filas.Single(f => f.Id == id).Attempts++; return Task.CompletedTask; }
     }
 
-    private sealed class PublicadorFalso : IExternalMessagePublisher<DomainMessage>
+    private sealed class PublicadorFalso : IExternalMessagePublisher<DomainMessage>, IExchangePublisher<DomainMessage>
     {
         public readonly List<(DomainMessage Mensaje, string? Clave)> Publicados = new();
+        public readonly List<string> Exchanges = new();
+        public Task PublishTo(string exchange, DomainMessage message, string? routingKey = null, CancellationToken c = default)
+        {
+            Exchanges.Add(exchange);
+            return Publish(message, routingKey, c);
+        }
         public int FallarDesde = int.MaxValue;   // a partir de qué publicación «RabbitMQ no confirma»
         public Task Publish(DomainMessage message, string? routingKey = null, CancellationToken c = default)
         {
@@ -109,4 +115,20 @@ public class TestOutbox
 
     private static string Id(AlmacenFalso almacen, int productoId) =>
         almacen.Filas.Single(f => f.Payload.Contains($"\"Id\":{productoId}")).Id;
+
+    /// <summary>Un proceso con dos contextos (D20): cada relevo lee SU outbox y publica en SU exchange.</summary>
+    [Fact]
+    public async Task R_outbox_un_relevo_por_contexto_publica_en_su_propio_exchange()
+    {
+        var almacen = new AlmacenFalso();
+        almacen.Filas.Add(Fila(1, 10));
+        var servicios = new ServiceCollection().AddSingleton(almacen).BuildServiceProvider();
+        var publicador = new PublicadorFalso();
+        var relevo = new OutboxRelay<DomainMessage, AlmacenFalso>(servicios.GetRequiredService<IServiceScopeFactory>(), _serializador,
+            publicador, NullLogger.Instance, "musa.organization");
+
+        Assert.Equal(1, await relevo.PublicarPendientes(CancellationToken.None));
+        Assert.Equal(new[] { "musa.organization" }, publicador.Exchanges);
+        Assert.NotNull(almacen.Filas[0].PublishedUtc);
+    }
 }
