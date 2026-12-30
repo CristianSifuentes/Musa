@@ -171,6 +171,19 @@ Construido: `retire` y `reactivate` de países, sus dos eventos, la copia de Cus
 
 **Pendiente:** la revisión de accesibilidad completa y el CI, en la fase 6. Cada corrida E2E gasta 3 de los 676 códigos de país posibles, porque Musa no borra.
 
+### Fase 3 · Sucursales, empleados, tipos de cliente y clientes (`musa-web`, `4e3ce1c`)
+
+| Comprobación | Resultado |
+|---|---|
+| Pruebas unitarias | 45 de 45 |
+| E2E contra Musa real | 18 de 18, con las 8 de Países como red de la refactorización |
+| Crear, editar, retirar y reactivar | Sucursales, tipos de cliente y clientes; en empleados se probó hasta retirar |
+| Clientes, paginados por Musa (D30) | La búsqueda, los filtros y el total coinciden con la API |
+| W3 en la interfaz | Lo retirado no se ofrece en altas y se conserva donde ya estaba; si se retira con el formulario abierto, el error sale en su campo |
+| Datos de SQLDeep | `datos.sh`, 16 de 16 después de las pruebas |
+
+**Límites.** Sucursales, empleados y clientes se retiran con un `PUT` de la fila entera. Musa Web la relee justo antes, pero dos personas que editen a la vez el mismo registro siguen pudiendo pisarse: gana la última. Evitarlo exige una versión por fila en Musa. Además, Musa acepta un empleado nuevo en una sucursal retirada: solo la interfaz lo evita.
+
 ## Preguntas para el decisor
 
 1. **¿En qué moneda están los precios?** Ningún documento lo dice; van de 1,00 a 4 810,87. Mientras tanto se muestran sin símbolo.
@@ -182,5 +195,5 @@ Respondidas el 30/12/2026: D28 a D31, firmadas.
 | | |
 |---|---|
 | Comprobado | La API completa de la fase 1, con W2, W3 y W4 en verde |
-| Comprobado | La base de Angular y Países, de punta a punta |
-| Pendiente | La moneda; W1 y las fases 3 a 6 |
+| Comprobado | En Angular, cinco de las nueve tablas de punta a punta |
+| Pendiente | La moneda; W1 y las fases 4 a 6 |
