@@ -47,3 +47,4 @@ lista, no falla, y pasa a `activa` en el commit del paso que la construye.
 | R-motivo-visible | Un pedido cancelado o fallido devuelve su motivo | Musa Web, estación 2 | Musa Web 1 | activa |
 | R-ajuste-atomico | Los ajustes de stock simultáneos se suman todos, no pisan las reservas y nunca dejan un negativo | D32, D5 | Musa Web 4 | activa |
 | R-motivo-del-ajuste | Cada ajuste manual aceptado deja su motivo, con el stock anterior y el nuevo; uno rechazado no deja nada | D33, spec §5 | Musa Web | activa |
+| R-puerta-exterior | Desde fuera de la Mac solo existen la web, /health y las cuatro APIs que usa; lo demás es 404 o la página | D34, escenario T2 | Túnel | activa |

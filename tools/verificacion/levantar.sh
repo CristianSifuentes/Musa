@@ -74,6 +74,9 @@ else
 fi
 
 echo "== Servicios"
+# Musa Web (D34): si está compilada, el gateway público la sirve en https://localhost:7283. Su carpeta se puede cambiar.
+export Web__Root="${MUSA_WEB_DIST:-$RAIZ/../../angular/musa-web/dist/musa-web/browser}"
+[ -f "$Web__Root/index.html" ] && echo "  Musa Web → https://localhost:7283" || echo "  Musa Web sin compilar: el gateway no la sirve (npm run build en su repositorio)"
 # Telemetría: desde el capítulo 16 los servicios usan los ServiceDefaults de Aspire, que solo exportan por OTLP si existe
 # OTEL_EXPORTER_OTLP_ENDPOINT (Aspire la define; un dotnet run suelto, no). Si el perfil «observabilidad» está encendido,
 # se apunta al collector; si no, no se define y los servicios no intentan exportar.

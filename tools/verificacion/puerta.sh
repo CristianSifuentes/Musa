@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# La puerta exterior (D34, R-puerta-exterior) en vivo: pide al gateway como si viniera de internet, cambiando solo el nombre
+# pedido, y comprueba que lo interno no se ve y que en local todo sigue igual. Solo lee. No necesita el túnel.
+#   tools/verificacion/puerta.sh        sale con 1 si algo no es como debe
+set -uo pipefail
+G=https://localhost:7283; ok=0; mal=0
+probar() {   # $1 desde (fuera|marcado|local), $2 método, $3 ruta, $4 estado, $5 qué: web (la página), json o - (da igual)
+  local cab=(); [ "$1" = fuera ] && cab=(-H 'Host: musa.ejemplo.com'); [ "$1" = marcado ] && cab=(-H 'Cf-Connecting-Ip: 203.0.113.9')
+  local r estado cuerpo que=otro
+  r=$(curl -sk --path-as-is -m 20 -X "$2" ${cab[@]+"${cab[@]}"} -w '\n%{http_code}' "$G$3"); estado=${r##*$'\n'}; cuerpo=${r%$'\n'*}
+  case "$cuerpo" in *'<app-root'*) que=web;; '['*|'{'*) que=json;; esac
+  if [ "$estado" = "$4" ] && { [ "$5" = - ] || [ "$5" = "$que" ]; }; then ok=$((ok+1)); else mal=$((mal+1)); echo "  FALLA  $1 $2 $3: $estado $que (esperado $4 $5)"; fi
+}
+for d in fuera marcado; do
+  for ruta in / /orders /countries/new /swagger /Swagger /health-ui /healthchecks-api /order-ms/health-ui /order-ms/order/x \
+              /product-ms/health //swagger /%73wagger /api/../swagger; do probar $d GET "$ruta" 200 web; done   # solo la página de la web
+  for ruta in /swagger/index.html /swagger/v1/swagger.json /order-ms/swagger/index.html /no-existe.js /..%2f..%2fpackage.json; do probar $d GET "$ruta" 404 -; done
+  for ruta in /api/catalog/reservations /api/sales/copies /api/nueva /api; do probar $d GET "$ruta" 404 -; done
+  for ruta in /subscribe /order-ms/order/create /; do probar $d POST "$ruta" 404 -; done
+  probar $d GET /api/catalog/categories 200 json; probar $d GET /api/organization/countries 200 json
+  probar $d GET '/api/customers/customers?pageSize=1' 200 json; probar $d GET '/api/sales/orders?pageSize=1' 200 json; probar $d GET /health 200 json
+done
+probar local GET / 200 web; probar local GET /orders 200 web; probar local GET /swagger/index.html 200 -; probar local GET /health-ui 200 -
+probar local GET /order-ms/health 200 json; probar local GET /api/sales/copies 404 -; probar local GET /api/catalog/categories 200 json
+echo "Resultado: $ok/$((ok+mal)) como se esperaba$( [ $mal -gt 0 ] && echo ", $mal FALLA")"; [ $mal -eq 0 ]
