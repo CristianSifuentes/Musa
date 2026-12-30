@@ -125,7 +125,7 @@ Medido después de fijarlo, con D25 y sin D26 ([`20261230-101339`](../../tools/v
 
 | # | Propuesta | Por qué |
 |---|---|---|
-| Firma de D25 | **Firmada por Cristian Sifuentes el 30/12/2026** | Construida y medida |
+| D25 | **Firmada y cerrada por Cristian Sifuentes el 30/12/2026**, sobre `86ce7d1` con evidencia (secciones 4 y 5) | Hecho |
 | Firma de D26 | Aceptar la caché compartida para MongoDB | Construida y medida (sección 7): Vault de 2 820 a 0–6 peticiones por corrida |
 | D27 (propuesta) | Que Sales libere la reserva cuando se rinde por tiempo (o pregunte a Catalog antes de responder 503), en lugar de esperar 15 minutos | 11 unidades retenidas 15 minutos en la primera corrida tras reiniciar |
 | Arranque en frío | Diagnosticar por qué la primera corrida tras reiniciar es lenta (medir Catalog por separado, calentar antes de abrir el tráfico) | Explica, como hipótesis, el 503 de D26 y el p95 de D25 |
@@ -133,6 +133,6 @@ Medido después de fijarlo, con D25 y sin D26 ([`20261230-101339`](../../tools/v
 
 ## Puerta de salida
 
-**No cruzada (30/12/2026).** Cumple: 0 errores de servidor e integridad en todas las corridas con D25, `verificar.sh` en verde, el fallo encontrado tiene su decisión, su regla y su prueba vista fallar. Falta: el p95 en todas las corridas. D25 firmada el 30/12/2026.
+**No cruzada (30/12/2026).** Cumple: 0 errores de servidor e integridad en todas las corridas con D25, `verificar.sh` en verde, el fallo encontrado tiene su decisión, su regla y su prueba vista fallar. Falta: el p95 en todas las corridas y D26 (contrapeso en rojo, sección 7). **D25, cerrada el 30/12/2026.**
 
 Se cruza cuando, sobre un mismo commit y con evidencia: el escenario C1 cumple todos sus umbrales, `verificar.sh` está en verde, cada fallo encontrado tiene su decisión, su regla y su prueba vista fallar, y el README dice lo que quedó demostrado y lo que no.
