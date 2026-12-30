@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# Función de aptitud «Entrega confiable» (ARCHITECTURE.md; criterio de éxito 2; meta del paso 3): apagar RabbitMQ o un
+# servicio durante la operación no pierde ni duplica ningún mensaje.
+#   Fase A · RabbitMQ caído: crea productos y pedidos, apaga RabbitMQ a la mitad, sigue creando y lo vuelve a prender.
+#   Fase B · un consumer caído: detiene Orders.Consumer, crea pedidos y lo vuelve a arrancar.
+#   Al final: cada producto en la vista de lectura, cada pedido recibido por Orders.Consumer EXACTAMENTE una vez, 0
+#   pendientes en los outbox (MySQL y Mongo) y 0 mensajes en las colas de muertos.
+#   tools/verificacion/caos.sh [N]                N operaciones por tipo y fase (por defecto 6)
+#   tools/verificacion/caos.sh --autoprueba [N]   prueba la prueba: borra a propósito un mensaje pendiente del outbox mientras
+#                                                 RabbitMQ está caído (la pérdida que el outbox evita) y exige detectarla
+# Sale con 1 ante cualquier pérdida o duplicado. Apaga y prende RabbitMQ: no corre dentro de verificar.sh, sino en cada
+# cambio de la mensajería. Necesita el sistema levantado (levantar.sh).
+set -uo pipefail
+source "$(dirname "$0")/servicios.sh"
+cd "$RAIZ"
+AUTOPRUEBA=0; [ "${1:-}" = "--autoprueba" ] && { AUTOPRUEBA=1; shift; }
+N="${1:-6}"
+ESPERA_MAXIMA=180   # segundos para que todo llegue después de restablecer
+[ "${AUTOPRUEBA:-0}" = 1 ] && ESPERA_MAXIMA=45   # lo saboteado no llegará nunca: no hace falta esperar 3 min
+LOG_ORDERS="$LOGS/Scattered.Services.Orders.Consumer.log"
+marca="caos-$(date +%s)"
+productos=(); pedidos=()
+fallas=0
+
+producto() {   # crea un producto y deja su id en $id
+  local r; r=$(curl -sk --max-time 30 -X POST https://localhost:60320/product -H 'Content-Type: application/json' \
+    -d "{\"details\":{\"name\":\"$marca $1\",\"description\":\"caos\"},\"stock\":1,\"price\":1.00}")
+  id=$(echo "$r" | python3 -I -c 'import json,sys;print(json.load(sys.stdin)["value"]["url"].rsplit("/",1)[1])' 2>/dev/null)
+  [ -n "$id" ] && productos+=("$id") || { echo "  FALLA  no se pudo crear el producto $1: ${r:0:120}"; fallas=$((fallas+1)); }
+}
+pedido() {     # crea un pedido y deja su id en $id
+  local r; r=$(curl -sk --max-time 30 -X POST https://localhost:60220/order/create -H 'Content-Type: application/json' \
+    -d '{"deliveryDetails":{"street":"Calle Caos","city":"Lima","country":"Perú"},"paymentInformation":{"cardNumber":"4111111111111111","expireDate":"12/30","security":"123"},"products":[{"productId":1,"quantity":1}]}')
+  id=$(echo "$r" | python3 -I -c 'import json,sys;print(json.load(sys.stdin)["value"]["orderId"])' 2>/dev/null)
+  [ -n "$id" ] && pedidos+=("$id") || { echo "  FALLA  no se pudo crear el pedido $1: ${r:0:120}"; fallas=$((fallas+1)); }
+}
+sano() { [ "$(curl -sk -o /dev/null -w '%{http_code}' --max-time 5 "$1/health")" = "200" ]; }
+
+echo "== Fase A · RabbitMQ caído a mitad de $((2*N)) operaciones"
+for i in $(seq 1 "$N"); do
+  [ "$i" -eq $((N/2+1)) ] && { docker stop rabbitmq >/dev/null; echo "  RabbitMQ apagado tras $((i-1)) productos y pedidos"; }
+  producto "A$i"; pedido "A$i"
+done
+if [ "$AUTOPRUEBA" = 1 ]; then   # sabotaje: la pérdida que el outbox evita
+  docker exec MySql mysql -uscatteredUser -pscatteredPassword scattered -e \
+    "DELETE FROM Outbox WHERE PublishedUtc IS NULL ORDER BY CreatedUtc DESC LIMIT 1" 2>/dev/null
+  echo "  AUTOPRUEBA: borrado a propósito el mensaje pendiente del último producto"
+fi
+sleep 5
+docker start rabbitmq >/dev/null && echo "  RabbitMQ prendido"
+
+echo "== Fase B · Orders.Consumer caído"
+until sano https://localhost:60220; do sleep 2; done   # Orders vuelve a responder (health incluye RabbitMQ)
+pkill -f 'net10.0/Scattered.Services.Orders.Consumer$'; pkill -f 'Scattered.Services.Orders.Consumer --launch-profile'
+echo "  Orders.Consumer detenido"
+for i in $(seq 1 "$N"); do pedido "B$i"; done
+cp "$LOG_ORDERS" "$LOG_ORDERS.antes-caos" 2>/dev/null   # levantar.sh reescribe el log al arrancarlo
+tools/verificacion/levantar.sh > /dev/null 2>&1
+cat "$LOG_ORDERS.antes-caos" "$LOG_ORDERS" > "$LOG_ORDERS.caos" 2>/dev/null
+echo "  Orders.Consumer arrancado de nuevo"
+
+echo "== Esperando a que todo llegue (hasta $ESPERA_MAXIMA s)"
+pendientes_outbox() {
+  local mysql mongo
+  mysql=$(docker exec MySql mysql -uscatteredUser -pscatteredPassword scattered -N -e "SELECT COUNT(*) FROM Outbox WHERE PublishedUtc IS NULL" 2>/dev/null)
+  mongo=$(docker exec MongoDb mongosh -u scatteredUser -p scatteredPassword --authenticationDatabase admin --quiet scattered \
+    --eval "print(db.EventsOrders.countDocuments({'Outbox':{\$exists:true},'Outbox.PublishedUtc':null}))" 2>/dev/null)
+  echo "$((${mysql:-99} + ${mongo:-99}))"
+}
+inicio=$(date +%s)
+while :; do
+  faltan=0
+  for p in "${productos[@]}"; do [ "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost:60321/product/$p)" = 200 ] || faltan=$((faltan+1)); done
+  cat "$LOG_ORDERS.antes-caos" "$LOG_ORDERS" > "$LOG_ORDERS.caos" 2>/dev/null
+  for o in "${pedidos[@]}"; do grep -q "Order $o created" "$LOG_ORDERS.caos" || faltan=$((faltan+1)); done
+  [ "$faltan" -eq 0 ] && [ "$(pendientes_outbox)" = "0" ] && break
+  [ $(( $(date +%s) - inicio )) -ge $ESPERA_MAXIMA ] && break
+  sleep 3
+done
+echo "  tardó $(( $(date +%s) - inicio )) s"
+
+echo "== Resultado"
+perdidos=0; duplicados=0
+for p in "${productos[@]}"; do
+  [ "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost:60321/product/$p)" = 200 ] || { perdidos=$((perdidos+1)); echo "  PERDIDO  producto $p"; }
+done
+for o in "${pedidos[@]}"; do
+  n=$(grep -c "Order $o created" "$LOG_ORDERS.caos")
+  [ "$n" -eq 0 ] && { perdidos=$((perdidos+1)); echo "  PERDIDO  pedido $o"; }
+  [ "$n" -gt 1 ] && { duplicados=$((duplicados+1)); echo "  DUPLICADO pedido $o ($n veces)"; }
+done
+outbox=$(pendientes_outbox)
+muertos=$(tools/operacion/cola-muertos.sh listar | sed -n 's/^Total en colas de muertos: //p')
+echo "  productos: ${#productos[@]} · pedidos: ${#pedidos[@]}"
+echo "  perdidos: $perdidos · duplicados: $duplicados · pendientes en outbox: $outbox · en colas de muertos: $muertos"
+rm -f "$LOG_ORDERS.antes-caos"
+if [ "$AUTOPRUEBA" = 1 ]; then
+  [ "$perdidos" -ge 1 ] && { echo "Resultado: OK (autoprueba), la pérdida provocada se detectó"; exit 0; }
+  echo "Resultado: FALLA (autoprueba), la pérdida provocada NO se detectó: la prueba no sirve"; exit 1
+fi
+if [ "$fallas" -eq 0 ] && [ "$perdidos" -eq 0 ] && [ "$duplicados" -eq 0 ] && [ "$outbox" = "0" ] && [ "${muertos:-1}" = "0" ]; then
+  echo "Resultado: OK, 0 perdidos y 0 duplicados con RabbitMQ y un consumer caídos"; exit 0
+fi
+echo "Resultado: FALLA"; exit 1
