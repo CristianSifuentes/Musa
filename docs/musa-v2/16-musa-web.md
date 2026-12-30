@@ -2,7 +2,7 @@
 
 [← Musa v2](README.md) · [Spec](05-spec.md) · [Contratos](05-contratos.md) · Plan FDE v7, estaciones 1 a 6
 
-**Fase 0: intención y contrato.** Se escribió antes de construir. **Estado:** el decisor pidió seguir el 30/12/2026 y la fase 1 está en marcha ([resultados](#resultados)). **D28 a D31, firmadas el mismo día** ([04-decisiones.md](04-decisiones.md)). La moneda sigue sin respuesta: los precios se muestran sin símbolo.
+**Fase 0: intención y contrato.** Se escribió antes de construir. **Estado:** el decisor pidió seguir el 30/12/2026 y la fase 1 está en marcha ([resultados](#resultados)). **D28 a D31, firmadas el mismo día** ([04-decisiones.md](04-decisiones.md)). Los precios se muestran sin símbolo, por decisión del mismo día. **D32, sobre un defecto del stock, está pendiente.**
 
 ## Estación 1 · Intención
 
@@ -184,16 +184,39 @@ Construido: `retire` y `reactivate` de países, sus dos eventos, la copia de Cus
 
 **Límites.** Sucursales, empleados y clientes se retiran con un `PUT` de la fila entera. Musa Web la relee justo antes, pero dos personas que editen a la vez el mismo registro siguen pudiendo pisarse: gana la última. Evitarlo exige una versión por fila en Musa. Además, Musa acepta un empleado nuevo en una sucursal retirada: solo la interfaz lo evita.
 
+### Fase 4 · Categorías y productos (`musa-web`, `3c6b734`)
+
+| Comprobación | Resultado |
+|---|---|
+| Pruebas unitarias | 57 de 57 |
+| E2E contra Musa real | 26 de 26 |
+| Productos | Crear, editar, cambiar precio, ajustar stock, retirar y reactivar. Editar los detalles no toca ni el precio ni el stock |
+| Doble clic al ajustar stock | Un solo ajuste |
+| Moneda | Decidido el 30/12/2026: sin símbolo |
+| Datos de SQLDeep | `datos.sh`, 16 de 16 después de las pruebas |
+
+## Defecto encontrado en Musa: dos ajustes de stock a la vez se pisan
+
+**Comprobado el 30/12/2026** con un producto nuevo: 100 ajustes de +1, 20 a la vez. Musa respondió `200` a los 100 y el stock quedó en **35**. Es anterior a Musa Web.
+
+**Causa, leída en el código.** `AjustarStock` (`Escrituras.cs`) lee el producto, suma en memoria y escribe el total. Las reservas de pedidos suman dentro del propio `UPDATE`, y por eso no se pisan entre ellas. Un ajuste manual sí puede pisar una reserva que entre en medio.
+
+**Consecuencia probable, sin comprobar:** si el ajuste borra lo que descontó un pedido, se puede vender lo que no hay. D5 promete lo contrario.
+
+**Propuesta, D32, pendiente de firma:** el ajuste usa el mismo `UPDATE` atómico que las reservas, y el evento lleva los valores que devuelve la base. Descartado: bloquear la fila al leer (más esperas para lo mismo) o añadir una versión por fila (el operador tendría que reintentar una suma que no choca). **Regla:** `R-ajuste-atomico`, 100 ajustes simultáneos de +1 suman 100, y ajustar mientras se reserva no pierde ninguna unidad. Se vería fallar antes de corregir.
+
+**También:** Musa exige el motivo del ajuste, pero no lo guarda. El evento sale siempre con `Adjustment`.
+
 ## Preguntas para el decisor
 
-1. **¿En qué moneda están los precios?** Ningún documento lo dice; van de 1,00 a 4 810,87. Mientras tanto se muestran sin símbolo.
+1. **¿Se firma D32** y se corrige antes de la fase 5? Los pedidos dependen de que el stock sea cierto.
 
-Respondidas el 30/12/2026: D28 a D31, firmadas.
+Respondidas el 30/12/2026: D28 a D31, firmadas; moneda, sin símbolo.
 
 ## Estado
 
 | | |
 |---|---|
 | Comprobado | La API completa de la fase 1, con W2, W3 y W4 en verde |
-| Comprobado | En Angular, cinco de las nueve tablas de punta a punta |
-| Pendiente | La moneda; W1 y las fases 4 a 6 |
+| Comprobado | En Angular, los siete maestros de punta a punta |
+| Pendiente | D32; W1 y las fases 5 y 6 (pedidos y cierre) |
