@@ -9,6 +9,12 @@ public class TestReglas
     private static NewProduct Valido() => new("PINT-999", "Óleo de prueba", 1, 100m, 5, null);
 
     [Theory]
+    [InlineData(255, true)]
+    [InlineData(256, false)]
+    public void R_motivo_del_ajuste_cabe_en_la_base(int largo, bool valido) =>
+        Assert.Equal(valido, !Reglas.Validar(new StockAdjustment(1, new string('x', largo)), stockActual: 0).ContainsKey("Reason"));
+
+    [Theory]
     [InlineData(null, false, false)]   // alta con una categoría retirada
     [InlineData(7, false, false)]      // cambio hacia una retirada
     [InlineData(5, false, true)]       // ya la tenía

@@ -86,6 +86,8 @@ public static class Escrituras
             if (await MovimientoDeStock.Mover(db, db.Database.CurrentTransaction!, id, a.Delta, soloActivos: false) is not { } m)
                 return Results.ValidationProblem(Reglas.Validar(a, (await Leer())!.Stock) is { Count: > 0 } ahora
                     ? ahora : new() { ["Delta"] = ["El stock cambió a la vez: vuelve a intentarlo."] });
+            db.StockAdjustments.Add(new StockAdjustmentEntry { ProductId = id, Delta = a.Delta, OldStock = m.anterior, NewStock = m.nuevo,
+                Reason = a.Reason.Trim(), CreatedUtc = DateTime.UtcNow });   // D33, en la misma transacción que el ajuste
             db.Outbox.Add(Mensaje(new StockChanged(id, m.anterior, m.nuevo, "Adjustment", null), s));
             await db.SaveChangesAsync();
             (p.Stock, p.Price) = (m.nuevo, m.precio);

@@ -97,4 +97,21 @@ public class TestReservasEnVivo
         Assert.Equal(20, r.Count(x => x.StatusCode == HttpStatusCode.BadRequest));
         Assert.Equal(0, await Stock(id));
     }
+
+    [Fact]
+    public async Task R_motivo_del_ajuste_se_guarda_con_el_antes_y_el_despues_y_un_rechazo_no_deja_nada()
+    {
+        int id = await Producto(stock: 5);
+        string ruta = $"/api/catalog/products/{id}/stock-adjustments";
+        Assert.Equal(HttpStatusCode.OK, (await Http.PutAsJsonAsync($"/api/catalog/products/{id}/stock", new { delta = -2, reason = " Rotura en el traslado " })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Http.PutAsJsonAsync($"/api/catalog/products/{id}/stock", new { delta = 4, reason = "Inventario" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Http.PutAsJsonAsync($"/api/catalog/products/{id}/stock", new { delta = -99, reason = "No cabe" })).StatusCode);
+
+        HttpResponseMessage r = await Http.GetAsync(ruta);
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var filas = (await r.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray().Select(f => (f.GetProperty("delta").GetInt32(),
+            f.GetProperty("oldStock").GetInt32(), f.GetProperty("newStock").GetInt32(), f.GetProperty("reason").GetString())).ToList();
+        Assert.Equal([(4, 3, 7, "Inventario"), (-2, 5, 3, "Rotura en el traslado")], filas);   // el más reciente primero
+        Assert.Equal(HttpStatusCode.NotFound, (await Http.GetAsync("/api/catalog/products/999999/stock-adjustments")).StatusCode);
+    }
 }

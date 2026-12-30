@@ -13,7 +13,7 @@ public record NewCategory(string Name, string? Description);
 /// <summary>Errores por campo, en la forma de ProblemDetails (ValidationProblem). Vacío = válido.</summary>
 public static class Reglas
 {
-    public const int LargoCodigo = 20, LargoNombre = 120, LargoNombreCategoria = 60, LargoDescripcionCategoria = 255;
+    public const int LargoCodigo = 20, LargoNombre = 120, LargoNombreCategoria = 60, LargoDescripcionCategoria = 255, LargoMotivo = 255;
 
     public static Dictionary<string, string[]> Validar(NewProduct p)
     {
@@ -44,6 +44,7 @@ public static class Reglas
         if (a.Delta == 0) e["Delta"] = ["Un ajuste de 0 no cambia nada."];
         if (stockActual + a.Delta < 0) e["Delta"] = [$"Dejaría el stock en {stockActual + a.Delta}: no puede ser negativo."];
         if (string.IsNullOrWhiteSpace(a.Reason)) e["Reason"] = ["Todo ajuste de stock lleva motivo."];
+        else if (a.Reason.Trim().Length > LargoMotivo) e["Reason"] = [$"El motivo tiene como máximo {LargoMotivo} caracteres."];
         return e;
     }
 

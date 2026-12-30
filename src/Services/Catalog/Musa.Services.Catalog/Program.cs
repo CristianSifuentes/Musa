@@ -31,6 +31,13 @@ app.MapGet("/api/catalog/products/{id:int}", async (int id, CatalogDb db) =>
         ? Results.Ok(producto)
         : Results.Problem(statusCode: 404, title: $"No existe el producto {id}"));
 
+// D33: los últimos ajustes manuales de un producto, con su motivo. Lo que mueven los pedidos no está aquí.
+app.MapGet("/api/catalog/products/{id:int}/stock-adjustments", async (int id, CatalogDb db) =>
+    await db.Products.AnyAsync(p => p.ProductId == id)
+        ? Results.Ok(await db.StockAdjustments.AsNoTracking().Where(a => a.ProductId == id).OrderByDescending(a => a.StockAdjustmentId).Take(50)
+            .Select(a => new { a.StockAdjustmentId, a.Delta, a.OldStock, a.NewStock, a.Reason, CreatedUtc = DateTime.SpecifyKind(a.CreatedUtc, DateTimeKind.Utc) }).ToListAsync())
+        : Results.Problem(statusCode: 404, title: $"No existe el producto {id}"));
+
 app.MapGet("/api/catalog/categories", async (CatalogDb db) =>
     await db.Categories.AsNoTracking().OrderBy(c => c.CategoryId).ToListAsync());
 

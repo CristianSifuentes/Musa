@@ -68,3 +68,16 @@ CREATE TABLE dbo.Inbox (
     CONSTRAINT PK_Inbox PRIMARY KEY (Consumer, MessageIdentifier)
 );
 GO
+-- D33: every accepted manual stock adjustment keeps its reason. Append-only. What orders move is in Reservations.
+IF OBJECT_ID(N'dbo.StockAdjustments', N'U') IS NULL
+CREATE TABLE dbo.StockAdjustments (
+    StockAdjustmentId INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_StockAdjustments PRIMARY KEY,
+    ProductId         INT           NOT NULL CONSTRAINT FK_StockAdjustments_Products REFERENCES dbo.Products(ProductId),
+    Delta             INT           NOT NULL CONSTRAINT CK_StockAdjustments_Delta CHECK (Delta <> 0),
+    OldStock          INT           NOT NULL,
+    NewStock          INT           NOT NULL,
+    Reason            NVARCHAR(255) NOT NULL,
+    CreatedUtc        DATETIME2(3)  NOT NULL,
+    INDEX IX_StockAdjustments_Product (ProductId, StockAdjustmentId DESC)
+);
+GO

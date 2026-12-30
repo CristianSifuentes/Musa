@@ -14,6 +14,7 @@ public class CatalogDb(DbContextOptions<CatalogDb> options) : DbContext(options)
     public DbSet<ReservationLine> ReservationLines => Set<ReservationLine>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Product> Products => Set<Product>();
+    public DbSet<StockAdjustmentEntry> StockAdjustments => Set<StockAdjustmentEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -24,6 +25,7 @@ public class CatalogDb(DbContextOptions<CatalogDb> options) : DbContext(options)
             e.HasKey(p => p.ProductId);
             e.Property(p => p.Price).HasPrecision(10, 2);
         });
+        modelBuilder.Entity<StockAdjustmentEntry>(e => { e.ToTable("StockAdjustments"); e.HasKey(a => a.StockAdjustmentId); });
         modelBuilder.Entity<OutboxMessage>(e => { e.ToTable("Outbox"); e.HasKey(m => m.Id); });
         modelBuilder.Entity<Reservation>(e => { e.ToTable("Reservations"); e.HasKey(r => r.OrderId); e.Property(r => r.OrderId).ValueGeneratedNever(); });
         modelBuilder.Entity<ReservationLine>(e =>
@@ -66,6 +68,18 @@ public class Product
     public int Stock { get; set; }
     public string? Description { get; set; }
     public bool IsActive { get; set; }
+}
+
+/// <summary>Un ajuste manual aceptado, con su motivo (D33). Solo se agrega: no se edita ni se borra.</summary>
+public class StockAdjustmentEntry
+{
+    public int StockAdjustmentId { get; set; }
+    public int ProductId { get; set; }
+    public int Delta { get; set; }
+    public int OldStock { get; set; }
+    public int NewStock { get; set; }
+    public string Reason { get; set; } = null!;
+    public DateTime CreatedUtc { get; set; }
 }
 
 public class Reservation
