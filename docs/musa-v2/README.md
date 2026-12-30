@@ -18,7 +18,7 @@ El trabajo sigue el *Plan estratégico FDE* (v4 desde el 29/12/2026, `Plan-estra
 | 7 · Construir, paso 4 · Catalog | [Plan](09-paso4-catalogo.md): servicio nuevo (D22), escrituras con outbox, reserva atómica que vence | **Completo** (29/12/2026) |
 | 7 · Construir, paso 5 · Customers + Organization | [Resumen](10-paso5-clientes-organizacion.md): un proceso, dos contextos (D20), escrituras con outbox a su exchange | **Completo** (29/12/2026) |
 | 7 · Construir, paso 6 · Sales | [Plan](11-paso6-ventas.md): servicio nuevo (D23), copias locales, saga, estados | **Completo** (29/12/2026) |
-| 8 · Evaluar y blindar | Funciones de aptitud con archivo de evidencia por corrida (anexo P): `verificar.sh` y `caos.sh`, las reglas activas como invariantes | **En curso** |
+| 8 · Evaluar y blindar | [Suite, invariantes y evidencia](12-estacion8-evaluar.md): funciones de aptitud con archivo de evidencia por corrida (anexo P): `verificar.sh` y `caos.sh`, las reglas activas como invariantes | **En curso** |
 | 9 · Integrar y desplegar | Contracción por escalones (anexo O): Sales y Catalog sustituyen a Orders y Products en sombra, luego limitado y completo, con interruptor para volver | Pendiente; requiere decisión (D24) |
 | 10 · Medir y cerrar | Criterio de éxito de la estación 1 contra la línea base del paso 1.1 (anexo M) | Pendiente |
 

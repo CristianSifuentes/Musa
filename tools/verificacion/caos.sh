@@ -137,6 +137,11 @@ muertos=$(tools/operacion/cola-muertos.sh listar | sed -n 's/^Total en colas de 
 echo "  productos: ${#productos[@]} · pedidos: ${#pedidos[@]} · productos de Catalog: ${#catalogo[@]} · clientes: ${#clientes[@]} · pedidos de Sales: ${#ventas[@]}"
 echo "  perdidos: $perdidos · duplicados: $duplicados · pendientes en outbox: $outbox · en colas de muertos: $muertos"
 rm -f "$LOG_ORDERS.antes-caos"
+source "$(dirname "$0")/evidencia.sh"
+ok_caos=1; [ "$fallas" -eq 0 ] && [ "$perdidos" -eq 0 ] && [ "$duplicados" -eq 0 ] && [ "$outbox" = "0" ] && [ "${muertos:-1}" = "0" ] && ok_caos=0
+[ "$AUTOPRUEBA" = 1 ] && { [ "$perdidos" -ge 1 ] && ok_caos=0 || ok_caos=1; }   # en la autoprueba, lo correcto es detectar la pérdida
+total=$(( ${#productos[@]} + ${#pedidos[@]} + ${#catalogo[@]} + ${#clientes[@]} + ${#ventas[@]} ))
+guardar_evidencia "$([ "$AUTOPRUEBA" = 1 ] && echo caos-autoprueba || echo caos)" "$ok_caos" "{\"autoprueba\": $([ "$AUTOPRUEBA" = 1 ] && echo true || echo false), \"operaciones_por_fase\": $N, \"mensajes_verificados\": $total, \"productos\": ${#productos[@]}, \"pedidos\": ${#pedidos[@]}, \"productos_catalog\": ${#catalogo[@]}, \"clientes\": ${#clientes[@]}, \"pedidos_sales\": ${#ventas[@]}, \"perdidos\": $perdidos, \"duplicados\": $duplicados, \"pendientes_outbox\": \"$outbox\", \"en_colas_de_muertos\": \"${muertos:-?}\", \"fallas_al_crear\": $fallas}"
 if [ "$AUTOPRUEBA" = 1 ]; then
   [ "$perdidos" -ge 1 ] && { echo "Resultado: OK (autoprueba), la pérdida provocada se detectó"; exit 0; }
   echo "Resultado: FALLA (autoprueba), la pérdida provocada NO se detectó: la prueba no sirve"; exit 1
