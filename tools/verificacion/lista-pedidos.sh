@@ -18,7 +18,7 @@ consultas = ["pageSize=20", "pageSize=100", f"pageSize=100&page={max(1, total //
 medidas = [(q, *pedir(q)[:2]) for _ in range(20) for q in consultas]
 ms = sorted(m[1] for m in medidas); p95 = ms[94]; malas = [m for m in medidas if m[2] != 200]
 ok = total >= 16000 and p95 < 500 and not malas
-ahora = datetime.datetime.now()
+ahora = datetime.datetime.now(datetime.timezone.utc)
 e = {"escenario": "W2", "fecha": ahora.isoformat(timespec="seconds"), "commit": sys.argv[1], "pedidos": total, "peticiones": len(medidas),
      "p50_ms": round(ms[49]), "p95_ms": round(p95), "max_ms": round(ms[-1]), "distintas_de_200": len(malas), "umbral_p95_ms": 500,
      "peor_por_consulta_ms": {q: round(max(m[1] for m in medidas if m[0] == q)) for q in consultas}, "resultado": "OK" if ok else "FALLA"}
