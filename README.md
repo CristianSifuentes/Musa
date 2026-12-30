@@ -196,7 +196,7 @@ tools/verificacion/verificar.sh            # todas las funciones de aptitud, con
 tools/verificacion/caos.sh                 # apaga RabbitMQ y servicios: 0 perdidos, 0 duplicados, stock exacto
 tools/verificacion/evidencia.sh resumen    # la última corrida de cada herramienta y el límite de fallo acumulado
 tools/verificacion/detener.sh              # detiene los servicios (no toca Docker)
-npx -y newman@6 run tools/postman/Musa.postman_collection.json --insecure   # el flujo de un pedido, con pruebas (ver tools/postman)
+npx -y newman@6 run tools/postman/Musa.postman_collection.json --insecure   # todos los flujos, 113 comprobaciones (ver tools/postman)
 
 # Un pedido de punta a punta por el gateway público
 curl -k -X POST https://localhost:7283/api/sales/orders -H 'Content-Type: application/json' -H 'Idempotency-Key: prueba-1' \

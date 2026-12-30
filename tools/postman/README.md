@@ -4,19 +4,23 @@ Requiere el sistema levantado: `tools/verificacion/levantar.sh`. Los certificado
 
 ## Postman
 
-1. **Import** → `tools/postman/Musa.postman_collection.json`.
+1. **Import** → `tools/postman/Musa.postman_collection.json` («Musa · todos los flujos»).
 2. **Settings → General → SSL certificate verification: OFF** (certificados de desarrollo de localhost).
-3. Abre la colección → **Run**. Corre en orden las tres carpetas; cada petición tiene sus pruebas y guarda los ids que usa la siguiente.
+3. Abre la colección → **Run**, con las carpetas **en orden**: Sales usa el producto que crea Catalog y el cliente, la sucursal y el empleado que crea Organization. Cada petición tiene sus pruebas y guarda los ids que usan las siguientes.
 
-| Carpeta | Qué demuestra |
+| Carpeta | Qué recorre |
 |---|---|
-| 1 · Pedido de punta a punta | Crear un producto en Catalog, esperar a que llegue a la copia de Sales, crear el pedido por el gateway con `Idempotency-Key`, repetirlo sin vender dos veces, ver bajar el stock, pagar, despachar (sin guía es 400), completar y no poder cancelar un completado (409) |
-| 2 · Cancelar devuelve el stock | Un pedido cancelado devuelve su stock en Catalog por el evento `OrderCancelled` |
-| 3 · Reglas y límites | Sin `Idempotency-Key` es 400; un producto que Sales no conoce es 404; la reserva no está en el gateway (404); las rutas viejas responden con `Deprecation` |
+| 0 · Salud | `/health` de los 13 servicios |
+| 1 · Catalog | Leer productos y categorías; crear una categoría y un producto; código repetido (409); editar; precio negativo (400); cambiar precio y ajustar stock; ver llegar el producto y su precio a la copia local de Sales |
+| 2 · Catalog: reservas | Reservar (201), repetir la misma reserva (200), sin stock (409), liberar (204) y ver volver el stock; retirar un producto; la reserva no está en ningún gateway (404) |
+| 3 · Customers y Organization | Leer países, sucursales, empleados, tipos de cliente y clientes; crear un país, editarlo y registrar un cliente en él cuando el país llega a la copia de Customers; email repetido (409); país inexistente (400); editar el cliente; abrir y editar una sucursal; contratar y editar un empleado; ver llegar el cliente a la copia de Sales |
+| 4 · Sales | Pedido de mostrador por el gateway con `Idempotency-Key`; repetirlo sin vender dos veces; ver bajar el stock; pedido en línea del cliente nuevo (la tarjeta escrita en las notas no se guarda); pedido con la sucursal y el empleado nuevos; las reglas (mostrador a medias, en línea sin dirección, sin clave, producto desconocido, sin stock); el ciclo pagar → despachar → completar con sus 409 y 400; cancelar y ver volver el stock |
+| 5 · Servicios del curso | Products (MySQL → vista en Mongo, editar sin perder stock ni precio), Orders (event sourcing, sin guardar la tarjeta, estados hasta Completed, 404), sus rutas viejas con `Deprecation`, suscripciones por el gateway y directas, baja y email |
+| 6 · Gateway privado | Sin API key y con una falsa (401), con la válida (200), `reports/` → Orders, *rate limiting* (2 por hora, luego 429) y que las copias de Sales no están en el gateway |
 
-Las dos esperas (copia de Sales y stock devuelto) reintentan cada segundo hasta 20 veces: los eventos tardan un momento en llegar.
+96 peticiones y 113 comprobaciones. Las esperas de eventos (copias locales, stock devuelto, vista de lectura) reintentan cada segundo hasta 20 veces. Se puede correr muchas veces seguidas: las altas usan datos únicos por corrida, y el código de país (2 letras) se reintenta si ya existe.
 
-Variables de la colección: `gateway` (https://localhost:7283) y `sales` (https://localhost:60350; solo para ver las copias locales, que nunca se exponen en el gateway).
+Variables de la colección: la URL de cada servicio y de los dos gateways, y `apiKey` del gateway privado (credencial de desarrollo).
 
 ## Newman (sin abrir Postman)
 
@@ -24,7 +28,7 @@ Variables de la colección: `gateway` (https://localhost:7283) y `sales` (https:
 npx -y newman@6 run tools/postman/Musa.postman_collection.json --insecure
 ```
 
-Resultado esperado: 0 fallas en las 24 comprobaciones.
+Resultado esperado: 0 fallas en las 113 comprobaciones.
 
 ## Swagger
 
@@ -45,4 +49,4 @@ Un pedido desde Swagger, en orden:
 4. **Sales** → `POST /api/sales/orders/{id}/pay`, luego `/dispatch` con `{"trackingNumber":"G-1"}` y `/complete`.
 5. **Sales** → `GET /api/sales/orders/{id}`: `status` es `Completed`.
 
-Para regenerar la colección tras cambiar rutas: `python3 tools/postman/generar.py tools/postman/Musa.postman_collection.json`.
+Para regenerar la colección tras cambiar rutas o reglas: `python3 tools/postman/generar.py tools/postman/Musa.postman_collection.json`.
