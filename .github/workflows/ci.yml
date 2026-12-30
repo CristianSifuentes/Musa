@@ -37,9 +37,9 @@ jobs:
         with:
           fetch-depth: 0   # todo el historial
       - name: Buscar secretos nuevos (gitleaks)
-        # .github/gitleaks-baseline.json: los 20 hallazgos conocidos al 29/12/2026, todos credenciales de desarrollo de
-        # localhost (RabbitMQ, Graylog, la API key del gateway privado, que pasa a Vault antes de la nube). Cualquier
-        # otro hallazgo rompe el CI.
+        # .github/gitleaks-baseline.json: los 22 hallazgos conocidos al 29/12/2026, todos credenciales de desarrollo de
+        # localhost (RabbitMQ, Graylog, la API key del gateway privado, que pasa a Vault antes de la nube) y un falso
+        # positivo (la clave de enrutado ReservationLost.v1 en definitions.json). Cualquier otro hallazgo rompe el CI.
         run: |
           docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.21.2 git /repo \
             --no-banner --redact --baseline-path /repo/.github/gitleaks-baseline.json --exit-code 1
