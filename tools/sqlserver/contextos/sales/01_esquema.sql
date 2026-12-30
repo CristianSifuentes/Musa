@@ -57,3 +57,35 @@ GO
 IF COL_LENGTH(N'dbo.Orders', N'TrackingNumber') IS NULL
     ALTER TABLE dbo.Orders ADD TrackingNumber NVARCHAR(50) NULL;
 GO
+-- Copias locales (D4, paso 6.1): lo que Sales necesita de otros contextos para aceptar un pedido sin preguntarles en
+-- cada pedido. Las alimentan los eventos de musa.customers, musa.organization y musa.catalog; arrancan con una foto
+-- de cada dueño (contextos/copias.sql). Solo los campos que Sales usa: nada de teléfonos ni direcciones.
+IF OBJECT_ID(N'dbo.CustomersCopy', N'U') IS NULL
+CREATE TABLE dbo.CustomersCopy (
+    CustomerId INT NOT NULL CONSTRAINT PK_CustomersCopy PRIMARY KEY,
+    FirstName NVARCHAR(60) NOT NULL, LastName NVARCHAR(60) NOT NULL, Email NVARCHAR(120) NOT NULL, IsActive BIT NOT NULL
+);
+IF OBJECT_ID(N'dbo.BranchesCopy', N'U') IS NULL
+CREATE TABLE dbo.BranchesCopy (
+    BranchId INT NOT NULL CONSTRAINT PK_BranchesCopy PRIMARY KEY, Name NVARCHAR(100) NOT NULL, IsActive BIT NOT NULL
+);
+IF OBJECT_ID(N'dbo.EmployeesCopy', N'U') IS NULL
+CREATE TABLE dbo.EmployeesCopy (
+    EmployeeId INT NOT NULL CONSTRAINT PK_EmployeesCopy PRIMARY KEY, BranchId INT NOT NULL,
+    FirstName NVARCHAR(60) NOT NULL, LastName NVARCHAR(60) NOT NULL, IsActive BIT NOT NULL
+);
+IF OBJECT_ID(N'dbo.ProductsCopy', N'U') IS NULL
+CREATE TABLE dbo.ProductsCopy (
+    ProductId INT NOT NULL CONSTRAINT PK_ProductsCopy PRIMARY KEY, ProductCode VARCHAR(20) NOT NULL,
+    Name NVARCHAR(120) NOT NULL, Price DECIMAL(10,2) NOT NULL, IsActive BIT NOT NULL
+);
+GO
+-- Inbox del contexto (D6, paso 6.1): los mensajes ya aplicados, por consumer. Una reentrega no repite el efecto.
+IF OBJECT_ID(N'dbo.Inbox', N'U') IS NULL
+CREATE TABLE dbo.Inbox (
+    Consumer          NVARCHAR(200) NOT NULL,
+    MessageIdentifier NVARCHAR(100) NOT NULL,
+    ProcessedUtc      DATETIME2(3)  NOT NULL,
+    CONSTRAINT PK_Inbox PRIMARY KEY (Consumer, MessageIdentifier)
+);
+GO

@@ -16,3 +16,7 @@ for dir in /scripts/contextos/*/; do
   done
   echo "$(basename "$dir"): listo"
 done
+# Las copias locales arrancan con una foto de cada dueño (D4): después de cargar TODOS los contextos.
+/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -b -I -i /scripts/contextos/copias.sql > /dev/null \
+  || { echo "falló copias.sql"; exit 1; }
+echo "copias locales: listo"

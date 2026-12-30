@@ -1,0 +1,26 @@
+{
+  "contrato": "ProductCreated.integracion.v1",
+  "origen": "musa.catalog · ProductCreated.v1",
+  "type": "Scattered.Shared.Communication.Messages.IntegrationMessage`1[[Musa.Contracts.Catalog.ProductCreated, Musa.Contracts.Catalog]], Scattered.Shared.Communication",
+  "nota": "Tomado del outbox (lo que el relevo publicó) el 29/12/2026, paso 6.1. Datos de prueba, sin datos personales reales ni de pago.",
+  "cuerpo": {
+    "Content": {
+      "ProductId": 1054,
+      "ProductCode": "CP-1798596324",
+      "Name": "Copia 1798596324",
+      "CategoryId": 1,
+      "Price": 50.0,
+      "Stock": 5,
+      "Description": null,
+      "IsActive": true
+    },
+    "Metadata": {
+      "CorrelationId": "be447208-cf0c-4a0b-816c-7f4691757aff",
+      "CreatedUtc": "2026-12-30T02:05:24.397127Z",
+      "Traceparent": "00-8ba49b771df3ab1775f16aea0c09b800-d0590198b6df62ef-03"
+    },
+    "MessageIdentifier": "4f705c42-80d5-44c4-a0de-e0b624e14357",
+    "Name": "ProductCreated",
+    "Version": 1
+  }
+}

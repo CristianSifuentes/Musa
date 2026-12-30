@@ -1,0 +1,28 @@
+{
+  "contrato": "CustomerRegistered.integracion.v1",
+  "origen": "musa.customers · CustomerRegistered.v1",
+  "type": "Scattered.Shared.Communication.Messages.IntegrationMessage`1[[Musa.Contracts.Customers.CustomerRegistered, Musa.Contracts.Customers]], Scattered.Shared.Communication",
+  "nota": "Tomado del outbox (lo que el relevo publicó) el 29/12/2026, paso 6.1. Datos de prueba, sin datos personales reales ni de pago.",
+  "cuerpo": {
+    "Content": {
+      "CustomerId": 1015,
+      "FirstName": "En",
+      "LastName": "PaisNuevo",
+      "Email": "pn.1798596324@musa.test",
+      "Phone": null,
+      "CountryId": 1002,
+      "City": "X",
+      "CustomerTypeId": 1,
+      "RegisteredOn": "2026-12-30",
+      "IsActive": true
+    },
+    "Metadata": {
+      "CorrelationId": "1c384165-7496-41c5-9344-7cb4938610cd",
+      "CreatedUtc": "2026-12-30T02:05:28.61874Z",
+      "Traceparent": "00-4efb60cc2c9f0de06497f446591cd090-21e5a264cfe5f008-03"
+    },
+    "MessageIdentifier": "be94466b-f3b6-46ac-a1b9-82fd6a3bc39a",
+    "Name": "CustomerRegistered",
+    "Version": 1
+  }
+}

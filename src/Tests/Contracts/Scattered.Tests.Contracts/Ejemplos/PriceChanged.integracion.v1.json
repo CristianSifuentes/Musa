@@ -1,0 +1,21 @@
+{
+  "contrato": "PriceChanged.integracion.v1",
+  "origen": "musa.catalog · PriceChanged.v1",
+  "type": "Scattered.Shared.Communication.Messages.IntegrationMessage`1[[Musa.Contracts.Catalog.PriceChanged, Musa.Contracts.Catalog]], Scattered.Shared.Communication",
+  "nota": "Tomado del outbox (lo que el relevo publicó) el 29/12/2026, paso 6.1. Datos de prueba, sin datos personales reales ni de pago.",
+  "cuerpo": {
+    "Content": {
+      "ProductId": 1054,
+      "OldPrice": 50.0,
+      "NewPrice": 75.5
+    },
+    "Metadata": {
+      "CorrelationId": "f0cf27b2-b517-480a-ad76-86cc553691a0",
+      "CreatedUtc": "2026-12-30T02:05:24.635713Z",
+      "Traceparent": "00-8b051b2072f79302669e02ea1f8843ea-8554f8b1f28ffd88-03"
+    },
+    "MessageIdentifier": "69c35435-2821-48c0-8e27-776cf259eec7",
+    "Name": "PriceChanged",
+    "Version": 1
+  }
+}

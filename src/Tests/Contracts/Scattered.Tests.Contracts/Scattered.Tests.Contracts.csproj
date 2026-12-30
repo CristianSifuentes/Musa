@@ -23,6 +23,9 @@
     <ProjectReference Include="..\..\..\Services\Products\Scattered.Services.Products.Dtos\Scattered.Services.Products.Dtos.csproj" />
     <ProjectReference Include="..\..\..\Services\Orders\Scattered.Services.Orders.Dto\Scattered.Services.Orders.Dto.csproj" />
     <ProjectReference Include="..\..\..\Services\Subscriptions\Scattered.Services.Subscriptions.Dtos\Scattered.Services.Subscriptions.Dtos.csproj" />
+    <ProjectReference Include="..\..\..\Contracts\Musa.Contracts.Catalog\Musa.Contracts.Catalog.csproj" />
+    <ProjectReference Include="..\..\..\Contracts\Musa.Contracts.Customers\Musa.Contracts.Customers.csproj" />
+    <ProjectReference Include="..\..\..\Contracts\Musa.Contracts.Organization\Musa.Contracts.Organization.csproj" />
   </ItemGroup>
 
   <ItemGroup>

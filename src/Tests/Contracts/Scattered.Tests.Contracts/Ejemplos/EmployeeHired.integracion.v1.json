@@ -1,0 +1,26 @@
+{
+  "contrato": "EmployeeHired.integracion.v1",
+  "origen": "musa.organization · EmployeeHired.v1",
+  "type": "Scattered.Shared.Communication.Messages.IntegrationMessage`1[[Musa.Contracts.Organization.EmployeeHired, Musa.Contracts.Organization]], Scattered.Shared.Communication",
+  "nota": "Tomado del outbox (lo que el relevo publicó) el 29/12/2026, paso 6.1. Datos de prueba, sin datos personales reales ni de pago.",
+  "cuerpo": {
+    "Content": {
+      "EmployeeId": 1003,
+      "FirstName": "Luis",
+      "LastName": "Prueba",
+      "Email": "unico.39274451c21f432a872d37b9fda0a961@musa.test",
+      "BranchId": 1,
+      "HireDate": "2026-12-01",
+      "JobTitle": "Vendedor",
+      "IsActive": true
+    },
+    "Metadata": {
+      "CorrelationId": "93df5d7a-bdf1-4a21-a104-9b8278047a76",
+      "CreatedUtc": "2026-12-30T01:56:01.00406Z",
+      "Traceparent": "00-f63172474140ee64c12e1438f4a0c0d1-a1e4f27fba0d657c-03"
+    },
+    "MessageIdentifier": "1b58830c-bb60-4f14-846c-b72f6ac00de2",
+    "Name": "EmployeeHired",
+    "Version": 1
+  }
+}

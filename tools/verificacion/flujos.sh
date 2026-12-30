@@ -142,6 +142,30 @@ pedir POST $P/customers/customers "{\"firstName\":\"Otro\",\"lastName\":\"Prueba
 pedir POST $P/organization/employees "{\"firstName\":\"Flujo\",\"lastName\":\"Prueba\",\"email\":\"$correo\",\"branchId\":1,\"hireDate\":\"2026-12-01\",\"jobTitle\":\"Vendedor\"}"; esperado 201 "contratar empleado → 201 (otra base: el email de cliente no choca)"
 pedir POST $P/organization/branches '{"name":"S","city":"C","countryId":99999,"address":"A"}'; esperado 400 "sucursal en un país inexistente → 400"
 
+pedir POST $P/customers/customers "{\"firstName\":\"A\",\"lastName\":\"B\",\"email\":\"pd.$correo\",\"countryId\":99999,\"city\":\"X\",\"customerTypeId\":1}"; esperado 400 "cliente en un país que Organization no conoce → 400 (copia local)"
+
+echo "Sales: copias locales (paso 6.1)"
+V=https://localhost:60350/api/sales/copies
+pedir GET $V; [ "$codigo" = 200 ] && [ "$(json 'd["customers"]>=100 and d["branches"]>=20 and d["employees"]>=40 and d["products"]>=39')" = True ] && marcar OK "las copias tienen lo de SQLDeep" || marcar FALLA "las copias tienen lo de SQLDeep" "HTTP $codigo ${ultimo:0:120}"
+copia_precio() { for _ in $(seq 1 15); do pedir GET $V/products/$cat_id; [ "$codigo" = 200 ] && [ "$(json "f'{d[\"price\"]:.2f}'")" = "$1" ] && return 0; sleep 1; done; return 1; }
+copia_precio 10.00 && marcar OK "un producto nuevo de Catalog llega a la copia de Sales" || marcar FALLA "un producto nuevo de Catalog llega a la copia de Sales" "${ultimo:0:120}"
+# Inbox en SQL Server (D6): el MISMO MessageIdentifier dos veces, con precios distintos: la copia se queda con el primero.
+python3 -I - "$RAIZ" "$cat_id" <<'PY'
+import json,uuid,subprocess,sys
+raiz,producto=sys.argv[1],int(sys.argv[2])
+ej=json.load(open(f'{raiz}/src/Tests/Contracts/Scattered.Tests.Contracts/Ejemplos/PriceChanged.integracion.v1.json'))
+conf=dict(l.strip().split(' = ',1) for l in open(f'{raiz}/tools/rabbitmq/rabbitmq.conf') if ' = ' in l and not l.startswith('#'))
+identificador=str(uuid.uuid4())
+for precio in (11.11, 22.22):
+    c=ej['cuerpo']; c['MessageIdentifier']=identificador; c['Content']={'ProductId':producto,'OldPrice':10.0,'NewPrice':precio}
+    cuerpo=json.dumps({"properties":{"type":ej['type'],"delivery_mode":2},"routing_key":"PriceChanged.v1","payload":json.dumps(c),"payload_encoding":"string"})
+    subprocess.run(['curl','-s','-o','/dev/null','-u',f"{conf['default_user']}:{conf['default_pass']}",'-H','content-type: application/json',
+        '-X','POST','http://localhost:15672/api/exchanges/%2F/musa.catalog/publish','-d',cuerpo])
+PY
+copia_precio 11.11 && sleep 3 && copia_precio 11.11 && marcar OK "inbox de SQL Server: dos entregas, un solo efecto" || marcar FALLA "inbox de SQL Server: dos entregas, un solo efecto" "${ultimo:0:120}"
+pedir PUT $C/products/$cat_id/price '{"price":12.5}'
+copia_precio 12.50 && marcar OK "un cambio de precio en Catalog llega a la copia" || marcar FALLA "un cambio de precio en Catalog llega a la copia" "${ultimo:0:120}"
+
 echo "Gateway privado (API key)"
 pedir GET https://localhost:7022/; esperado 401 "sin API key → 401"
 pedir GET https://localhost:7022/ "" "apiKey: una-clave-falsa"; esperado 401 "API key falsa → 401"

@@ -78,6 +78,28 @@
         "dead-letter-routing-key": "product-domain-queue"
       },
       "priority": 1
+    },
+    {
+      "vhost": "/",
+      "name": "DLX-sales-copies",
+      "pattern": "^sales-copies$",
+      "apply-to": "queues",
+      "definition": {
+        "dead-letter-exchange": "dead-letter.exchange",
+        "dead-letter-routing-key": "sales-copies"
+      },
+      "priority": 1
+    },
+    {
+      "vhost": "/",
+      "name": "DLX-customers-countries",
+      "pattern": "^customers-countries$",
+      "apply-to": "queues",
+      "definition": {
+        "dead-letter-exchange": "dead-letter.exchange",
+        "dead-letter-routing-key": "customers-countries"
+      },
+      "priority": 1
     }
   ],
   "queues": [
@@ -132,6 +154,34 @@
     },
     {
       "name": "product-domain-queue.dead-letter",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "sales-copies",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "sales-copies.dead-letter",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "customers-countries",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "customers-countries.dead-letter",
       "vhost": "/",
       "durable": true,
       "auto_delete": false,
@@ -291,6 +341,118 @@
       "destination": "product-domain-queue.dead-letter",
       "destination_type": "queue",
       "routing_key": "product-domain-queue",
+      "arguments": {}
+    },
+    {
+      "source": "musa.customers",
+      "vhost": "/",
+      "destination": "sales-copies",
+      "destination_type": "queue",
+      "routing_key": "CustomerRegistered.v1",
+      "arguments": {}
+    },
+    {
+      "source": "musa.customers",
+      "vhost": "/",
+      "destination": "sales-copies",
+      "destination_type": "queue",
+      "routing_key": "CustomerUpdated.v1",
+      "arguments": {}
+    },
+    {
+      "source": "musa.organization",
+      "vhost": "/",
+      "destination": "sales-copies",
+      "destination_type": "queue",
+      "routing_key": "BranchOpened.v1",
+      "arguments": {}
+    },
+    {
+      "source": "musa.organization",
+      "vhost": "/",
+      "destination": "sales-copies",
+      "destination_type": "queue",
+      "routing_key": "BranchUpdated.v1",
+      "arguments": {}
+    },
+    {
+      "source": "musa.organization",
+      "vhost": "/",
+      "destination": "sales-copies",
+      "destination_type": "queue",
+      "routing_key": "EmployeeHired.v1",
+      "arguments": {}
+    },
+    {
+      "source": "musa.organization",
+      "vhost": "/",
+      "destination": "sales-copies",
+      "destination_type": "queue",
+      "routing_key": "EmployeeUpdated.v1",
+      "arguments": {}
+    },
+    {
+      "source": "musa.catalog",
+      "vhost": "/",
+      "destination": "sales-copies",
+      "destination_type": "queue",
+      "routing_key": "ProductCreated.v1",
+      "arguments": {}
+    },
+    {
+      "source": "musa.catalog",
+      "vhost": "/",
+      "destination": "sales-copies",
+      "destination_type": "queue",
+      "routing_key": "ProductUpdated.v1",
+      "arguments": {}
+    },
+    {
+      "source": "musa.catalog",
+      "vhost": "/",
+      "destination": "sales-copies",
+      "destination_type": "queue",
+      "routing_key": "PriceChanged.v1",
+      "arguments": {}
+    },
+    {
+      "source": "musa.catalog",
+      "vhost": "/",
+      "destination": "sales-copies",
+      "destination_type": "queue",
+      "routing_key": "ProductRetired.v1",
+      "arguments": {}
+    },
+    {
+      "source": "dead-letter.exchange",
+      "vhost": "/",
+      "destination": "sales-copies.dead-letter",
+      "destination_type": "queue",
+      "routing_key": "sales-copies",
+      "arguments": {}
+    },
+    {
+      "source": "musa.organization",
+      "vhost": "/",
+      "destination": "customers-countries",
+      "destination_type": "queue",
+      "routing_key": "CountryCreated.v1",
+      "arguments": {}
+    },
+    {
+      "source": "musa.organization",
+      "vhost": "/",
+      "destination": "customers-countries",
+      "destination_type": "queue",
+      "routing_key": "CountryUpdated.v1",
+      "arguments": {}
+    },
+    {
+      "source": "dead-letter.exchange",
+      "vhost": "/",
+      "destination": "customers-countries.dead-letter",
+      "destination_type": "queue",
+      "routing_key": "customers-countries",
       "arguments": {}
     }
   ]

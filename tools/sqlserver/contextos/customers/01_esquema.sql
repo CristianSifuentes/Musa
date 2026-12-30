@@ -40,3 +40,19 @@ CREATE TABLE dbo.Outbox (
     INDEX IX_Outbox_Pendientes (PublishedUtc, CreatedUtc)
 );
 GO
+-- Copia local de países (D4, paso 6.1), alimentada por musa.organization: un cliente solo se registra en un país que
+-- Organization conoce, sin preguntarle en cada alta. Arranca con una foto (contextos/copias.sql).
+IF OBJECT_ID(N'dbo.CountriesCopy', N'U') IS NULL
+CREATE TABLE dbo.CountriesCopy (
+    CountryId INT NOT NULL CONSTRAINT PK_CountriesCopy PRIMARY KEY, CountryCode CHAR(2) NOT NULL, Name NVARCHAR(60) NOT NULL
+);
+GO
+-- Inbox del contexto (D6, paso 6.1): los mensajes ya aplicados, por consumer. Una reentrega no repite el efecto.
+IF OBJECT_ID(N'dbo.Inbox', N'U') IS NULL
+CREATE TABLE dbo.Inbox (
+    Consumer          NVARCHAR(200) NOT NULL,
+    MessageIdentifier NVARCHAR(100) NOT NULL,
+    ProcessedUtc      DATETIME2(3)  NOT NULL,
+    CONSTRAINT PK_Inbox PRIMARY KEY (Consumer, MessageIdentifier)
+);
+GO

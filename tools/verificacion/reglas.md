@@ -26,6 +26,8 @@ lista, no falla, y pasa a `activa` en el commit del paso que la construye.
 | R-datos-de-cliente | Nombre, apellido, ciudad, país y tipo obligatorios | Spec §4 | 5 | activa |
 | R-codigo-de-pais | Código de país ISO de 2 letras mayúsculas, único | Spec §4 | 5 | activa |
 | R-datos-de-empleado | La fecha de ingreso no es futura | Spec §4 | 5 | activa |
+| R-copias-locales | Lo ajeno llega a la copia local por eventos, sin preguntar al dueño | D4 | 6.1 | activa |
+| R-pais-conocido | Un cliente solo se registra en un país que la copia de Organization conoce | D4, spec §4 | 6.1 | activa |
 | A-reserva-vence-al-confirmar | Vencer y confirmar son excluyentes (ReservationLost) | Estación 6 §5 | 6 | pendiente |
 | R-mostrador-o-en-linea | Sucursal y empleado los dos o ninguno; en línea, dirección completa | D15 | 6 | pendiente |
 | R-total-suma-lineas | El total de un pedido nuevo es la suma de sus líneas | D16 | 6 | pendiente |

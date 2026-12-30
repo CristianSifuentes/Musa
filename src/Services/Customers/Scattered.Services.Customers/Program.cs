@@ -16,6 +16,10 @@ WebApplication app = DefaultScatteredWebApplication.Create(args, builder =>
     builder.Services.AddServiceBusIntegrationPublisher(builder.Configuration);
     builder.Services.AddOutboxRelay<IntegrationMessage, CustomersDb>("musa.customers");
     builder.Services.AddOutboxRelay<IntegrationMessage, OrganizationDb>("musa.organization");
+    // Paso 6.1: Customers mantiene su copia de países (D4) desde musa.organization, con inbox en musa_customers.
+    builder.Services.AddHandlersInAssembly<CopiaDePaises>();
+    builder.Services.AddServiceBusIntegrationConsumer(builder.Configuration);
+    builder.Services.AddSqlServerInbox<CustomersDb>();
 });
 
 app.MapCustomers();

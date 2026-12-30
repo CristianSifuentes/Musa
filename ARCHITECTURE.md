@@ -135,13 +135,13 @@ Un cambio real suele tocar **varias filas**. Ejemplo: «un pedido en línea llev
 - Rama `features/musa-v2` → `develop` → `main`.
 - Un commit atómico por paso, revisado en VS Code antes del commit.
 - Todo cambio de estructura actualiza este archivo en el mismo commit.
-- La línea base (`tools/verificacion/flujos.sh`, 58/58) se corre en cada paso; un flujo viejo solo sale de ella cuando se retira de forma explícita.
+- La línea base (`tools/verificacion/flujos.sh`, 64/64) se corre en cada paso; un flujo viejo solo sale de ella cuando se retira de forma explícita.
 - `tools/verificacion/verificar.sh` corre todas las funciones de aptitud que existen y las pruebas unitarias; tiene que quedar en verde antes de cada commit de un paso.
 
 ## Funciones de aptitud
 | Propiedad que protege | Cómo se mide | Umbral | Cuándo corre |
 |---|---|---|---|
-| No disrupción | [`tools/verificacion/flujos.sh`](tools/verificacion/README.md): 51 comprobaciones (35 del paso 1.1 + 2 de «sin datos de pago» + 2 del inbox + 12 de Catalog: salud, lectura, escrituras, reserva y que la reserva no esté en el gateway + 7 de Customers y Organization, con su salud) | 58/58 | Cada paso |
+| No disrupción | [`tools/verificacion/flujos.sh`](tools/verificacion/README.md): 51 comprobaciones (35 del paso 1.1 + 2 de «sin datos de pago» + 2 del inbox + 12 de Catalog: salud, lectura, escrituras, reserva y que la reserva no esté en el gateway + 8 de Customers y Organization, con su salud + 5 de las copias de Sales, con su salud y el inbox de SQL Server) | 64/64 | Cada paso |
 | Datos fieles a SQLDeep | Conteos por base y **los 89 ejercicios de lectura contra Reportes** ([`datos.sh`](tools/verificacion/README.md) por tabla, [`ejercicios.sh`](tools/verificacion/README.md) los 89) | 1 020 filas; 89/89 | Cada cambio de datos o de proyección |
 | Fronteras de contexto | [`tools/verificacion/fronteras.sh`](tools/verificacion/README.md): cada usuario de contexto intenta leer, escribir y cambiar el esquema en su base y leer las demás (41 comprobaciones). Falta la prueba de código cuando existan los repositorios | 0 violaciones | Cada build |
 | Entrega confiable | [`tools/verificacion/caos.sh`](tools/verificacion/README.md): apaga RabbitMQ a mitad de N productos y pedidos, y detiene Orders.Consumer durante otros N pedidos; cuenta pérdidas, duplicados, outbox pendientes y colas de muertos. `--autoprueba` borra un mensaje pendiente y exige detectarlo | 0 perdidos, 0 duplicados | Cada cambio en la mensajería |

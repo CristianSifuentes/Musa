@@ -1,0 +1,22 @@
+{
+  "contrato": "CountryCreated.integracion.v1",
+  "origen": "musa.organization · CountryCreated.v1",
+  "type": "Scattered.Shared.Communication.Messages.IntegrationMessage`1[[Musa.Contracts.Organization.CountryCreated, Musa.Contracts.Organization]], Scattered.Shared.Communication",
+  "nota": "Tomado del outbox (lo que el relevo publicó) el 29/12/2026, paso 6.1. Datos de prueba, sin datos personales reales ni de pago.",
+  "cuerpo": {
+    "Content": {
+      "CountryId": 1002,
+      "CountryCode": "QG",
+      "Name": "Copia 1798596324",
+      "Continent": "Prueba"
+    },
+    "Metadata": {
+      "CorrelationId": "d0fe3230-9d32-41a5-b22a-a73ec628ce37",
+      "CreatedUtc": "2026-12-30T02:05:26.973741Z",
+      "Traceparent": "00-de42fd970fc0a470b0b58e26c36de919-7a4ae4fd8f4bad28-03"
+    },
+    "MessageIdentifier": "e94b308a-184a-4671-8a88-d15214712146",
+    "Name": "CountryCreated",
+    "Version": 1
+  }
+}

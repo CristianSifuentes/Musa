@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Musa.Contracts.Customers;
+using Musa.Contracts.Organization;
 
 namespace Scattered.Services.Customers.Customers;
 
@@ -8,12 +9,42 @@ public class CustomersDb(DbContextOptions<CustomersDb> options) : ContextoConOut
 {
     public DbSet<CustomerType> CustomerTypes => Set<CustomerType>();
     public DbSet<Customer> Customers => Set<Customer>();
+    public DbSet<CountryCopy> Countries => Set<CountryCopy>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.Entity<CustomerType>(e => { e.ToTable("CustomerTypes"); e.HasKey(t => t.CustomerTypeId); });
         modelBuilder.Entity<Customer>(e => { e.ToTable("Customers"); e.HasKey(c => c.CustomerId); });
+        modelBuilder.Entity<CountryCopy>(e => { e.ToTable("CountriesCopy"); e.HasKey(c => c.CountryId); e.Property(c => c.CountryId).ValueGeneratedNever(); });
+    }
+}
+
+/// <summary>Copia local de los países de Organization (D4, paso 6.1), alimentada por musa.organization.</summary>
+public class CountryCopy
+{
+    public int CountryId { get; set; }
+    public string CountryCode { get; set; } = "";
+    public string Name { get; set; } = "";
+}
+
+/// <summary>Mantiene la copia de países. Se crea una vez (registro de handlers): abre un scope por mensaje.</summary>
+public class CopiaDePaises(IServiceScopeFactory scopes) :
+    IIntegrationMessageHandler<CountryCreated>, IIntegrationMessageHandler<CountryUpdated>
+{
+    public Task Handle(IntegrationMessage<CountryCreated> m, CancellationToken ct = default) =>
+        Guardar(m.Content.CountryId, m.Content.CountryCode, m.Content.Name, ct);
+    public Task Handle(IntegrationMessage<CountryUpdated> m, CancellationToken ct = default) =>
+        Guardar(m.Content.CountryId, m.Content.CountryCode, m.Content.Name, ct);
+
+    private async Task Guardar(int id, string codigo, string nombre, CancellationToken ct)
+    {
+        using IServiceScope scope = scopes.CreateScope();
+        CustomersDb db = scope.ServiceProvider.GetRequiredService<CustomersDb>();
+        CountryCopy? pais = await db.Countries.FindAsync([id], ct);
+        if (pais is null) db.Countries.Add(pais = new CountryCopy { CountryId = id });
+        (pais.CountryCode, pais.Name) = (codigo, nombre);
+        await db.SaveChangesAsync(ct);
     }
 }
 
@@ -71,7 +102,7 @@ public static class CustomersEndpoints
 
         app.MapPost("/api/customers/customers", async (CustomerInput input, CustomersDb db, ISerializer s) =>
         {
-            var errores = ReglasDeClientes.Validar(input);
+            var errores = await ValidarConPais(input, db);
             if (errores.Count > 0) return Results.ValidationProblem(errores);
             return await db.EnTransaccion(async () =>
             {
@@ -88,7 +119,7 @@ public static class CustomersEndpoints
 
         app.MapPut("/api/customers/customers/{id:int}", async (int id, CustomerInput input, CustomersDb db, ISerializer s) =>
         {
-            var errores = ReglasDeClientes.Validar(input);
+            var errores = await ValidarConPais(input, db);
             if (errores.Count > 0) return Results.ValidationProblem(errores);
             return await db.EnTransaccion(async () =>
             {
@@ -100,6 +131,15 @@ public static class CustomersEndpoints
                 return Results.Ok(c);
             }, "el email");
         });
+    }
+
+    /// <summary>Regla R-pais-conocido: el país del cliente existe en la copia local de Organization (D4), sin preguntarle.</summary>
+    private static async Task<Dictionary<string, string[]>> ValidarConPais(CustomerInput input, CustomersDb db)
+    {
+        var errores = ReglasDeClientes.Validar(input);
+        if (!errores.ContainsKey("CountryId") && await db.Countries.FindAsync(input.CountryId) is null)
+            errores["CountryId"] = [$"Organization no conoce el país {input.CountryId}."];
+        return errores;
     }
 
     private static void Copiar(CustomerInput i, Customer c)

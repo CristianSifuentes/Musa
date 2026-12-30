@@ -20,7 +20,7 @@ correr() {   # $1 nombre, resto: comando
   [ -z "$linea" ] && linea="sin resultado: $(echo "$salida" | grep -v '^\s*$' | head -1 | cut -c1-120)"   # el script ni llegó a terminar
   if [ $codigo -eq 0 ]; then resumen="$resumen  OK     $nombre: $linea\n"; else resumen="$resumen  FALLA  $nombre: $linea\n"; fallas=$((fallas+1)); fi
 }
-correr "No disrupción (58 flujos)"          "$DIR/flujos.sh"
+correr "No disrupción (64 flujos)"          "$DIR/flujos.sh"
 correr "Pruebas unitarias"                  dotnet test Scattered.sln --no-build -nologo
 correr "Memoria (núcleo ≤ 3 GB)"            "$DIR/memoria.sh"
 correr "Datos fieles por tabla"             "$DIR/datos.sh"
