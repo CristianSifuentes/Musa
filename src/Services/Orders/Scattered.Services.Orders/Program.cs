@@ -3,6 +3,8 @@ using Scattered.Services.Orders.BusinessLogic;
 using Scattered.Services.Orders.BusinessLogic.HealthChecks;
 using Scattered.Services.Orders.Data;
 using Scattered.Services.Orders.Services;
+using Scattered.Shared.Communication.Outbox;
+using Scattered.Shared.Setup.Services;
 
 WebApplication app = DefaultScatteredWebApplication.Create(args, webappBuilder =>
 {
@@ -18,6 +20,9 @@ WebApplication app = DefaultScatteredWebApplication.Create(args, webappBuilder =
     webappBuilder.Services.AddScoped<IOrderDeliveredService, OrderDeliveredService>();
     webappBuilder.Services.AddProductService(webappBuilder.Configuration);
     webappBuilder.Services.AddHealthChecks().AddCheck<ProductsHealthCheck>(nameof(ProductsHealthCheck));
+    // Outbox (paso 3.4b, D21): el relevo publica los mensajes guardados dentro de los eventos.
+    webappBuilder.Services.AddSingleton<IOutboxStore, MongoEventStoreOutbox>();
+    webappBuilder.Services.AddOutboxRelay<DomainMessage>();
 });
 
 

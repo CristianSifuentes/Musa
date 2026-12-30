@@ -25,7 +25,7 @@ public class MongoEventStoreManager : IEventStoreManager
     }
 
 
-    public async Task SaveEvents(Guid id, string aggregateType, IEnumerable<AggregateChange> events, int expectedVersion, CancellationToken cancellationToken = default(CancellationToken))
+    public async Task SaveEvents(Guid id, string aggregateType, IEnumerable<AggregateChange> events, int expectedVersion, CancellationToken cancellationToken = default(CancellationToken), OutboxEntry? outbox = null)
     {
         var collection = _changes;
         await CreateIndex(collection);
@@ -41,7 +41,9 @@ public class MongoEventStoreManager : IEventStoreManager
 
         var dtos = events.Select(x =>
             AggregateMappers.ToTypedAggregateChangeDto(id, aggregateType, x)
-        );
+        ).ToList();
+        if (outbox is not null && dtos.Count > 0)
+            dtos[^1].Outbox = outbox;   // evento y mensaje en el mismo documento: atómico sin transacción (D21)
 
         await collection.InsertManyAsync(dtos, new InsertManyOptions() { IsOrdered = true }, cancellationToken);
     }

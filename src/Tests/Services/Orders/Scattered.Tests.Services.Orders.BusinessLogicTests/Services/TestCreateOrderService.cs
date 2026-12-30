@@ -11,8 +11,8 @@ using Scattered.Services.Orders.Data;
 using Scattered.Services.Orders.Dto;
 using Scattered.Services.Orders.Events;
 using Scattered.Services.Orders.Services;
-using Scattered.Shared.Communication.Messages;
-using Scattered.Shared.Communication.Publisher.Domain;
+using Scattered.Shared.EventSourcing;
+using Scattered.Shared.Serialization;
 using Xunit;
 
 namespace Scattered.Tests.Services.Orders.BusinessLogic.Services;
@@ -27,24 +27,21 @@ public class TestCreateOrderService
     private const string Cvv = "123";
 
     private readonly Mock<IOrderRepository> _repositorio = new();
-    private readonly Mock<IDomainMessagePublisher> _publicador = new();
     private readonly Mock<IProductNameService> _nombres = new();
     private OrderDetails? _guardado;
-    private object? _publicado;
+    private OutboxEntry? _outbox;
 
     public TestCreateOrderService()
     {
-        _repositorio.Setup(r => r.Save(It.IsAny<OrderDetails>(), It.IsAny<CancellationToken>()))
-            .Callback<OrderDetails, CancellationToken>((pedido, _) => _guardado = pedido)
-            .Returns(Task.CompletedTask);
-        _publicador.Setup(p => p.Publish(It.IsAny<object>(), It.IsAny<Metadata?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
-            .Callback<object, Metadata?, string?, CancellationToken>((mensaje, _, _, _) => _publicado = mensaje)
+        // Paso 3.4b: el pedido se guarda CON su mensaje (outbox dentro del evento, D21); ya no se publica aparte.
+        _repositorio.Setup(r => r.Save(It.IsAny<OrderDetails>(), It.IsAny<OutboxEntry>(), It.IsAny<CancellationToken>()))
+            .Callback<OrderDetails, OutboxEntry, CancellationToken>((pedido, outbox, _) => { _guardado = pedido; _outbox = outbox; })
             .Returns(Task.CompletedTask);
         _nombres.Setup(n => n.GetProductName(It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync("Óleo");
     }
 
     private Task<ROP.Result<CreateOrderResponse>> CrearPedidoConTarjeta() =>
-        new CreateOrderService(_repositorio.Object, _publicador.Object, _nombres.Object).Execute(
+        new CreateOrderService(_repositorio.Object, new Serializer(), _nombres.Object).Execute(
             new CreateOrderRequest(new DeliveryDetails("Calle 1", "Lima", "Perú"),
                 new PaymentInformation(Tarjeta, "12/30", Cvv),
                 new List<ProductQuantity> { new(1, 2) }));
@@ -62,13 +59,18 @@ public class TestCreateOrderService
     }
 
     [Fact]
-    public async Task R_sin_datos_de_pago_el_mensaje_publicado_no_lleva_la_tarjeta()
+    public async Task R_sin_datos_de_pago_el_mensaje_del_outbox_no_lleva_la_tarjeta()
     {
         await CrearPedidoConTarjeta();
 
-        OrderResponse mensaje = Assert.IsType<OrderResponse>(_publicado);
-        Assert.Null(mensaje.PaymentInformation);
-        Assert.DoesNotContain(Tarjeta, JsonSerializer.Serialize(mensaje));
+        Assert.NotNull(_outbox);                                  // el mensaje viaja con el evento…
+        Assert.Contains(nameof(OrderResponse), _outbox!.MessageType);
+        Assert.Equal("order", _outbox.RoutingKey);
+        Assert.DoesNotContain(Tarjeta, _outbox.Payload);          // …y sin la tarjeta
+        // Exacto, no por texto: «123» podría aparecer por azar en un GUID o una fecha del sobre (prueba inestable).
+        using var sobre = System.Text.Json.JsonDocument.Parse(_outbox.Payload);
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, sobre.RootElement.GetProperty("Content").GetProperty("PaymentInformation").ValueKind);
+        Assert.Null(_outbox.PublishedUtc);                        // pendiente: lo publica el relevo
     }
 
     [Fact]

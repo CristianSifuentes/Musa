@@ -3,7 +3,7 @@ namespace Scattered.Shared.EventSourcing.EventStores;
 public interface IEventStore
 {
     Task SaveEvents(string aggregateType, Guid aggregateId, IList<AggregateChange> events, int expectedVersion,
-        CancellationToken cancellationToken = default(CancellationToken));
+        CancellationToken cancellationToken = default(CancellationToken), OutboxEntry? outbox = null);
 
     Task<IEnumerable<AggregateChange>> GetEventsForAggregate(string aggregateType, Guid aggregateId,
         CancellationToken cancellationToken = default(CancellationToken));
@@ -19,9 +19,9 @@ public class EventStore : IEventStore
     }
 
     public async Task SaveEvents(string aggregateType, Guid aggregateId, IList<AggregateChange> events,
-        int expectedVersion, CancellationToken cancellationToken = default(CancellationToken))
+        int expectedVersion, CancellationToken cancellationToken = default(CancellationToken), OutboxEntry? outbox = null)
     {
-        await _eventStoreManager.SaveEvents(aggregateId, aggregateType, events, expectedVersion, cancellationToken);
+        await _eventStoreManager.SaveEvents(aggregateId, aggregateType, events, expectedVersion, cancellationToken, outbox);
     }
 
     public Task<IEnumerable<AggregateChange>> GetEventsForAggregate(string aggregateType, Guid aggregateId,

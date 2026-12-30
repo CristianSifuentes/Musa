@@ -53,7 +53,8 @@ public static class Extensions
                     tracing.SetSampler(new AlwaysOnSampler());
                 }
 
-                tracing.AddAspNetCoreInstrumentation()
+                tracing.AddSource("Scattered.Messaging")   // paso 3.4b: recibir y procesar un mensaje, hijo de su Traceparent
+                    .AddAspNetCoreInstrumentation()
                     .AddGrpcClientInstrumentation()
                     .AddHttpClientInstrumentation();
             });

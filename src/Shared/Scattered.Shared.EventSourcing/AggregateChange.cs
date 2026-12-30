@@ -12,6 +12,10 @@ public class AggregateChangeDto
     public string TransactionId { get; set; }
     public int AggregateVersion { get; set; }
 
+    /// <summary>El mensaje que anuncia este evento (paso 3.4b, D21), o null. No se escribe si es null.</summary>
+    [MongoDB.Bson.Serialization.Attributes.BsonIgnoreIfNull]
+    public OutboxEntry? Outbox { get; set; }
+
     public AggregateChangeDto(object content, Guid aggregateId, string aggregateType, string transactionId, int aggregateVersion)
     {
         Content = content;

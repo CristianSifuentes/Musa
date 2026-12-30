@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Reflection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -13,6 +14,12 @@ public interface IHandleMessage
 
 public class HandleMessage  : IHandleMessage
 {
+    /// <summary>
+    /// Fuente de trazas de la mensajería (paso 3.4b). Al procesar un mensaje que trae Traceparent se abre una actividad HIJA
+    /// de esa traza: lo que el handler publique después lleva la misma traza (antes salía sin Traceparent, pendiente del 3.1).
+    /// </summary>
+    public static readonly ActivitySource Fuente = new("Scattered.Messaging");
+
     private readonly IMessageHandlerRegistry _messageHandlerRegistry;
     private readonly IInbox _inbox;
     private readonly string _consumer;
@@ -30,6 +37,7 @@ public class HandleMessage  : IHandleMessage
     public async Task Handle(IMessage message, CancellationToken cancellationToken = default)
     {
         if (message == null) throw new ArgumentNullException(nameof(message));
+        using Activity? actividad = ContinuarTraza(message);
 
         // Inbox (paso 3.3): un mensaje ya procesado no se vuelve a procesar. Se confirma igual (el receptor hace el ack).
         string? id = Identificador(message);
@@ -67,6 +75,19 @@ public class HandleMessage  : IHandleMessage
         }
 
         return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Continúa la traza de quien publicó. Si nadie escucha la fuente (sin OpenTelemetry), igual crea la actividad: Activity.Current
+    /// debe existir para que MetadataFactory propague el Traceparent en lo que el handler publique.
+    /// </summary>
+    private static Activity? ContinuarTraza(IMessage message)
+    {
+        string? traceparent = (message.GetType().GetProperty("Metadata")?.GetValue(message) as Metadata)?.Traceparent;
+        if (string.IsNullOrEmpty(traceparent)) return null;
+        string nombre = $"procesar {Nombre(message)}";
+        return Fuente.StartActivity(nombre, ActivityKind.Consumer, traceparent)
+               ?? new Activity(nombre).SetParentId(traceparent).Start();
     }
 
     private static string? Identificador(IMessage message) => message switch

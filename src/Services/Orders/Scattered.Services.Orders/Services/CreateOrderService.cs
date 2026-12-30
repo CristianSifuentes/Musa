@@ -4,7 +4,10 @@ using Scattered.Services.Orders.BusinessLogic.Services.External;
 using Scattered.Services.Orders.Data;
 using Scattered.Services.Orders.Dto;
 using Scattered.Services.Orders.Events;
+using Scattered.Shared.Communication.Outbox;
+using Scattered.Shared.Serialization;
 using Scattered.Shared.Setup.Extensions;
+using Scattered.Shared.Setup.Services;
 
 namespace Scattered.Services.Orders.Services;
 
@@ -17,14 +20,14 @@ public interface ICreateOrderService
 public class CreateOrderService : ICreateOrderService
 {
     private readonly IOrderRepository _orderRepository;
-    private readonly IDomainMessagePublisher _domainMessagePublisher;
+    private readonly ISerializer _serializer;
     private readonly IProductNameService _productNameService;
 
-    public CreateOrderService(IOrderRepository orderRepository, IDomainMessagePublisher domainMessagePublisher,
+    public CreateOrderService(IOrderRepository orderRepository, ISerializer serializer,
         IProductNameService productNameService)
     {
         _orderRepository = orderRepository;
-        _domainMessagePublisher = domainMessagePublisher;
+        _serializer = serializer;
         _productNameService = productNameService;
     }
 
@@ -37,9 +40,9 @@ public class CreateOrderService : ICreateOrderService
             //On a real scenario:
             //validate orders
             //validate fraud check
-            .Bind(x => SaveOrder(x, cancellationToken))
-            .Then(x => MapToOrderResponse(x, cancellationToken)
-                .Bind(or => PublishDomainEvent(or, cancellationToken)))
+            // Outbox (paso 3.4b, D21): el mensaje se arma ANTES de guardar y viaja dentro del documento del evento, en la misma
+            // escritura. Antes se guardaba y después se publicaba: con RabbitMQ caído, el pedido quedaba sin anunciar.
+            .Bind(x => SaveOrderWithMessage(x, cancellationToken))
             .Map(x => new CreateOrderResponse(x.Id, $"order/getorderstatus/{x.Id}"));
     }
 
@@ -56,9 +59,11 @@ public class CreateOrderService : ICreateOrderService
         return orderDetails;
     }
 
-    private async Task<Result<OrderDetails>> SaveOrder(OrderDetails orderDetails, CancellationToken cancellationToken)
+    private async Task<Result<OrderDetails>> SaveOrderWithMessage(OrderDetails orderDetails, CancellationToken cancellationToken)
     {
-        await _orderRepository.Save(orderDetails, cancellationToken);
+        Result<OrderResponse> respuesta = await MapToOrderResponse(orderDetails, cancellationToken);
+        OutboxMessage mensaje = OutboxMessage.Domain(respuesta.Value, "order", _serializer);
+        await _orderRepository.Save(orderDetails, mensaje.ToEventStoreEntry(), cancellationToken);
         return orderDetails;
     }
 
@@ -75,10 +80,4 @@ public class CreateOrderService : ICreateOrderService
         return orderResponse;
     }
 
-    private async Task<Result<Guid>> PublishDomainEvent(OrderResponse orderResponse,
-        CancellationToken cancellationToken)
-    {
-        await _domainMessagePublisher.Publish(orderResponse, routingKey: "order", cancellationToken: cancellationToken);
-        return orderResponse.OrderId;
-    }
 }

@@ -95,3 +95,46 @@ public class TestInbox
         Assert.False(await inbox.AlreadyProcessed("Notifications.Consumer", "m-1"));   // otro consumer sí debe procesarlo
     }
 }
+
+/// <summary>Paso 3.4b · El consumer continúa la traza del mensaje que recibe.</summary>
+public class TestTrazaEnConsumer
+{
+    public record Aviso(string Texto);
+
+    private sealed class Espia : IIntegrationMessageHandler<Aviso>
+    {
+        public string? TrazaVista;
+        public string? TraceparentQuePublicaria;
+        public Task Handle(IntegrationMessage<Aviso> message, CancellationToken cancelToken = default)
+        {
+            TrazaVista = System.Diagnostics.Activity.Current?.TraceId.ToString();
+            TraceparentQuePublicaria = MetadataFactory.ForPublish(null).Traceparent;   // lo que llevaría un mensaje publicado aquí
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class Entorno : IHostEnvironment
+    {
+        public string EnvironmentName { get; set; } = "Pruebas";
+        public string ApplicationName { get; set; } = "Pruebas.Consumer";
+        public string ContentRootPath { get; set; } = "/";
+        public Microsoft.Extensions.FileProviders.IFileProvider ContentRootFileProvider { get; set; } = null!;
+    }
+
+    [Fact]
+    public async Task R_trazas_el_consumer_continua_la_traza_que_recibe()
+    {
+        const string traza = "0af7651916cd43dd8448eb211c80319c";
+        var espia = new Espia();
+        var tuberia = new HandleMessage(new MessageHandlerRegistry(new IMessageHandler[] { espia }), new InMemoryInbox(),
+            new Entorno(), NullLogger<HandleMessage>.Instance);
+        var mensaje = new IntegrationMessage<Aviso>("m-1", nameof(Aviso), new Aviso("hola"),
+            new Metadata("c", DateTime.UtcNow, $"00-{traza}-b7ad6b7169203331-01"));
+
+        await tuberia.Handle(mensaje);
+
+        Assert.Equal(traza, espia.TrazaVista);
+        Assert.StartsWith($"00-{traza}-", espia.TraceparentQuePublicaria);   // lo que publique sigue en la misma traza
+        Assert.Null(System.Diagnostics.Activity.Current);                    // y la actividad se cerró al terminar
+    }
+}

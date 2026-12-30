@@ -8,6 +8,8 @@ public interface IAggregateRepository<TAggregate>
     Task<TAggregate> GetByIdAsync(Guid id, CancellationToken cancellationToken = default(CancellationToken));
     Task<TAggregate?> GetByIdOrDefaultAsync(Guid id, CancellationToken cancellationToken = default(CancellationToken));
     Task SaveAsync(TAggregate aggregate, CancellationToken cancellationToken = default(CancellationToken));
+    /// <summary>Guarda los eventos y, en el documento del último, el mensaje que los anuncia (outbox, D21).</summary>
+    Task SaveAsync(TAggregate aggregate, OutboxEntry outbox, CancellationToken cancellationToken = default(CancellationToken));
 }
 
 public class AggregateRepository<TAggregate> : IAggregateRepository<TAggregate>
@@ -45,7 +47,13 @@ public class AggregateRepository<TAggregate> : IAggregateRepository<TAggregate>
         return obj;
     }
 
-    public async Task SaveAsync(TAggregate aggregate, CancellationToken cancellationToken = default(CancellationToken))
+    public Task SaveAsync(TAggregate aggregate, CancellationToken cancellationToken = default(CancellationToken))
+        => Guardar(aggregate, null, cancellationToken);
+
+    public Task SaveAsync(TAggregate aggregate, OutboxEntry outbox, CancellationToken cancellationToken = default(CancellationToken))
+        => Guardar(aggregate, outbox, cancellationToken);
+
+    private async Task Guardar(TAggregate aggregate, OutboxEntry? outbox, CancellationToken cancellationToken)
     {
         var uncommittedEvents = aggregate.GetUncommittedChanges();
         if (uncommittedEvents.Count == 0) return;
@@ -54,7 +62,7 @@ public class AggregateRepository<TAggregate> : IAggregateRepository<TAggregate>
             AggregateName,
             aggregate.Id,
             uncommittedEvents,
-            aggregate.Version, cancellationToken);
+            aggregate.Version, cancellationToken, outbox);
         aggregate.MarkChangesAsCommitted();
     }
 }
