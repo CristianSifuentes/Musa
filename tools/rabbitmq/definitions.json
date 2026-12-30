@@ -458,6 +458,14 @@
       "arguments": {}
     },
     {
+      "source": "musa.catalog",
+      "vhost": "/",
+      "destination": "sales-copies",
+      "destination_type": "queue",
+      "routing_key": "ProductReactivated.v1",
+      "arguments": {}
+    },
+    {
       "source": "dead-letter.exchange",
       "vhost": "/",
       "destination": "sales-copies.dead-letter",

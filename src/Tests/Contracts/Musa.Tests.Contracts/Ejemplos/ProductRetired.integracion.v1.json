@@ -1,0 +1,19 @@
+{
+  "contrato": "ProductRetired.integracion.v1",
+  "origen": "musa.catalog · ProductRetired.v1",
+  "type": "Musa.Shared.Communication.Messages.IntegrationMessage`1[[Musa.Contracts.Catalog.ProductRetired, Musa.Contracts.Catalog, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]], Musa.Shared.Communication, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+  "nota": "Tomado del outbox (lo que el relevo publicó) el 30/12/2026, Musa Web fase 1. Datos de prueba, sin datos personales ni de pago.",
+  "cuerpo": {
+    "Content": {
+      "ProductId": 1176
+    },
+    "Metadata": {
+      "CorrelationId": "f2ef0301-9fbc-44e2-9f7c-9e56041ed948",
+      "CreatedUtc": "2026-12-30T20:58:39.720272Z",
+      "Traceparent": "00-d4aee40d4eccd52f53c051f7b328fe42-3979124d5dc73df8-03"
+    },
+    "MessageIdentifier": "58d7a797-7c85-4f76-8c21-dbebba353ead",
+    "Name": "ProductRetired",
+    "Version": 1
+  }
+}

@@ -8,6 +8,15 @@ public class TestReglas
 {
     private static NewProduct Valido() => new("PINT-999", "Óleo de prueba", 1, 100m, 5, null);
 
+    [Theory]
+    [InlineData(null, false, false)]   // alta con una categoría retirada
+    [InlineData(7, false, false)]      // cambio hacia una retirada
+    [InlineData(5, false, true)]       // ya la tenía
+    [InlineData(null, true, true)]
+    [InlineData(null, null, true)]     // no existe: lo dice la FK
+    public void R_maestro_retirado_una_categoria_retirada_no_se_usa_en_algo_nuevo(int? anterior, bool? activa, bool valido) =>
+        Assert.Equal(valido, !Reglas.CategoriaUsable(5, anterior, activa).ContainsKey("CategoryId"));
+
     [Fact]
     public void R_codigo_precio_stock_un_producto_valido_no_tiene_errores() => Assert.Empty(Reglas.Validar(Valido()));
 

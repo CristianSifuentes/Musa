@@ -98,3 +98,7 @@ CREATE TABLE dbo.IdempotencyKeys (
     CreatedUtc     DATETIME2(3)  NOT NULL
 );
 GO
+-- D30 (Musa Web): the paged order list reads newest first; OrderId breaks ties within the same second.
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Orders_OrderDate' AND object_id = OBJECT_ID(N'dbo.Orders'))
+    CREATE INDEX IX_Orders_OrderDate ON dbo.Orders (OrderDate DESC, OrderId DESC);
+GO

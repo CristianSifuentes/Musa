@@ -23,8 +23,8 @@ WebApplication app = DefaultMusaWebApplication.Create(args, builder =>
 });
 
 // Lectura (anexo de contratos, rutas por contexto).
-app.MapGet("/api/catalog/products", async (CatalogDb db) =>
-    await db.Products.AsNoTracking().Where(p => p.IsActive).OrderBy(p => p.ProductId).ToListAsync());
+app.MapGet("/api/catalog/products", async (bool? includeInactive, CatalogDb db) =>   // sin el parámetro, solo activos: como siempre (D28)
+    await db.Products.AsNoTracking().Where(p => p.IsActive || includeInactive == true).OrderBy(p => p.ProductId).ToListAsync());
 
 app.MapGet("/api/catalog/products/{id:int}", async (int id, CatalogDb db) =>
     await db.Products.AsNoTracking().SingleOrDefaultAsync(p => p.ProductId == id) is { } producto

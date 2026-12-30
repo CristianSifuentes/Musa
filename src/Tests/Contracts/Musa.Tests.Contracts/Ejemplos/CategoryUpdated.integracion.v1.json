@@ -1,0 +1,21 @@
+{
+  "contrato": "CategoryUpdated.integracion.v1",
+  "origen": "musa.catalog · CategoryUpdated.v1",
+  "type": "Musa.Shared.Communication.Messages.IntegrationMessage`1[[Musa.Contracts.Catalog.CategoryUpdated, Musa.Contracts.Catalog, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]], Musa.Shared.Communication, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+  "nota": "Tomado del outbox (lo que el relevo publicó) el 30/12/2026, Musa Web fase 1. Datos de prueba, sin datos personales ni de pago.",
+  "cuerpo": {
+    "Content": {
+      "CategoryId": 1005,
+      "Name": "E2E-Editada",
+      "Description": "x"
+    },
+    "Metadata": {
+      "CorrelationId": "42892b14-e5e1-4895-b199-2353eb4b07f4",
+      "CreatedUtc": "2026-12-30T20:58:38.586633Z",
+      "Traceparent": "00-eebc8089746cebd7a0de086ec974a9d9-0fdbb32ff958900c-03"
+    },
+    "MessageIdentifier": "1d45de18-19b7-49a6-b443-e3470ba5ef6f",
+    "Name": "CategoryUpdated",
+    "Version": 1
+  }
+}

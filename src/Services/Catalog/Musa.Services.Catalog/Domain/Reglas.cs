@@ -13,7 +13,7 @@ public record NewCategory(string Name, string? Description);
 /// <summary>Errores por campo, en la forma de ProblemDetails (ValidationProblem). Vacío = válido.</summary>
 public static class Reglas
 {
-    public const int LargoCodigo = 20, LargoNombre = 120, LargoNombreCategoria = 60;
+    public const int LargoCodigo = 20, LargoNombre = 120, LargoNombreCategoria = 60, LargoDescripcionCategoria = 255;
 
     public static Dictionary<string, string[]> Validar(NewProduct p)
     {
@@ -47,11 +47,19 @@ public static class Reglas
         return e;
     }
 
+    /// <summary>
+    /// Regla R-maestro-retirado (D28): una categoría retirada no se acepta en un alta ni al cambiar la del producto. Si el
+    /// producto ya la tenía (<paramref name="anterior"/>), sigue siendo válida. De la que no existe responde la FK.
+    /// </summary>
+    public static Dictionary<string, string[]> CategoriaUsable(int id, int? anterior, bool? activa) =>
+        activa == false && anterior != id ? new() { ["CategoryId"] = [$"La categoría {id} está retirada: no se puede usar en algo nuevo."] } : new();
+
     public static Dictionary<string, string[]> Validar(NewCategory c)
     {
         var e = new Dictionary<string, string[]>();
         if (string.IsNullOrWhiteSpace(c.Name)) e["Name"] = ["El nombre es obligatorio."];
         else if (c.Name.Length > LargoNombreCategoria) e["Name"] = [$"El nombre tiene como máximo {LargoNombreCategoria} caracteres."];
+        if (c.Description is { Length: > LargoDescripcionCategoria }) e["Description"] = [$"La descripción tiene como máximo {LargoDescripcionCategoria} caracteres."];
         return e;
     }
 }

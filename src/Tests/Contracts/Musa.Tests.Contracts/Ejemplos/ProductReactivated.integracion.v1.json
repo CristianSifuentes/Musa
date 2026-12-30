@@ -1,0 +1,19 @@
+{
+  "contrato": "ProductReactivated.integracion.v1",
+  "origen": "musa.catalog · ProductReactivated.v1",
+  "type": "Musa.Shared.Communication.Messages.IntegrationMessage`1[[Musa.Contracts.Catalog.ProductReactivated, Musa.Contracts.Catalog, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]], Musa.Shared.Communication, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+  "nota": "Tomado del outbox (lo que el relevo publicó) el 30/12/2026, Musa Web fase 1. Datos de prueba, sin datos personales ni de pago.",
+  "cuerpo": {
+    "Content": {
+      "ProductId": 1173
+    },
+    "Metadata": {
+      "CorrelationId": "9746e134-75cd-4dbe-9097-0ac3a4eed996",
+      "CreatedUtc": "2026-12-30T20:58:34.546389Z",
+      "Traceparent": "00-2848e544112b61feee57e833a1a1203b-748742f928ff1740-03"
+    },
+    "MessageIdentifier": "23fb7402-d7e0-4488-adb1-7fddd961a291",
+    "Name": "ProductReactivated",
+    "Version": 1
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "contrato": "CategoryReactivated.integracion.v1",
+  "origen": "musa.catalog · CategoryReactivated.v1",
+  "type": "Musa.Shared.Communication.Messages.IntegrationMessage`1[[Musa.Contracts.Catalog.CategoryReactivated, Musa.Contracts.Catalog, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]], Musa.Shared.Communication, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+  "nota": "Tomado del outbox (lo que el relevo publicó) el 30/12/2026, Musa Web fase 1. Datos de prueba, sin datos personales ni de pago.",
+  "cuerpo": {
+    "Content": {
+      "CategoryId": 1005
+    },
+    "Metadata": {
+      "CorrelationId": "cf4cbe6d-efc1-4b48-a6ec-05ce514b38ad",
+      "CreatedUtc": "2026-12-30T20:58:38.679877Z",
+      "Traceparent": "00-34a8621a16b7deaf072aec7539498ea1-febfb520467a2cc5-03"
+    },
+    "MessageIdentifier": "4fb3da01-cce9-4e50-9bc1-85f42cb39783",
+    "Name": "CategoryReactivated",
+    "Version": 1
+  }
+}

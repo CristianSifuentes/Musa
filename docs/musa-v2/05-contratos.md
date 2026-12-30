@@ -73,12 +73,13 @@ Cada contexto publica en su exchange `musa.<context>` (tipo *topic*), con la cla
 | Customers | `CustomerTypeCreated`, `CustomerTypeUpdated` *(Musa Web)* | `CustomerTypeId`, `Name`, `Description?` | Reportes |
 | | `CustomerTypeRetired`, `CustomerTypeReactivated` *(Musa Web, D28)* | `CustomerTypeId` | Nadie todavía |
 | | `CustomerRegistered`, `CustomerUpdated` | `CustomerId`, `FirstName`, `LastName`, `Email`, `Phone?`, `CountryId`, `City`, `CustomerTypeId`, `RegisteredOn`, `IsActive` | Sales (copia), Notifications, Reportes |
-| Catalog | `CategoryCreated` | `CategoryId`, `Name`, `Description?` | Reportes |
+| Catalog | `CategoryCreated`, `CategoryUpdated` *(Musa Web)* | `CategoryId`, `Name`, `Description?` | Reportes |
+| | `CategoryRetired`, `CategoryReactivated` *(Musa Web, D28)* | `CategoryId` | Nadie todavía |
 | | `ProductCreated` | `ProductId`, `ProductCode`, `Name`, `CategoryId`, `Price`, `Stock`, `Description?`, `IsActive` (la foto inicial) | Sales (copia), Reportes |
 | | `ProductUpdated` | `ProductId`, `ProductCode`, `Name`, `CategoryId`, `Description?`: **solo los detalles**. El precio cambia únicamente por `PriceChanged` y el stock por `StockChanged`: cada dato tiene un solo evento que lo cambia, y un mensaje atrasado no pisa uno más nuevo | Sales (copia), Reportes |
 | | `PriceChanged` | `ProductId`, `OldPrice`, `NewPrice` | Sales (copia), Reportes |
 | | `StockChanged` | `ProductId`, `OldStock`, `NewStock`, `Reason` (`Reservation`, `Release`, `Adjustment`), `OrderId?` | Reportes |
-| | `ProductRetired` | `ProductId` | Sales (copia), Reportes |
+| | `ProductRetired`, `ProductReactivated` *(Musa Web, D28)* | `ProductId` | Sales (copia), Reportes |
 | | `ReservationLost` *(agregado el 29/12/2026, estación 6)* | `OrderId`, `ProductIds`, `OccurredOn`: la reserva venció antes de confirmarse y ya no hay stock para rehacerla | Sales (mueve el pedido a `Failed`), Reportes |
 | Sales | `OrderCreated` | `OrderId`, `CustomerId`, `BranchId?`, `EmployeeId?`, `OrderDate`, `Status`, `Total`, `Notes?`, `Delivery? { Street, City, Country }`, `Lines [ { OrderLineId, ProductId, Quantity, UnitPrice } ]` | Catalog (confirma la reserva), Notifications, Reportes |
 | | `OrderPaid`, `OrderCompleted` | `OrderId`, `OccurredOn` | Notifications, Reportes |
@@ -111,8 +112,8 @@ El `AggregateId` (Guid) de un pedido v2 se deriva de su `OrderId` (D8); los pedi
 ## Rutas HTTP por contexto
 | Contexto | Lectura | Escritura |
 |---|---|---|
-| Catalog | `GET /api/catalog/products`, `/products/{id}`, `/categories` | `POST`/`PUT /api/catalog/products`, `PUT …/{id}/price`, `PUT …/{id}/stock` (ajuste con motivo), `POST …/{id}/retire`, `POST /api/catalog/categories` |
-| Sales | `GET /api/sales/orders/{id}` | `POST /api/sales/orders` (con la cabecera `Idempotency-Key`), `POST …/{id}/pay`, `…/dispatch` (cuerpo `{ TrackingNumber }`, obligatorio), `…/complete`, `…/cancel` |
+| Catalog | `GET /api/catalog/products`, `/products/{id}`, `/categories` | `POST`/`PUT /api/catalog/products`, `PUT …/{id}/price`, `PUT …/{id}/stock` (ajuste con motivo), `POST …/{id}/retire` y `…/reactivate`, `POST`/`PUT /api/catalog/categories`, `POST …/categories/{id}/retire` y `…/reactivate` (D28). `GET /products?includeInactive=true` incluye los retirados |
+| Sales | `GET /api/sales/orders` (paginada, desde la proyección, D30), `/orders/{id}` (con `reason`) | `POST /api/sales/orders` (con la cabecera `Idempotency-Key`), `POST …/{id}/pay`, `…/dispatch` (cuerpo `{ TrackingNumber }`, obligatorio), `…/complete`, `…/cancel` |
 | Customers | `GET /api/customers/customers` (paginada, D30), `/customers/{id}`, `/customer-types` | `POST`/`PUT` de `/customers` y `/customer-types`; `POST …/customer-types/{id}/retire` y `…/reactivate` (D28) |
 | Organization | `GET /api/organization/countries`, `/branches`, `/employees` | `POST`/`PUT` de cada uno; `POST …/countries/{id}/retire` y `…/reactivate` (D28) |
 | Reports | `GET /api/reports/…` por el gateway privado | Ninguna |

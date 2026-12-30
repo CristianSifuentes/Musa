@@ -83,7 +83,8 @@ public class CopiaDeOrganizacion(IServiceScopeFactory scopes) : HandlerDeCopia(s
 /// </summary>
 public class CopiaDeProductos(IServiceScopeFactory scopes) : HandlerDeCopia(scopes),
     IIntegrationMessageHandler<ProductCreated>, IIntegrationMessageHandler<ProductUpdated>,
-    IIntegrationMessageHandler<PriceChanged>, IIntegrationMessageHandler<ProductRetired>
+    IIntegrationMessageHandler<PriceChanged>, IIntegrationMessageHandler<ProductRetired>,
+    IIntegrationMessageHandler<ProductReactivated>
 {
     public Task Handle(IntegrationMessage<ProductCreated> m, CancellationToken ct = default) => Aplicar(async db =>
     {
@@ -98,6 +99,8 @@ public class CopiaDeProductos(IServiceScopeFactory scopes) : HandlerDeCopia(scop
         p => p.Price = m.Content.NewPrice, ct);
     public Task Handle(IntegrationMessage<ProductRetired> m, CancellationToken ct = default) => Existente(m.Content.ProductId,
         p => p.IsActive = false, ct);
+    public Task Handle(IntegrationMessage<ProductReactivated> m, CancellationToken ct = default) => Existente(m.Content.ProductId,
+        p => p.IsActive = true, ct);
 
     private Task Existente(int id, Action<ProductCopy> cambio, CancellationToken ct) => Aplicar(async db =>
         cambio(await db.Products.FindAsync([id], ct)

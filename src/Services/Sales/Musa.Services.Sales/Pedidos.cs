@@ -10,11 +10,15 @@ using Contrato = Musa.Contracts.Sales;
 
 namespace Musa.Services.Sales;
 
+/// <summary>Una fila de la lista de pedidos: sin líneas, notas ni dirección, que están en el detalle.</summary>
+public record PedidoResumen(int OrderId, int CustomerId, int? BranchId, int? EmployeeId, DateTime OrderDate, string Status, decimal Total,
+    string? TrackingNumber);
+
 public record PedidoRespuesta(int OrderId, int CustomerId, int? BranchId, int? EmployeeId, DateTime OrderDate, string Status,
-    decimal Total, string? Notes, Entrega? Delivery, List<Linea> Lines, string? TrackingNumber)
+    decimal Total, string? Notes, Entrega? Delivery, List<Linea> Lines, string? TrackingNumber, string? Reason = null)
 {
     public static PedidoRespuesta De(Order o) => new(o.OrderId, o.CustomerId, o.BranchId, o.EmployeeId, o.OrderDate, o.Status,
-        o.Total, o.Notes, o.Delivery, o.Lines, o.TrackingNumber);
+        o.Total, o.Notes, o.Delivery, o.Lines, o.TrackingNumber, o.Reason);
 }
 
 /// <summary>
@@ -335,6 +339,29 @@ public static class PedidosEndpoints
         app.MapPost("/api/sales/orders/{id:int}/complete", (int id, CambiosDeEstado c, CancellationToken ct) => c.Completar(id, ct));
         app.MapPost("/api/sales/orders/{id:int}/cancel", (int id, Cancelacion? body, CambiosDeEstado c, CancellationToken ct) =>
             c.Cancelar(id, body ?? new Cancelacion(null), ct));
+
+        // D30: la lista sale de la proyección (dbo.Orders), que puede ir unos segundos detrás; el detalle, del event store.
+        app.MapGet("/api/sales/orders", async (int? page, int? pageSize, string? status, int? customerId, int? branchId, DateOnly? from,
+            DateOnly? to, SalesDb db, CancellationToken ct) =>
+        {
+            Paginado pagina = Paginado.De(page, pageSize);
+            var errores = pagina.Validar();
+            foreach (var (campo, mensajes) in new FiltroDePedidos(status, from, to).Validar()) errores[campo] = mensajes;
+            if (errores.Count > 0) return Results.ValidationProblem(errores);
+
+            IQueryable<PedidoFila> q = db.Orders.AsNoTracking();
+            if (status is not null) q = q.Where(o => o.Status == status);
+            if (customerId is not null) q = q.Where(o => o.CustomerId == customerId);
+            if (branchId is not null) q = q.Where(o => o.BranchId == branchId);
+            if (from is { } desde) { DateTime inicio = desde.ToDateTime(TimeOnly.MinValue); q = q.Where(o => o.OrderDate >= inicio); }
+            if (to is { } hasta) { DateTime fin = hasta.ToDateTime(TimeOnly.MaxValue); q = q.Where(o => o.OrderDate <= fin); }
+            int total = await q.CountAsync(ct);
+            // El id desempata: sin él, dos pedidos del mismo segundo podrían repetirse o faltar entre páginas.
+            var filas = await q.OrderByDescending(o => o.OrderDate).ThenByDescending(o => o.OrderId).Skip(pagina.Saltar).Take(pagina.PageSize)
+                .Select(o => new PedidoResumen(o.OrderId, o.CustomerId, o.BranchId, o.EmployeeId, DateTime.SpecifyKind(o.OrderDate, DateTimeKind.Utc),
+                    o.Status, o.Total, o.TrackingNumber)).ToListAsync(ct);
+            return Results.Ok(new Pagina<PedidoResumen>(filas, total, pagina.Page, pagina.PageSize));
+        });
 
         app.MapGet("/api/sales/orders/{id:int}", async (int id, IAggregateRepository<Order> pedidos, CancellationToken ct) =>
             await pedidos.GetByIdOrDefaultAsync(IdDePedido.AGuid(id), ct) is { } o

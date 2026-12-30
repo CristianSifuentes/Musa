@@ -21,7 +21,11 @@ public static class Escrituras
         app.MapPut("/api/catalog/products/{id:int}/price", (int id, NewPrice p, CatalogDb db, ISerializer s) => CambiarPrecio(id, p, db, s));
         app.MapPut("/api/catalog/products/{id:int}/stock", (int id, StockAdjustment a, CatalogDb db, ISerializer s) => AjustarStock(id, a, db, s));
         app.MapPost("/api/catalog/products/{id:int}/retire", (int id, CatalogDb db, ISerializer s) => Retirar(id, db, s));
+        app.MapPost("/api/catalog/products/{id:int}/reactivate", (int id, CatalogDb db, ISerializer s) => Reactivar(id, db, s));
         app.MapPost("/api/catalog/categories", (NewCategory c, CatalogDb db, ISerializer s) => CrearCategoria(c, db, s));
+        app.MapPut("/api/catalog/categories/{id:int}", (int id, NewCategory c, CatalogDb db, ISerializer s) => EditarCategoria(id, c, db, s));
+        app.MapPost("/api/catalog/categories/{id:int}/retire", (int id, CatalogDb db, ISerializer s) => ActivarCategoria(id, false, db, s));
+        app.MapPost("/api/catalog/categories/{id:int}/reactivate", (int id, CatalogDb db, ISerializer s) => ActivarCategoria(id, true, db, s));
     }
 
     private static async Task<IResult> CrearProducto(NewProduct n, CatalogDb db, ISerializer s)
@@ -30,6 +34,7 @@ public static class Escrituras
         if (errores.Count > 0) return Results.ValidationProblem(errores);
         return await EnTransaccion(db, async () =>
         {
+            if (await CategoriaRetirada(n.CategoryId, null, db) is { } retirada) return retirada;
             var producto = new Product { ProductCode = n.ProductCode.Trim(), Name = n.Name.Trim(), CategoryId = n.CategoryId,
                 Price = n.Price, Stock = n.Stock, Description = n.Description, IsActive = true };
             db.Products.Add(producto);
@@ -47,6 +52,7 @@ public static class Escrituras
         if (errores.Count > 0) return Results.ValidationProblem(errores);
         return await ConProducto(id, db, async p =>
         {
+            if (await CategoriaRetirada(d.CategoryId, p.CategoryId, db) is { } retirada) return retirada;
             (p.ProductCode, p.Name, p.CategoryId, p.Description) = (d.ProductCode.Trim(), d.Name.Trim(), d.CategoryId, d.Description);
             db.Outbox.Add(Mensaje(new ProductUpdated(p.ProductId, p.ProductCode, p.Name, p.CategoryId, p.Description), s));
             await db.SaveChangesAsync();
@@ -89,6 +95,53 @@ public static class Escrituras
             await db.SaveChangesAsync();
             return Results.Ok(p);
         });
+
+    private static async Task<IResult> Reactivar(int id, CatalogDb db, ISerializer s) =>
+        await ConProducto(id, db, async p =>
+        {
+            if (p.IsActive) return Results.Ok(p);   // idempotente, como retirar
+            p.IsActive = true;
+            db.Outbox.Add(Mensaje(new ProductReactivated(p.ProductId), s));
+            await db.SaveChangesAsync();
+            return Results.Ok(p);
+        });
+
+    /// <summary>R-maestro-retirado: 400 si el producto pasa a usar una categoría retirada.</summary>
+    private static async Task<IResult?> CategoriaRetirada(int id, int? anterior, CatalogDb db)
+    {
+        var e = Reglas.CategoriaUsable(id, anterior,
+            await db.Categories.Where(c => c.CategoryId == id).Select(c => (bool?)c.IsActive).SingleOrDefaultAsync());
+        return e.Count > 0 ? Results.ValidationProblem(e) : null;
+    }
+
+    private static async Task<IResult> EditarCategoria(int id, NewCategory c, CatalogDb db, ISerializer s)
+    {
+        var errores = Reglas.Validar(c);
+        if (errores.Count > 0) return Results.ValidationProblem(errores);
+        return await ConCategoria(id, db, async categoria =>
+        {
+            (categoria.Name, categoria.Description) = (c.Name.Trim(), c.Description);
+            db.Outbox.Add(Mensaje(new CategoryUpdated(id, categoria.Name, categoria.Description), s));
+            await db.SaveChangesAsync();
+            return Results.Ok(categoria);
+        });
+    }
+
+    private static Task<IResult> ActivarCategoria(int id, bool activa, CatalogDb db, ISerializer s) =>
+        ConCategoria(id, db, async categoria =>
+        {
+            if (categoria.IsActive == activa) return Results.Ok(categoria);   // repetirlo no hace nada (idempotente)
+            categoria.IsActive = activa;
+            db.Outbox.Add(activa ? Mensaje(new CategoryReactivated(id), s) : Mensaje(new CategoryRetired(id), s));
+            await db.SaveChangesAsync();
+            return Results.Ok(categoria);
+        });
+
+    private static Task<IResult> ConCategoria(int id, CatalogDb db, Func<Category, Task<IResult>> cambio) =>
+        EnTransaccion(db, async () =>
+            await db.Categories.SingleOrDefaultAsync(c => c.CategoryId == id) is { } categoria
+                ? await cambio(categoria)
+                : Results.Problem(statusCode: 404, title: $"No existe la categoría {id}"));
 
     private static async Task<IResult> CrearCategoria(NewCategory c, CatalogDb db, ISerializer s)
     {

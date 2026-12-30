@@ -43,3 +43,5 @@ lista, no falla, y pasa a `activa` en el commit del paso que la construye.
 | R-maestro-retirado | Lo retirado no se acepta en un alta ni al cambiar la referencia; lo que ya lo usaba sigue siendo válido. Retirar no borra y se puede deshacer | D28, escenario W3 | Musa Web 1 | activa |
 | R-lista-paginada | Una lista paginada respeta el máximo de 100, su total es exacto y recorrer sus páginas no repite ni salta filas | D30 | Musa Web 1 | activa |
 | R-datos-de-tipo | Un tipo de cliente tiene nombre (≤ 30) y descripción opcional (≤ 255) | Esquema de SQLDeep | Musa Web 1 | activa |
+| R-reactivado-se-vende | Un producto reactivado vuelve a poder pedirse cuando su evento llega a Sales | D28 | Musa Web 1 | activa |
+| R-motivo-visible | Un pedido cancelado o fallido devuelve su motivo | Musa Web, estación 2 | Musa Web 1 | activa |

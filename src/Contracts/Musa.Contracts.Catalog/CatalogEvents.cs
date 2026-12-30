@@ -16,8 +16,14 @@ public record PriceChanged(int ProductId, decimal OldPrice, decimal NewPrice);
 public record StockChanged(int ProductId, int OldStock, int NewStock, string Reason, int? OrderId);
 
 public record ProductRetired(int ProductId);
+/// <summary>D28: un producto retirado vuelve a la venta. Sales lo necesita para volver a aceptarlo.</summary>
+public record ProductReactivated(int ProductId);
 
 public record CategoryCreated(int CategoryId, string Name, string? Description);
+public record CategoryUpdated(int CategoryId, string Name, string? Description);
+/// <summary>D28: una categoría no se borra; se retira y se puede reactivar.</summary>
+public record CategoryRetired(int CategoryId);
+public record CategoryReactivated(int CategoryId);
 
 /// <summary>
 /// La reserva venció antes de confirmarse y ya no hay stock para rehacerla (anexo, agregado el 29/12/2026): Sales mueve el
