@@ -139,18 +139,30 @@ D26 pasa los 100 flujos en tiempo normal, dos de dos. El rojo anterior (90/100 e
 
 Decisión [D27](04-decisiones.md) y regla `R-reserva-liberada-al-rendirse`, con tres pruebas sobre un Catalog simulado (determinista: no depende de que la máquina esté lenta). **Vistas fallar contra `132474a`**: con Catalog sin responder a tiempo y con Catalog respondiendo 5xx, la última llamada de Sales es otro `POST` de reserva y nunca un `DELETE` (`Expected: DELETE /api/catalog/reservations/4242, Actual: POST …`). La tercera, «con 409 no se libera nada», pasa también con el código viejo, como debe.
 
+Con D27 (`4c5e805`), tras reiniciar los servicios:
+
+| Corrida (evidencia) | Creados | 5xx | p95 al crear | Vault | Resultado |
+|---|---|---|---|---|---|
+| [`20261230-182931`](../../tools/verificacion/evidencia/20261230-182931-carga.json), la primera tras reiniciar | 1000 | 0 | 1 153 ms | 0 | OK |
+| [`20261230-183032`](../../tools/verificacion/evidencia/20261230-183032-carga.json) | 1000 | 0 | 582 ms | 0 | OK |
+| [`20261230-183145`](../../tools/verificacion/evidencia/20261230-183145-carga.json) | 1000 | 0 | 705 ms | 0 | OK |
+
+Contrapeso: [`verificar.sh` sobre `4c5e805`](../../tools/verificacion/evidencia/20261230-183412-verificar.json) todo en verde, con 155/155 pruebas y 31/31 reglas.
+
+**Lo que esto no demuestra:** en estas corridas Catalog no llegó a tardar más de lo que Sales espera, así que la liberación de D27 no se ejercitó bajo carga. D27 está demostrada por sus pruebas deterministas, no por la carga. Tampoco queda demostrado que el arranque en frío esté resuelto: esta vez la primera corrida fue rápida.
+
 ### Propuestas que quedan para el decisor
 
 | # | Propuesta | Por qué |
 |---|---|---|
 | D25 | **Firmada y cerrada por Cristian Sifuentes el 30/12/2026**, sobre `86ce7d1` con evidencia (secciones 4 y 5) | Hecho |
 | Firma de D26 | Aceptar la caché compartida para MongoDB | Cumple sus condiciones (secciones 7 y 8): Vault de 2 820 a 0–6 peticiones por corrida y contrapeso en verde |
-| D27 | Que Sales libere la reserva cuando se rinde, en lugar de esperar 15 minutos. **Aceptado abrirla el 30/12/2026**: sigue en la sección 9 | 11 unidades retenidas 15 minutos en la primera corrida tras reiniciar |
+| Firma de D27 | Aceptar que Sales libere la reserva al rendirse | Cumple sus condiciones (sección 9): regla vista fallar, 3 de 3 corridas en verde y contrapeso en verde |
 | Arranque en frío | Diagnosticar por qué la primera corrida tras reiniciar es lenta (medir Catalog por separado, calentar antes de abrir el tráfico) | Explica, como hipótesis, el 503 de D26 y el p95 de D25 |
 | p95 y 5xx en frío | Decidir si el escenario C1 se mide con el sistema recién arrancado o tras un calentamiento declarado | Las dos corridas en rojo con D25 y D26 son las primeras tras reiniciar |
 
 ## Puerta de salida
 
-**No cruzada (30/12/2026).** Cumple: 0 errores de servidor e integridad en todas las corridas con D25, `verificar.sh` en verde, el fallo encontrado tiene su decisión, su regla y su prueba vista fallar. Falta: el p95 en todas las corridas y D26 (contrapeso en rojo, sección 7). **D25, cerrada el 30/12/2026.**
+**Cumple las condiciones sobre `4c5e805` (30/12/2026); a la espera de la firma del decisor.** Antes, no cruzada: Cumple: 0 errores de servidor e integridad en todas las corridas con D25, `verificar.sh` en verde, el fallo encontrado tiene su decisión, su regla y su prueba vista fallar. Falta: el p95 en todas las corridas y D26 (contrapeso en rojo, sección 7). **D25, cerrada el 30/12/2026.**
 
 Se cruza cuando, sobre un mismo commit y con evidencia: el escenario C1 cumple todos sus umbrales, `verificar.sh` está en verde, cada fallo encontrado tiene su decisión, su regla y su prueba vista fallar, y el README dice lo que quedó demostrado y lo que no.
