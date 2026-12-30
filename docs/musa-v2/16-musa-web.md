@@ -2,7 +2,7 @@
 
 [← Musa v2](README.md) · [Spec](05-spec.md) · [Contratos](05-contratos.md) · Plan FDE v7, estaciones 1 a 6
 
-**Fase 0: intención y contrato.** Se escribió antes de construir. **Estado:** el decisor pidió seguir el 30/12/2026 y la fase 1 está en marcha ([resultados](#resultados)). **D28 y D30, firmadas el mismo día** ([04-decisiones.md](04-decisiones.md)). D29, D31 y la moneda siguen pendientes: son de la interfaz.
+**Fase 0: intención y contrato.** Se escribió antes de construir. **Estado:** el decisor pidió seguir el 30/12/2026 y la fase 1 está en marcha ([resultados](#resultados)). **D28 a D31, firmadas el mismo día** ([04-decisiones.md](04-decisiones.md)). La moneda sigue sin respuesta: los precios se muestran sin símbolo.
 
 ## Estación 1 · Intención
 
@@ -64,7 +64,7 @@ Comprobado el 30/12/2026 sobre `ac56117`, leyendo el código y con consultas de 
 
 ## Estación 6 · Decisiones propuestas
 
-Al firmarse pasan a [04-decisiones.md](04-decisiones.md). D28 y D30 ya están ahí.
+Al firmarse pasan a [04-decisiones.md](04-decisiones.md). Las cuatro ya están ahí.
 
 | # | Decisión | Descartado | Consecuencia | Se revisa cuando |
 |---|---|---|---|---|
@@ -160,13 +160,13 @@ Construido: `retire` y `reactivate` de países, sus dos eventos, la copia de Cus
 
 ## Preguntas para el decisor
 
-1. **¿Se firma D29** (datos de SQLDeep en solo lectura), o prefieres editarlos y que `datos.sh` deje de ser una garantía?
-2. **¿En qué moneda están los precios?** Ningún documento lo dice; van de 1,00 a 4 810,87. Sin respuesta, se muestran sin símbolo.
-3. **¿Se firma D31**, el repositorio aparte? (D28 y D30: firmadas el 30/12/2026.)
+1. **¿En qué moneda están los precios?** Ningún documento lo dice; van de 1,00 a 4 810,87. Mientras tanto se muestran sin símbolo.
+
+Respondidas el 30/12/2026: D28 a D31, firmadas.
 
 ## Estado
 
 | | |
 |---|---|
 | Comprobado | La API completa de la fase 1, con W2, W3 y W4 en verde |
-| Pendiente | D29, D31 y la moneda; W1 y las fases 2 a 6. En Angular no hay nada construido |
+| Pendiente | La moneda; W1 y las fases 2 a 6. En Angular no hay nada construido |
