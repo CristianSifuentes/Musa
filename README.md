@@ -196,11 +196,14 @@ tools/verificacion/verificar.sh            # todas las funciones de aptitud, con
 tools/verificacion/caos.sh                 # apaga RabbitMQ y servicios: 0 perdidos, 0 duplicados, stock exacto
 tools/verificacion/evidencia.sh resumen    # la última corrida de cada herramienta y el límite de fallo acumulado
 tools/verificacion/detener.sh              # detiene los servicios (no toca Docker)
+npx -y newman@6 run tools/postman/Musa.postman_collection.json --insecure   # el flujo de un pedido, con pruebas (ver tools/postman)
 
 # Un pedido de punta a punta por el gateway público
 curl -k -X POST https://localhost:7283/api/sales/orders -H 'Content-Type: application/json' -H 'Idempotency-Key: prueba-1' \
   -d '{"customerId":2,"branchId":1,"employeeId":1,"lines":[{"productId":1,"quantity":1}]}'
 ```
+
+Para probarlo a mano hay una **colección de Postman** y una guía para hacerlo desde **Swagger** (`/swagger` en cada servicio): [tools/postman/README.md](tools/postman/README.md).
 
 Las UIs: Consul (:8500), Vault (:8200, token `vault-musa-token`) y RabbitMQ (:15672, `MusaAdmin` / `MusaPass`). Los perfiles opcionales `logs` (Graylog) y `observabilidad` (Zipkin, Prometheus, Grafana) no se levantan por defecto, para que el núcleo quepa en 3 GB. Cómo se ejecutaba cada capítulo del curso está en su guía de [docs/flow](docs/flow/README.md).
 

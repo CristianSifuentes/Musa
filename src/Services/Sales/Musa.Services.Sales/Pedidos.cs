@@ -318,8 +318,10 @@ public static class PedidosEndpoints
 {
     public static void MapPedidos(this WebApplication app)
     {
-        app.MapPost("/api/sales/orders", (HttpRequest request, NuevoPedido pedido, ServicioDePedidos servicio, CancellationToken ct) =>
-            servicio.Crear(request.Headers["Idempotency-Key"].FirstOrDefault(), pedido, ct));
+        // La clave se declara como parámetro de cabecera para que Swagger la muestre y se pueda probar desde ahí; el
+        // comportamiento es el de antes: sin clave, 400.
+        app.MapPost("/api/sales/orders", ([Microsoft.AspNetCore.Mvc.FromHeader(Name = "Idempotency-Key")] string? clave, NuevoPedido pedido,
+                ServicioDePedidos servicio, CancellationToken ct) => servicio.Crear(clave, pedido, ct));
 
         app.MapPost("/api/sales/orders/{id:int}/pay", (int id, CambiosDeEstado c, CancellationToken ct) => c.Pagar(id, ct));
         app.MapPost("/api/sales/orders/{id:int}/dispatch", (int id, Despacho d, CambiosDeEstado c, CancellationToken ct) => c.Despachar(id, d, ct));

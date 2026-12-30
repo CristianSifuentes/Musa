@@ -1,0 +1,650 @@
+{
+  "info": {
+    "name": "Musa · flujos por el gateway",
+    "description": "Pedido de punta a punta por el gateway público de Musa, con pruebas en cada paso. Requiere el sistema levantado (tools/verificacion/levantar.sh). Los certificados son de desarrollo: en Postman, desactiva «SSL certificate verification»; con Newman, usa --insecure. Detalle en tools/postman/README.md.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "gateway",
+      "value": "https://localhost:7283"
+    },
+    {
+      "key": "sales",
+      "value": "https://localhost:60350"
+    },
+    {
+      "key": "productId",
+      "value": ""
+    },
+    {
+      "key": "orderId",
+      "value": ""
+    },
+    {
+      "key": "orderId2",
+      "value": ""
+    },
+    {
+      "key": "idempotencyKey",
+      "value": ""
+    },
+    {
+      "key": "intentos",
+      "value": "0"
+    }
+  ],
+  "item": [
+    {
+      "name": "1 · Pedido de punta a punta",
+      "item": [
+        {
+          "name": "1. Crear un producto en Catalog",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/catalog/products",
+            "description": "Catalog guarda el producto y publica ProductCreated por su outbox.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productCode\": \"PM-{{$timestamp}}\",\n  \"name\": \"Postman {{$timestamp}}\",\n  \"categoryId\": 1,\n  \"price\": 150.5,\n  \"stock\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"productId\", pm.response.json().productId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. Esperar a que el producto llegue a la copia de Sales",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{sales}}/api/sales/copies/products/{{productId}}",
+            "description": "Directo a Sales (:60350): las copias locales nunca se exponen en el gateway. Sales valida los pedidos contra su copia, así que hay que esperar el evento."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const n = Number(pm.collectionVariables.get(\"intentos\") || 0);",
+                  "const listo = (() => { try { return pm.response.code === 200; } catch (e) { return false; } })();",
+                  "if (!listo && n < 20) {",
+                  "  pm.collectionVariables.set(\"intentos\", n + 1);",
+                  "  setTimeout(() => {}, 1000);",
+                  "  pm.execution.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.set(\"intentos\", 0);",
+                  "  pm.test(\"el producto llegó a la copia local de Sales (evento ProductCreated)\", () => pm.expect(listo, \"no ocurrió tras 20 intentos\").to.be.true);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. Crear el pedido por el gateway (Idempotency-Key)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotencyKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/sales/orders",
+            "description": "Gateway → Sales → reserva síncrona en Catalog → outbox. El criterio de éxito 1, de punta a punta.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": 2,\n  \"branchId\": 1,\n  \"employeeId\": 1,\n  \"lines\": [\n    {\n      \"productId\": {{productId}},\n      \"quantity\": 2\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"idempotencyKey\", \"postman-\" + pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
+                  "const p = pm.response.json();",
+                  "pm.test(\"estado Created\", () => pm.expect(p.status).to.eql(\"Created\"));",
+                  "pm.test(\"total = 2 × 150.50 (precio de Catalog)\", () => pm.expect(Number(p.total)).to.eql(301));",
+                  "pm.collectionVariables.set(\"orderId\", p.orderId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. Repetir el mismo pedido con la misma clave",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotencyKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/sales/orders",
+            "description": "Un reintento del cliente con la misma clave nunca vende dos veces.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": 2,\n  \"branchId\": 1,\n  \"employeeId\": 1,\n  \"lines\": [\n    {\n      \"productId\": {{productId}},\n      \"quantity\": 2\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200: devuelve el pedido existente, no crea otro\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"mismo orderId\", () => pm.expect(pm.response.json().orderId).to.eql(Number(pm.collectionVariables.get(\"orderId\"))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5. El stock bajó en Catalog",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/catalog/products/{{productId}}",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"stock 10 − 2 = 8\", () => pm.expect(pm.response.json().stock).to.eql(8));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6. Pagar",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{gateway}}/api/sales/orders/{{orderId}}/pay",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "7. Despachar sin número de guía (regla: 400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/sales/orders/{{orderId}}/dispatch",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400: la guía es obligatoria\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8. Despachar con número de guía",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/sales/orders/{{orderId}}/dispatch",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"trackingNumber\": \"GUIA-{{$timestamp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "9. Completar",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{gateway}}/api/sales/orders/{{orderId}}/complete",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10. Cancelar un pedido completado (regla: 409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/sales/orders/{{orderId}}/cancel",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Ya no lo quiero\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409: solo se cancela desde Created o Paid\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11. Leer el pedido completado",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/sales/orders/{{orderId}}",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const p = pm.response.json();",
+                  "pm.test(\"estado Completed\", () => pm.expect(p.status).to.eql(\"Completed\"));",
+                  "pm.test(\"con su número de guía\", () => pm.expect(p.trackingNumber).to.match(/^GUIA-/));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2 · Cancelar devuelve el stock",
+      "item": [
+        {
+          "name": "1. Crear otro pedido",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotencyKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/sales/orders",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": 2,\n  \"branchId\": 1,\n  \"employeeId\": 1,\n  \"lines\": [\n    {\n      \"productId\": {{productId}},\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"idempotencyKey\", \"postman-\" + pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"orderId2\", pm.response.json().orderId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. Cancelar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/sales/orders/{{orderId2}}/cancel",
+            "description": "Sales publica OrderCancelled; Catalog libera la reserva al recibirlo.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"El cliente cambió de idea\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. El stock vuelve en Catalog",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/catalog/products/{{productId}}",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const n = Number(pm.collectionVariables.get(\"intentos\") || 0);",
+                  "const listo = (() => { try { return pm.response.json().stock === 8; } catch (e) { return false; } })();",
+                  "if (!listo && n < 20) {",
+                  "  pm.collectionVariables.set(\"intentos\", n + 1);",
+                  "  setTimeout(() => {}, 1000);",
+                  "  pm.execution.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.set(\"intentos\", 0);",
+                  "  pm.test(\"OrderCancelled devolvió la unidad: stock otra vez en 8\", () => pm.expect(listo, \"no ocurrió tras 20 intentos\").to.be.true);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3 · Reglas y límites",
+      "item": [
+        {
+          "name": "Pedido sin Idempotency-Key (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/sales/orders",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": 2,\n  \"branchId\": 1,\n  \"employeeId\": 1,\n  \"lines\": [\n    {\n      \"productId\": {{productId}},\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Producto que Sales no conoce (404)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "postman-{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/sales/orders",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": 2,\n  \"branchId\": 1,\n  \"employeeId\": 1,\n  \"lines\": [\n    {\n      \"productId\": 999999,\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "La reserva de stock NO está en el gateway (404)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/api/catalog/reservations",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404: la reserva solo la llama Sales\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ruta vieja: avisa su obsolescencia",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/order-ms/order/00000000-0000-0000-0000-000000000001",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"cabecera Deprecation\", () => pm.expect(pm.response.headers.get(\"Deprecation\")).to.match(/^@\\d+/));",
+                  "pm.test(\"Link al sucesor\", () => pm.expect(pm.response.headers.get(\"Link\")).to.include('</api/sales/orders>; rel=\"successor-version\"'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Clientes y organización por el gateway",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gateway}}/api/organization/countries",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
