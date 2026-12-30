@@ -13,6 +13,7 @@
         <Compile Include="..\..\..\Shared\Scattered.Shared.Setup\GlobalUsings.cs" Link="GlobalUsings.cs" />
         <ProjectReference Include="..\..\..\..\tools\local-development\Scattered.Tools.Aspire\Scattered.Tools.Aspire.ServiceDefaults\Scattered.Tools.Aspire.ServiceDefaults.csproj" />
         <ProjectReference Include="..\..\..\Shared\Scattered.Shared.Setup\Scattered.Shared.Setup.csproj" />
+        <ProjectReference Include="..\..\..\Contracts\Musa.Contracts.Catalog\Musa.Contracts.Catalog.csproj" />
     </ItemGroup>
 
 </Project>

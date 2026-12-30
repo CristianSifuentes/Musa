@@ -1,0 +1,20 @@
+namespace Musa.Contracts.Catalog;
+
+// Eventos de integración del contexto Catalog (anexo de contratos, firmado el 29/12/2026). Se publican en el exchange
+// «musa.catalog» con la clave «<Name>.v<Version>». Agregar un campo opcional es compatible; cualquier otro cambio es una
+// versión nueva (D10). Nombres en inglés (D19).
+
+public record ProductCreated(int ProductId, string ProductCode, string Name, int CategoryId, decimal Price, int Stock,
+    string? Description, bool IsActive);
+
+/// <summary>Solo los detalles: el precio cambia únicamente por PriceChanged y el stock por StockChanged.</summary>
+public record ProductUpdated(int ProductId, string ProductCode, string Name, int CategoryId, string? Description);
+
+public record PriceChanged(int ProductId, decimal OldPrice, decimal NewPrice);
+
+/// <summary>Reason: Reservation, Release o Adjustment. OrderId solo en reservas y liberaciones.</summary>
+public record StockChanged(int ProductId, int OldStock, int NewStock, string Reason, int? OrderId);
+
+public record ProductRetired(int ProductId);
+
+public record CategoryCreated(int CategoryId, string Name, string? Description);

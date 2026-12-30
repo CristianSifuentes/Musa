@@ -18,7 +18,7 @@ lista, no falla, y pasa a `activa` en el commit del paso que la construye.
 | R-trazas | El consumer continúa la traza que recibe | D12 | 3.4b | activa |
 | R-reintentos | Un handler que falla se reintenta 5 veces y luego va a la cola de muertos | Spec §7 | 3.5 | activa |
 | A-version-desconocida | Un mensaje ilegible (tipo o versión desconocidos) va a la cola de muertos sin bloquear la cola | Estación 6 §4 | 3.5 | activa |
-| R-codigo-precio-stock | Código de producto único; precio y stock ≥ 0 | Spec §4 | 4 | pendiente |
+| R-codigo-precio-stock | Código de producto único; precio y stock ≥ 0 | Spec §4 | 4 | activa |
 | R-reserva-atomica | Reservar todas las líneas o ninguna, idempotente por OrderId | D5 | 4 | pendiente |
 | R-reserva-vence | Una reserva sin confirmar vence a los 15 minutos | Anexo, saga | 4 | pendiente |
 | A-ultima-unidad | Dos compradores por la última unidad: uno gana, el otro 409 | Estación 6 §4 | 4 | pendiente |

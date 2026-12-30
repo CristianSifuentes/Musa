@@ -1,11 +1,17 @@
 using Microsoft.EntityFrameworkCore;
+using Scattered.Services.Catalog;
 using Scattered.Services.Catalog.Data;
+using Scattered.Shared.Communication.Outbox;
 
 // Catalog (paso 4, D22): el contexto de Musa que reemplazará a Products. Nace al lado (expandir): Products sigue vivo.
 WebApplication app = DefaultScatteredWebApplication.Create(args, builder =>
 {
     builder.Services.AddSqlServer<CatalogDb>("musa_catalog", "sqlserver-catalog");
     builder.Services.AddHealthChecks().AddCheck<BaseDelCatalogo>("musa_catalog");
+    // Paso 4.2: los eventos salen por el outbox de musa_catalog hacia el exchange musa.catalog.
+    builder.Services.AddScoped<IOutboxStore>(sp => sp.GetRequiredService<CatalogDb>());
+    builder.Services.AddOutboxRelay<IntegrationMessage>();
+    builder.Services.AddServiceBusIntegrationPublisher(builder.Configuration);
 });
 
 // Lectura (anexo de contratos, rutas por contexto).
@@ -19,6 +25,8 @@ app.MapGet("/api/catalog/products/{id:int}", async (int id, CatalogDb db) =>
 
 app.MapGet("/api/catalog/categories", async (CatalogDb db) =>
     await db.Categories.AsNoTracking().OrderBy(c => c.CategoryId).ToListAsync());
+
+app.MapEscrituras();
 
 DefaultScatteredWebApplication.Run(app);
 
