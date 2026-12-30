@@ -55,7 +55,14 @@ public class ClienteDeCatalogo(IHttpClientFactory http, IServiceDiscovery discov
             {
                 logger.LogWarning("Catalog no respondió al reservar el pedido {OrderId} (intento {Intento}): {Error}", orderId, intento + 1, ex.Message);
             }
-            if (intento == Esperas.Length) return new Resultado(HttpStatusCode.ServiceUnavailable, Detalle: "Catalog no respondió a la reserva.");
+            if (intento == Esperas.Length)
+            {
+                // D27 (R-reserva-liberada-al-rendirse): sin respuesta o con 5xx no sabemos si Catalog reservó. Si lo hizo tarde,
+                // esas unidades quedarían retenidas 15 minutos sin poder venderse; se pide liberarlas antes de responder.
+                // Si la liberación también falla, la reserva vence sola, como antes.
+                await Liberar(orderId);
+                return new Resultado(HttpStatusCode.ServiceUnavailable, Detalle: "Catalog no respondió a la reserva.");
+            }
             await Task.Delay(Esperas[intento], ct);
         }
     }

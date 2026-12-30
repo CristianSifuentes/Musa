@@ -39,4 +39,4 @@ lista, no falla, y pasa a `activa` en el commit del paso que la construye.
 | A-idempotency-key-24h | Una clave reusada después de 24 h crea un pedido nuevo | Estación 6 §4 | 6.2 | activa |
 | A-tarjeta-en-notas | Una tarjeta escondida en Notes no se guarda | Estación 6 §4 | 6.2 | activa |
 | R-cadena-de-conexion-en-cache | Cada contexto (SQL Server, MySQL y MongoDB) pide su cadena a Consul y a Vault como mucho una vez cada 5 minutos por proceso; un fallo no se guarda y una contraseña rotada se recoge al caducar | D25, D26, escenario C1 | Carga | activa |
-| R-reserva-liberada-al-rendirse | Si Sales se rinde al reservar (sin respuesta o 5xx de Catalog), pide liberar la reserva antes de responder 503; con 409 o 400 no libera nada | D27, escenario C1 | Carga | pendiente |
+| R-reserva-liberada-al-rendirse | Si Sales se rinde al reservar (sin respuesta o 5xx de Catalog), pide liberar la reserva antes de responder 503; con 409 o 400 no libera nada | D27, escenario C1 | Carga | activa |
