@@ -29,6 +29,16 @@ until curl -s -o /dev/null http://localhost:8500/v1/status/leader; do sleep 2; d
 until curl -s -o /dev/null http://localhost:8200/v1/sys/health; do sleep 2; done
 until curl -s -o /dev/null -u ScatteredAdmin:ScatteredPass http://localhost:15672/api/overview; do sleep 2; done
 
+echo "== MySQL: espera y caché de autenticación"
+# Tras reiniciar el contenedor, MySQL 8 (caching_sha2_password) rechaza la primera conexión sin SSL de cada usuario con
+# «Retrieval of the RSA public key is not enabled» hasta que ese usuario entra una vez por una vía segura. Products.Api.Write
+# se conecta con SslMode=Disabled y se caía tras 10 intentos. Entrar una vez por el socket del contenedor llena la caché;
+# el bucle también espera a que MySQL acepte conexiones. Las credenciales son las del propio contenedor, no viajan por aquí.
+for i in $(seq 1 60); do
+  docker exec MySql sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" -N -e "select 1"' >/dev/null 2>&1 && { echo "  lista: el usuario de la app ya entró una vez"; break; }
+  [ "$i" = 60 ] && echo "  ✗ MySQL no aceptó al usuario de la app en 3 min: docker logs MySql"; sleep 3
+done 2>/dev/null
+
 echo "== SQL Server: las 5 bases de Musa (idempotente)"
 for i in $(seq 1 60); do [ "$(docker inspect -f '{{.State.Health.Status}}' scattered-sqlserver 2>/dev/null)" = healthy ] && break; sleep 3; done
 docker exec scattered-sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -b -h -1 -i /scripts/crear-bases.sql' \
