@@ -86,6 +86,9 @@ fi
 for s in "${SERVICIOS[@]}"; do
   proyecto="${s%%|*}"; url="${s##*|}"; nombre="$(basename "$proyecto")"
   if sano "$url"; then echo "  $nombre: ya responde"; continue; fi
+  # Un intento anterior que no llegó a sano (arrancó antes de que la infraestructura estuviera lista) se queda colgado: sin
+  # puerto y gastando memoria. Se detiene antes de arrancar otro (encontrado al restaurar el núcleo, 30/12/2026).
+  pkill -f "/$nombre/bin/.*/$nombre\$" 2>/dev/null; pkill -f "dotnet run --no-build --project src/$proyecto " 2>/dev/null
   # Memoria (estación 6, tope medido de 2560 MiB para los procesos .NET): en el Mac de 8 GB, GC de estación de trabajo y
   # «conservar memoria» en vez del GC de servidor de ASP.NET, que reserva montones por núcleo. Solo en desarrollo: en la
   # nube se decide con su propia medición.

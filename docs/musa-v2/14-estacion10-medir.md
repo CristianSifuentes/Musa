@@ -10,7 +10,7 @@ La v1 se cierra con el mismo criterio con el que empezó: las [cinco condiciones
 | 2 · Ningún pedido se pierde ni se vende dos veces aunque se apague RabbitMQ **o cualquier servicio** | `caos.sh`: RabbitMQ caído (fase A), Orders.Consumer caído (B), Sales caído y Catalog caído (C); el stock del producto vendido debe cuadrar | Sin prueba de caos | 0 perdidos, 0 duplicados y stock exacto | **Cumplida** desde la fase C (Customers caído no cambia pedidos: Sales usa su copia) |
 | 3 · Los 89 ejercicios de lectura iguales contra Reportes y contra el original | `ejercicios.sh` | No existía | 89/89 | **Cumplida** |
 | 4 · Ningún flujo documentado se rompe; las rutas viejas avisan su obsolescencia | `flujos.sh` | 35/35 | 100/100; `order-ms/` y `product-ms/` responden con `Deprecation` y su sucesor | **Cumplida** |
-| 5 · El perfil `nucleo` cabe en 3 GB y se reconstruye desde cero con un comando | `memoria.sh`; reconstrucción en un clon vacío | Sin medir | Núcleo ≈ 2,2 de 3 GB; reconstrucción en 2 min 23 s el 29/12/2026 | **Cumplida**, la reconstrucción se repite sobre el commit de cierre |
+| 5 · El perfil `nucleo` cabe en 3 GB y se reconstruye desde cero con un comando | `memoria.sh`; reconstrucción en un clon vacío | Sin medir | Núcleo ≈ 2,1 a 2,3 de 3 GB; reconstrucción en 1 min 58 s sobre `abe33f8` (30/12/2026), con `verificar.sh` en verde en el clon | **Cumplida** |
 
 ## Contrapesos
 
@@ -18,6 +18,5 @@ Una mejora que empeora otra cosa no cuenta. Se vigilan junto al criterio: la mem
 
 ## Lo que falta para cerrar la v1
 
-1. **Reconstrucción desde cero** repetida sobre el commit de cierre (la estación 8 ya está cruzada sobre `983eb12`).
-2. **D24 firmada o descartada** (estación 9): la v1 puede cerrarse con los servicios viejos conviviendo; retirarlos no es parte del criterio.
-3. La decisión del cliente: escalar, ajustar o detener.
+1. **D24 firmada o descartada** (estación 9): la v1 puede cerrarse con los servicios viejos conviviendo; retirarlos no es parte del criterio.
+2. La decisión del cliente: escalar, ajustar o detener.
