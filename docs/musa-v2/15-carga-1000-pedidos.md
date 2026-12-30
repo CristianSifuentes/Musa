@@ -121,13 +121,29 @@ Medido después de fijarlo, con D25 y sin D26 ([`20261230-101339`](../../tools/v
 - **D26 no lo causa**: Catalog no usa MongoDB, así que su camino de reserva no cambió. La hipótesis es el **arranque en frío**: la primera corrida tras reiniciar es la lenta también con D25 (p95 2 023 ms). Es una hipótesis: ninguna medición la ha comprobado todavía.
 - **Contrapeso en rojo, sin diagnóstico cerrado**: [`verificar.sh` sobre `edb2126`](../../tools/verificacion/evidencia/20261230-113857-verificar.json) dio **90/100 flujos** (el resto en verde: 152/152 pruebas, 30/30 reglas) y tardó **66 minutos** en lugar de unos 3. Repetido solo, `flujos.sh` dio **100/100 en 17 min 40 s**. En ese momento la Mac tenía **7,5 de 9 GB de swap en uso** y una carga media de 10,5 en 15 minutos. Hipótesis: la presión de memoria de la máquina, no D26, explica la lentitud y los 10 flujos; no está comprobada. Por eso D26 **no** se da por buena todavía.
 
+### 8 · D26: prueba A/B del contrapeso
+
+Mismos flujos y misma máquina, cambiando solo `src/` (prueba hecha el 30/12/2026, de 18:11 a 18:21 UTC):
+
+| Vuelta | Código | Tiempo | Swap en uso | Flujos |
+|---|---|---|---|---|
+| A | D26 (`386ac0c`) | 51 s | 7,3 GB | **100/100** |
+| B | D25 (`86ce7d1`) | 105 s | **9,27 GB, lleno** | 86/100: el gateway no llegó a escuchar en su puerto |
+| C | D26 otra vez | 65 s | 7,5 GB | **100/100** |
+
+D26 pasa los 100 flujos en tiempo normal, dos de dos. El rojo anterior (90/100 en 66 minutos) no se reprodujo. La vuelta B no sirve para comparar: con el swap lleno el gateway no arrancó, que es un fallo del entorno y no del código, y apoya la hipótesis de la presión de memoria sin demostrarla.
+
+### 9 · D27: liberar la reserva al rendirse
+
+*Se completa a medida que avanza: propuesta, regla vista fallar, código y medición.*
+
 ### Propuestas que quedan para el decisor
 
 | # | Propuesta | Por qué |
 |---|---|---|
 | D25 | **Firmada y cerrada por Cristian Sifuentes el 30/12/2026**, sobre `86ce7d1` con evidencia (secciones 4 y 5) | Hecho |
 | Firma de D26 | Aceptar la caché compartida para MongoDB | Construida y medida (sección 7): Vault de 2 820 a 0–6 peticiones por corrida |
-| D27 (propuesta) | Que Sales libere la reserva cuando se rinde por tiempo (o pregunte a Catalog antes de responder 503), en lugar de esperar 15 minutos | 11 unidades retenidas 15 minutos en la primera corrida tras reiniciar |
+| D27 | Que Sales libere la reserva cuando se rinde, en lugar de esperar 15 minutos. **Aceptado abrirla el 30/12/2026**: sigue en la sección 9 | 11 unidades retenidas 15 minutos en la primera corrida tras reiniciar |
 | Arranque en frío | Diagnosticar por qué la primera corrida tras reiniciar es lenta (medir Catalog por separado, calentar antes de abrir el tráfico) | Explica, como hipótesis, el 503 de D26 y el p95 de D25 |
 | p95 y 5xx en frío | Decidir si el escenario C1 se mide con el sistema recién arrancado o tras un calentamiento declarado | Las dos corridas en rojo con D25 y D26 son las primeras tras reiniciar |
 
