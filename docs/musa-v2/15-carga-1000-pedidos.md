@@ -107,13 +107,29 @@ Las ≈ 2 820 peticiones que quedaban con D25 coinciden **exactamente** con las 
 
 Medido después de fijarlo, con D25 y sin D26 ([`20261230-101339`](../../tools/verificacion/evidencia/20261230-101339-carga.json)): **2 820 peticiones a Vault, FALLA**; todo lo demás en verde (0 errores 5xx, p95 764 ms). Las pruebas de MongoDB de `R-cadena-de-conexion-en-cache`, contra ese mismo código: **mil scopes, mil lecturas a Vault** (`Expected: 1, Actual: 1000`), y la contraseña no se guardaba dentro de la vigencia.
 
+### 7 · Con D26 (`edb2126`)
+
+| Corrida (evidencia) | Creados | 5xx | p95 al crear | Peticiones a Vault | Resultado |
+|---|---|---|---|---|---|
+| [`20261230-101959`](../../tools/verificacion/evidencia/20261230-101959-carga.json), la primera tras reiniciar | **989** | 11 (503) | 1 968 ms | 0 | **FALLA** |
+| [`20261230-102054`](../../tools/verificacion/evidencia/20261230-102054-carga.json) | 1000 | 0 | 656 ms | 0 | OK |
+| [`20261230-102232`](../../tools/verificacion/evidencia/20261230-102232-carga.json) | 1000 | 0 | 831 ms | 6 | OK |
+
+- **D26 cumple su umbral: de 2 820 peticiones a Vault por corrida a 0, 0 y 6.**
+- **Un fallo nuevo, distinto de Vault**: en la primera corrida tras reiniciar, 11 compras recibieron **503 «Catalog no respondió a la reserva»**. Sales espera 2 s por intento y lo intenta 3 veces; Catalog sí llegó a reservar, tarde, y Sales **no** libera la reserva cuando se rinde: el diseño confía en que venza a los 15 minutos (`R-reserva-vence`).
+- **Integridad, comprobada con el tiempo**: al terminar, Catalog tenía 11 reservas `Pending` de pedidos que Sales nunca creó, y el stock en 197. A las 10:52 UTC, pasado el plazo, las 11 estaban `Expired` y el stock en **208**, el valor exacto. Ninguna unidad se perdió; quedaron retenidas 15 minutos y no se pudieron vender en ese tiempo.
+- **D26 no lo causa**: Catalog no usa MongoDB, así que su camino de reserva no cambió. La hipótesis es el **arranque en frío**: la primera corrida tras reiniciar es la lenta también con D25 (p95 2 023 ms). Es una hipótesis: ninguna medición la ha comprobado todavía.
+- **Contrapeso en rojo, sin diagnóstico cerrado**: [`verificar.sh` sobre `edb2126`](../../tools/verificacion/evidencia/20261230-113857-verificar.json) dio **90/100 flujos** (el resto en verde: 152/152 pruebas, 30/30 reglas) y tardó **66 minutos** en lugar de unos 3. Repetido solo, `flujos.sh` dio **100/100 en 17 min 40 s**. En ese momento la Mac tenía **7,5 de 9 GB de swap en uso** y una carga media de 10,5 en 15 minutos. Hipótesis: la presión de memoria de la máquina, no D26, explica la lentitud y los 10 flujos; no está comprobada. Por eso D26 **no** se da por buena todavía.
+
 ### Propuestas que quedan para el decisor
 
 | # | Propuesta | Por qué |
 |---|---|---|
 | Firma de D25 | **Firmada por Cristian Sifuentes el 30/12/2026** | Construida y medida |
-| D26 | Llevar la misma caché a `MongoDbConnectionProvider`. **Aceptado abrirla el 30/12/2026**: sigue en la sección 6 | Las 2 820 lecturas restantes; mismo riesgo de cortes con más carga |
-| p95 | Decidir: diagnosticar la variación (nuevo ciclo, con más corridas y la medición por servicio) o aceptar el umbral con un número de corridas | Una de tres corridas lo rompe |
+| Firma de D26 | Aceptar la caché compartida para MongoDB | Construida y medida (sección 7): Vault de 2 820 a 0–6 peticiones por corrida |
+| D27 (propuesta) | Que Sales libere la reserva cuando se rinde por tiempo (o pregunte a Catalog antes de responder 503), en lugar de esperar 15 minutos | 11 unidades retenidas 15 minutos en la primera corrida tras reiniciar |
+| Arranque en frío | Diagnosticar por qué la primera corrida tras reiniciar es lenta (medir Catalog por separado, calentar antes de abrir el tráfico) | Explica, como hipótesis, el 503 de D26 y el p95 de D25 |
+| p95 y 5xx en frío | Decidir si el escenario C1 se mide con el sistema recién arrancado o tras un calentamiento declarado | Las dos corridas en rojo con D25 y D26 son las primeras tras reiniciar |
 
 ## Puerta de salida
 
