@@ -2,7 +2,7 @@
 
 [← Musa v2](README.md) · [Spec](05-spec.md) · [Contratos](05-contratos.md) · Plan FDE v7, estaciones 1 a 6
 
-**Fase 0: intención y contrato.** Se escribió antes de construir. **Estado:** el decisor pidió seguir el 30/12/2026 y la fase 1 está en marcha ([resultados](#resultados)). **D28 a D31, firmadas el mismo día** ([04-decisiones.md](04-decisiones.md)). Los precios se muestran sin símbolo, por decisión del mismo día. D32, sobre un defecto del stock, se firmó y corrigió el mismo día.
+**Fase 0: intención y contrato.** Se escribió antes de construir. **Estado:** el decisor pidió seguir el 30/12/2026 y **las seis fases están completas** ([resultados](#resultados)). **D28 a D31, firmadas el mismo día** ([04-decisiones.md](04-decisiones.md)). Los precios se muestran sin símbolo, por decisión del mismo día. D32, sobre un defecto del stock, se firmó y corrigió el mismo día.
 
 ## Estación 1 · Intención
 
@@ -232,6 +232,37 @@ Repetidas tres veces. [`verificar.sh`](../../tools/verificacion/evidencia/202612
 
 **Límites.** La clave de un intento vive en la pestaña: si se recarga la página tras un corte, el formulario se pierde y conviene mirar la lista antes de repetir el pedido. La tabla de estados está copiada en la interfaz; si Musa la cambia, hay que cambiarla también allí, aunque Musa sigue teniendo la última palabra.
 
+### Fase 6 · Cierre (`musa-web`, `7a8f1ab`)
+
+| Comprobación | Resultado |
+|---|---|
+| Accesibilidad automática (axe, WCAG 2.2 A y AA) | Sin fallos en 19 páginas, en claro y oscuro; tampoco con errores, diálogo ni en móvil. Se comprobó que detecta lo roto a propósito |
+| Uso solo con teclado | En verde. Antes destapó que el diálogo de confirmación se abría sin foco; corregido |
+| Fronteras entre capas | `npm run boundaries`, vistas fallar en una copia alterada |
+| CI | En verde en GitHub: dependencias, formato, fronteras, 63 unitarias y compilación |
+| E2E contra Musa real | 39 de 39, en local |
+| Arquitectura y riesgos | `ARCHITECTURE.md`, en su repositorio |
+
+**No demostrado:** lector de pantalla, personas usándola, otros navegadores que no sean Chrome, varios operadores a la vez y cualquier entorno que no sea esta Mac.
+
+### Tabla final: las nueve tablas
+
+✅ comprobado con E2E contra Musa real · — no aplica
+
+| Tabla | Listar | Crear | Actualizar | Retirar | Reactivar | Prueba, en `musa-web/e2e` |
+|---|---|---|---|---|---|---|
+| Countries | ✅ | ✅ | ✅ | ✅ | ✅ | `countries.spec.ts` |
+| Branches | ✅ | ✅ | ✅ | ✅ | ✅ | `organization.spec.ts` |
+| Employees | ✅ | ✅ | ✅ | ✅ | ✅ | `organization.spec.ts` |
+| CustomerTypes | ✅ | ✅ | ✅ | ✅ | ✅ | `customers.spec.ts` |
+| Customers | ✅ | ✅ | ✅ | ✅ | ✅ | `customers.spec.ts` |
+| Categories | ✅ | ✅ | ✅ | ✅ | ✅ | `catalog.spec.ts` |
+| Products | ✅ | ✅ | ✅ datos, precio y stock | ✅ | ✅ | `catalog.spec.ts` |
+| Orders | ✅ | ✅ en línea y de mostrador | ✅ pagar, despachar, completar | ✅ cancelar | — es definitivo | `orders.spec.ts` |
+| OrderLines | ✅ en el pedido | ✅ con el pedido | — es una foto | — con el pedido | — | `orders.spec.ts` |
+
+Las filas originales de SQLDeep se listan y no se editan (D29).
+
 ## Preguntas para el decisor
 
 1. **¿El motivo de un ajuste de stock se guarda?** Hoy Musa lo exige y lo descarta. Guardarlo cambia el contrato del evento.
@@ -244,4 +275,4 @@ Respondidas el 30/12/2026: D28 a D32, firmadas; moneda, sin símbolo.
 |---|---|
 | Comprobado | La API completa de la fase 1, con W2, W3 y W4 en verde |
 | Comprobado | Las nueve tablas se operan desde Angular. W1 a W4 en verde |
-| Pendiente | La fase 6: revisión de accesibilidad, `ARCHITECTURE.md`, CI y la tabla final por tabla y operación |
+| Pendiente | Nada de lo acordado. Antes de publicar: autenticación, y lo que la fase 6 dice que no está demostrado |
