@@ -21,30 +21,69 @@ public class RabbitMQMessageReceiver : DefaultBasicConsumer
         _handleMessage = handleMessage;
     }
 
+    /// <summary>
+    /// Reintentos antes de la cola de muertos (spec, sección 7; paso 3.5): 5 intentos con espera creciente (1, 2, 4 y 8 s) y
+    /// luego BasicReject sin reencolar, que la política DLX de la cola manda a su «.dead-letter». Antes un mensaje que fallaba
+    /// volvía a la cola y se reintentaba para siempre, sin espera, bloqueando a los que venían detrás.
+    /// </summary>
+    public const int Intentos = 5;
+    private static readonly TimeSpan PrimeraEspera = TimeSpan.FromSeconds(1);
+
     public override void HandleBasicDeliver(string consumerTag, ulong deliveryTag, bool redelivered, string exchange,
         string routingKey, IBasicProperties properties, ReadOnlyMemory<byte> body)
     {
-        MessageType = Type.GetType(properties.Type)!;
-        MessageBody = body.ToArray();
         DeliveryTag = deliveryTag; // Used to delete the message from rabbitMQ
+        MessageBody = body.ToArray();
+        MessageType = string.IsNullOrEmpty(properties.Type) ? null : Type.GetType(properties.Type, throwOnError: false);
 
         // #5 not ideal solution, but seems that this HandleBasicDeliver needs to be like this as its not async
-        var t = Task.Run(HandleMessage);
+        var t = Task.Run(() => HandleMessage(properties.Type));
         t.Wait();
     }
 
-    private async Task HandleMessage()
+    private async Task HandleMessage(string? tipoDeclarado)
     {
-        if (MessageBody == null || MessageType == null)
+        // Un mensaje que no se puede leer (tipo desconocido, otra versión, JSON roto) va DIRECTO a la cola de muertos:
+        // reintentar no lo arregla, y bloquearía la cola (mensaje «veneno»).
+        IMessage? message = null;
+        try
         {
-            throw new ArgumentException("Neither the body or the messageType has been populated");
+            if (MessageType != null && MessageBody != null)
+                message = _serializer.DeserializeObject(MessageBody, MessageType) as IMessage;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"[mensajería] no se pudo leer el mensaje ({ex.GetType().Name}: {ex.Message})");
+        }
+        if (message == null)
+        {
+            Console.Error.WriteLine($"[mensajería] mensaje ilegible (Type «{tipoDeclarado}»): a la cola de muertos sin reintentos");
+            _channel.BasicReject(DeliveryTag, requeue: false);
+            return;
         }
 
-        IMessage message = (_serializer.DeserializeObject(MessageBody, MessageType) as IMessage)
-                           ?? throw new ArgumentException("The message did not deserialized properly");
-        
-        await _handleMessage.Handle(message, CancellationToken.None);
-     
-        _channel.BasicAck(DeliveryTag, false);
+        TimeSpan espera = PrimeraEspera;
+        for (int intento = 1; ; intento++)
+        {
+            try
+            {
+                await _handleMessage.Handle(message, CancellationToken.None);
+                _channel.BasicAck(DeliveryTag, false);
+                return;
+            }
+            catch (Exception ex)
+            {
+                Exception causa = ex is System.Reflection.TargetInvocationException { InnerException: { } interna } ? interna : ex;
+                if (intento >= Intentos)
+                {
+                    Console.Error.WriteLine($"[mensajería] {causa.GetType().Name} en el intento {intento} de {Intentos}: a la cola de muertos ({causa.Message})");
+                    _channel.BasicReject(DeliveryTag, requeue: false);
+                    return;
+                }
+                Console.Error.WriteLine($"[mensajería] {causa.GetType().Name} en el intento {intento} de {Intentos}; reintento en {espera.TotalSeconds:0} s ({causa.Message})");
+                await Task.Delay(espera);
+                espera *= 2;
+            }
+        }
     }
 }

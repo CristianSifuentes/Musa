@@ -91,6 +91,7 @@ Si el paso 4 falla, Ventas **compensa** liberando el stock; si Ventas se cae ant
 - **Foto:** un dato copiado en el momento del hecho, que no cambia después (el `UnitPrice` de la línea).
 - **Reserva:** stock apartado para un pedido que todavía no se guarda; se confirma con `OrderCreated` o vence a los 15 minutos.
 - **Outbox e inbox:** el evento se guarda junto con el cambio y se publica después; quien lo recibe ignora los repetidos.
+- **Reintentos y cola de muertos (paso 3.5):** un mensaje cuyo handler falla se reintenta 5 veces (1, 2, 4 y 8 s) y va a la `.dead-letter` de su cola; uno que no se puede leer va directo. El operador los revisa y reenvía con `tools/operacion/cola-muertos.sh`.
 - **Handler idempotente (regla desde el paso 3.3):** el efecto de un handler tiene que poder repetirse sin cambiar el resultado (un *upsert*, no un incremento). El inbox evita casi todas las repeticiones, pero sin transacciones (D21) una caída entre el efecto y la marca puede repetir el efecto una vez.
 - Glosario completo: [estación 2](docs/musa-v2/02-descubrimiento.md#glosario-del-lenguaje-común-hoja-k5).
 
