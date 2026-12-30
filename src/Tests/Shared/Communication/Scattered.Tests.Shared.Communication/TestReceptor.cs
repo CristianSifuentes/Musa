@@ -75,7 +75,7 @@ public class TestReceptor
         new(new ShutdownEventArgs(ShutdownInitiator.Peer, 406, "PRECONDITION_FAILED - unknown delivery tag 42"));
 
     [Fact]
-    public void R_canal_cerrado_si_el_ack_falla_el_handler_no_se_repite_ni_explota()
+    public void R_reintentos_con_canal_cerrado_si_el_ack_falla_el_handler_no_se_repite_ni_explota()
     {
         _canal.Setup(c => c.BasicAck(It.IsAny<ulong>(), It.IsAny<bool>())).Throws(CanalCerrado);
 
@@ -86,7 +86,7 @@ public class TestReceptor
     }
 
     [Fact]
-    public void R_canal_cerrado_si_el_reject_a_la_cola_de_muertos_falla_no_explota()
+    public void R_reintentos_con_canal_cerrado_si_el_reject_a_la_cola_de_muertos_falla_no_explota()
     {
         _tuberia.Setup(t => t.Handle(It.IsAny<IMessage>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("falla simulada"));
