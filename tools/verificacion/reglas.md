@@ -28,12 +28,13 @@ lista, no falla, y pasa a `activa` en el commit del paso que la construye.
 | R-datos-de-empleado | La fecha de ingreso no es futura | Spec §4 | 5 | activa |
 | R-copias-locales | Lo ajeno llega a la copia local por eventos, sin preguntar al dueño | D4 | 6.1 | activa |
 | R-pais-conocido | Un cliente solo se registra en un país que la copia de Organization conoce | D4, spec §4 | 6.1 | activa |
+| R-id-de-pedido | El OrderId entero y el Guid del event store van y vuelven; uno de Orders no se confunde | D8 | 6.2 | activa |
 | A-reserva-vence-al-confirmar | Vencer y confirmar son excluyentes (ReservationLost) | Estación 6 §5 | 6 | pendiente |
-| R-mostrador-o-en-linea | Sucursal y empleado los dos o ninguno; en línea, dirección completa | D15 | 6 | pendiente |
-| R-total-suma-lineas | El total de un pedido nuevo es la suma de sus líneas | D16 | 6 | pendiente |
+| R-mostrador-o-en-linea | Sucursal y empleado los dos o ninguno; en línea, dirección completa | D15 | 6.2 | activa |
+| R-total-suma-lineas | El total de un pedido nuevo es la suma de sus líneas | D16 | 6.2 | activa |
 | R-estados-en-orden | Created → Paid → Dispatched → Completed, sin saltos | D14, spec §4 | 6 | pendiente |
 | R-cancelar-antes-de-despacho | Cancelar solo desde Created o Paid; devuelve el stock | Spec §4 | 6 | pendiente |
 | R-despachar-con-guia | Despachar exige el número de guía | Spec §5 | 6 | pendiente |
-| A-idempotency-key-repetida | La misma Idempotency-Key devuelve el mismo pedido | Estación 6 §4 | 6 | pendiente |
-| A-idempotency-key-24h | Una clave reusada después de 24 h crea un pedido nuevo | Estación 6 §4 | 6 | pendiente |
-| A-tarjeta-en-notas | Una tarjeta escondida en Notes no se guarda | Estación 6 §4 | 6 | pendiente |
+| A-idempotency-key-repetida | La misma Idempotency-Key devuelve el mismo pedido | Estación 6 §4 | 6.2 | activa |
+| A-idempotency-key-24h | Una clave reusada después de 24 h crea un pedido nuevo | Estación 6 §4 | 6.2 | activa |
+| A-tarjeta-en-notas | Una tarjeta escondida en Notes no se guarda | Estación 6 §4 | 6.2 | activa |

@@ -260,6 +260,15 @@
       "auto_delete": false,
       "internal": false,
       "arguments": {}
+    },
+    {
+      "name": "musa.sales",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
     }
   ],
   "bindings": [
@@ -453,6 +462,14 @@
       "destination": "customers-countries.dead-letter",
       "destination_type": "queue",
       "routing_key": "customers-countries",
+      "arguments": {}
+    },
+    {
+      "source": "musa.sales",
+      "vhost": "/",
+      "destination": "sales-copies",
+      "destination_type": "queue",
+      "routing_key": "OrderCreated.v1",
       "arguments": {}
     }
   ]

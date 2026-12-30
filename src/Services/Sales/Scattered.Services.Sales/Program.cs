@@ -1,7 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Scattered.Services.Sales;
+using MongoDB.Bson.Serialization;
 using Scattered.Services.Sales.Copias;
+using Scattered.Services.Sales.Domain;
+using Scattered.Shared.Communication.Outbox;
 
 // Sales (paso 6, D23): nace al lado de Orders (expandir), sobre musa_sales. 6.1: las copias locales (D4) y su consumer,
 // dentro del mismo proceso (memoria del Mac), con inbox en musa_sales (D6).
@@ -12,6 +15,18 @@ WebApplication app = DefaultScatteredWebApplication.Create(args, builder =>
     builder.Services.AddHandlersInAssembly<CopiaDeProductos>();
     builder.Services.AddServiceBusIntegrationConsumer(builder.Configuration);
     builder.Services.AddSqlServerInbox<SalesDb>();
+
+    // 6.2: el pedido con event sourcing (D7) en SU colección (EventsSales, D23), el outbox dentro de los eventos (D21)
+    // publicado en musa.sales, la reserva en Catalog (D5) y la proyección a musa_sales.
+    RegistrarEventos();
+    builder.Services.AddScatteredMongoDbConnectionProvider(builder.Configuration);
+    builder.Services.AddEventSourcing(builder.Configuration);
+    builder.Services.AddSingleton<IOutboxStore, MongoEventStoreOutbox>();
+    builder.Services.AddServiceBusIntegrationPublisher(builder.Configuration);
+    builder.Services.AddOutboxRelay<IntegrationMessage>();
+    builder.Services.AddHttpClient("catalog");
+    builder.Services.AddScoped<ClienteDeCatalogo>();
+    builder.Services.AddScoped<ServicioDePedidos>();
 });
 
 // Lectura de las copias: para operar y para las pruebas (qué sabe Sales de los demás).
@@ -25,7 +40,19 @@ app.MapGet("/api/sales/copies/customers/{id:int}", async (int id, SalesDb db) =>
 app.MapGet("/api/sales/copies/products/{id:int}", async (int id, SalesDb db) =>
     await db.Products.FindAsync(id) is { } p ? Results.Ok(p) : Results.NotFound());
 
+app.MapPedidos();
+
 DefaultScatteredWebApplication.Run(app);
+
+static void RegistrarEventos()
+{
+    BsonClassMap.RegisterClassMap<OrderCreated>();
+    BsonClassMap.RegisterClassMap<OrderPaid>();
+    BsonClassMap.RegisterClassMap<OrderDispatched>();
+    BsonClassMap.RegisterClassMap<OrderCompleted>();
+    BsonClassMap.RegisterClassMap<OrderCancelled>();
+    BsonClassMap.RegisterClassMap<OrderFailed>();
+}
 
 sealed class BaseDeVentas(SalesDb db) : IHealthCheck
 {

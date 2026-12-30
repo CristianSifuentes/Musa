@@ -45,4 +45,25 @@ public class TestCopiasEnVivo
         int id = (await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("customerId").GetInt32();
         Assert.NotNull(await Esperar($"/api/sales/copies/customers/{id}", _ => true));
     }
+
+    [Fact]
+    public async Task A_idempotency_key_repetida_devuelve_el_mismo_pedido()
+    {
+        // Un producto propio: reservar cambia el stock, y el de los productos de SQLDeep es historia (datos.sh).
+        var r = await Catalog.PostAsJsonAsync("/api/catalog/products", new
+            { productCode = $"I-{Guid.NewGuid():N}"[..20], name = "Idempotencia", categoryId = 1, price = 10m, stock = 2 });
+        int producto = (await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("productId").GetInt32();
+        Assert.NotNull(await Esperar($"/api/sales/copies/products/{producto}", _ => true));
+        object pedido = new { customerId = 1, delivery = new { street = "Av. Arte 1", city = "Lima", country = "Perú" },
+            lines = new[] { new { productId = producto, quantity = 1 } } };
+        string clave = $"prueba-{Guid.NewGuid():N}";
+        HttpResponseMessage Enviar() => Sales.Send(new HttpRequestMessage(HttpMethod.Post, "/api/sales/orders")
+            { Content = JsonContent.Create(pedido), Headers = { { "Idempotency-Key", clave } } });
+
+        HttpResponseMessage primero = Enviar(), segundo = Enviar();
+        Assert.Equal(HttpStatusCode.Created, primero.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, segundo.StatusCode);
+        int Id(HttpResponseMessage r) => r.Content.ReadFromJsonAsync<JsonElement>().Result.GetProperty("orderId").GetInt32();
+        Assert.Equal(Id(primero), Id(segundo));
+    }
 }

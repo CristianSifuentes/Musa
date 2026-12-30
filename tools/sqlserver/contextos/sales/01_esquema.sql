@@ -89,3 +89,12 @@ CREATE TABLE dbo.Inbox (
     CONSTRAINT PK_Inbox PRIMARY KEY (Consumer, MessageIdentifier)
 );
 GO
+-- Claves de idempotencia (paso 6.2, estación 6 §5): la misma Idempotency-Key durante 24 h devuelve el mismo pedido.
+-- Se anota ANTES de reservar, con el OrderId ya asignado; si el pedido no llega a crearse, se borra.
+IF OBJECT_ID(N'dbo.IdempotencyKeys', N'U') IS NULL
+CREATE TABLE dbo.IdempotencyKeys (
+    IdempotencyKey NVARCHAR(100) NOT NULL CONSTRAINT PK_IdempotencyKeys PRIMARY KEY,
+    OrderId        INT           NOT NULL,
+    CreatedUtc     DATETIME2(3)  NOT NULL
+);
+GO

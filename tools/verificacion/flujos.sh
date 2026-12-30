@@ -166,6 +166,29 @@ copia_precio 11.11 && sleep 3 && copia_precio 11.11 && marcar OK "inbox de SQL S
 pedir PUT $C/products/$cat_id/price '{"price":12.5}'
 copia_precio 12.50 && marcar OK "un cambio de precio en Catalog llega a la copia" || marcar FALLA "un cambio de precio en Catalog llega a la copia" "${ultimo:0:120}"
 
+echo "Sales: crear pedido (paso 6.2, saga con reserva en Catalog)"
+O=https://localhost:60350/api/sales/orders
+# Solo productos propios: un pedido reserva stock, y el stock de los productos de SQLDeep es historia (datos.sh).
+pedir POST $C/products "{\"productCode\":\"SV-$(date +%s)\",\"name\":\"Venta $marca\",\"categoryId\":1,\"price\":100,\"stock\":3}"; venta_id=$(json 'd["productId"]')
+pedir POST $C/products "{\"productCode\":\"SW-$(date +%s)\",\"name\":\"Venta 2 $marca\",\"categoryId\":1,\"price\":2299.99,\"stock\":5}"; venta2_id=$(json 'd["productId"]')
+for _ in $(seq 1 15); do [ "$(curl -sk -o /dev/null -w '%{http_code}' $V/products/$venta2_id)" = 200 ] && break; sleep 1; done
+clave="flujo-$(date +%s)-$$"
+en_linea="{\"customerId\":1,\"delivery\":{\"street\":\"Av. Arte 1\",\"city\":\"Lima\",\"country\":\"Perú\"},\"lines\":[{\"productId\":$venta_id,\"quantity\":1},{\"productId\":$venta2_id,\"quantity\":2}],\"notes\":\"Pago con 4111 1111 1111 1111\"}"
+pedir POST $O "$en_linea" "Idempotency-Key: $clave"; esperado 201 "pedido en línea → 201"
+venta_pedido=$(json 'd["orderId"]')
+[ "$(json 'd["total"]==d["lines"][0]["unitPrice"]*d["lines"][0]["quantity"]+d["lines"][1]["unitPrice"]*d["lines"][1]["quantity"] and d["lines"][0]["unitPrice"]==100')" = True ] && marcar OK "el total es la suma de las líneas, con el precio de Catalog" || marcar FALLA "el total es la suma de las líneas, con el precio de Catalog" "${ultimo:0:160}"
+[ "$(json '"4111" not in (d["notes"] or "") and "[tarjeta eliminada]" in d["notes"]')" = True ] && marcar OK "una tarjeta en Notes no se guarda" || marcar FALLA "una tarjeta en Notes no se guarda" "${ultimo:0:160}"
+pedir POST $O "$en_linea" "Idempotency-Key: $clave"; [ "$codigo" = 200 ] && [ "$(json 'd["orderId"]')" = "$venta_pedido" ] && marcar OK "la misma Idempotency-Key → el mismo pedido (200)" || marcar FALLA "la misma Idempotency-Key → el mismo pedido (200)" "HTTP $codigo ${ultimo:0:120}"
+pedir POST $O "{\"customerId\":2,\"branchId\":1,\"employeeId\":1,\"lines\":[{\"productId\":$venta_id,\"quantity\":2}]}" "Idempotency-Key: m-$clave"; esperado 201 "pedido de mostrador → 201"
+pedir POST $O "{\"customerId\":2,\"branchId\":1,\"employeeId\":1,\"lines\":[{\"productId\":$venta_id,\"quantity\":1}]}" "Idempotency-Key: s-$clave"; esperado 409 "sin stock → 409 (la reserva no deja vender de más)"
+pedir POST $O '{"customerId":2,"branchId":1,"lines":[{"productId":1,"quantity":1}]}' "Idempotency-Key: h-$clave"; esperado 400 "mostrador a medias → 400"
+pedir POST $O '{"customerId":2,"lines":[{"productId":1,"quantity":1}]}' "Idempotency-Key: n-$clave"; esperado 400 "en línea sin dirección → 400"
+pedir POST $O '{"customerId":2,"branchId":1,"employeeId":1,"lines":[{"productId":999999,"quantity":1}]}' "Idempotency-Key: d-$clave"; esperado 404 "producto que la copia no conoce → 404"
+pedir POST $O '{"customerId":2,"branchId":1,"employeeId":1,"lines":[{"productId":1,"quantity":1}]}'; esperado 400 "sin Idempotency-Key → 400"
+pedir GET $O/$venta_pedido; esperado 200 "leer el pedido del event store"
+proyectado() { for _ in $(seq 1 15); do n=$(docker exec scattered-sqlserver bash -c "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"\$MSSQL_SA_PASSWORD\" -d musa_sales -h -1 -W -Q \"SET NOCOUNT ON; SELECT COUNT(*) FROM dbo.OrderLines l JOIN dbo.Orders o ON o.OrderId = l.OrderId WHERE o.OrderId = $1 AND o.Notes NOT LIKE '%4111%'\"" 2>/dev/null | head -1 | tr -d ' \r'); [ "$n" = "$2" ] && return 0; sleep 1; done; return 1; }
+proyectado "$venta_pedido" 2 && marcar OK "el pedido llega a la proyección relacional (Orders + OrderLines)" || marcar FALLA "el pedido llega a la proyección relacional (Orders + OrderLines)" "líneas proyectadas: $n"
+
 echo "Gateway privado (API key)"
 pedir GET https://localhost:7022/; esperado 401 "sin API key → 401"
 pedir GET https://localhost:7022/ "" "apiKey: una-clave-falsa"; esperado 401 "API key falsa → 401"
