@@ -66,9 +66,10 @@ public static class ServiceBus
             .AsImplementedInterfaces()
             .WithTransientLifetime());
 
-        ServiceProvider sp = serviceCollection.BuildServiceProvider();
-        var listHandlers = sp.GetServices<IMessageHandler>();
-        serviceCollection.AddConsumerHandlers(listHandlers);
+        // Los handlers salen del contenedor REAL, al arrancar (paso 6.4). Antes se creaban con una copia del contenedor armada
+        // aquí: lo que se registraba después no existía para ellos (un IAggregateRepository registrado más abajo daba «No
+        // service for type»), y sus singletons eran otros.
+        serviceCollection.AddConsumerHandlers();
     }
 
     private static async Task<string> GetRabbitMQHostName(IServiceProvider serviceProvider)

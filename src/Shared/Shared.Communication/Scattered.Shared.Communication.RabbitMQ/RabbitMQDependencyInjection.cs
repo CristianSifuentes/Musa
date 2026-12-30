@@ -63,6 +63,20 @@ public static class RabbitMQDependencyInjection
         serviceCollection.AddSingleton<IHandleMessage, HandleMessage>();
     }
 
+    /// <summary>
+    /// Los handlers registrados, resueltos del contenedor REAL cuando arranca el servicio, dentro de un scope que vive lo que
+    /// vive el servicio: el registro los crea una vez (como antes), y algunos handlers de Scattered dependen de servicios
+    /// scoped. Deuda conocida: esos servicios scoped viven tanto como el proceso (dependencia cautiva, ya existía).
+    /// Los handlers nuevos abren su propio scope por mensaje.
+    /// </summary>
+    public static void AddConsumerHandlers(this IServiceCollection serviceCollection)
+    {
+        serviceCollection.AddSingleton<IMessageHandlerRegistry>(sp =>
+            new MessageHandlerRegistry(sp.CreateScope().ServiceProvider.GetServices<IMessageHandler>().ToList()));
+        serviceCollection.TryAddSingleton<IInbox, InMemoryInbox>();   // por defecto; AddMongoInbox lo reemplaza
+        serviceCollection.AddSingleton<IHandleMessage, HandleMessage>();
+    }
+
     public static void AddRabbitMqConsumer<TMessage>(this IServiceCollection serviceCollection)
     {
         serviceCollection.AddConsumer<TMessage>();
