@@ -2,7 +2,7 @@
 
 Scattered evoluciona **en su lugar** (rama `features/musa-v2`, nacida de `features/integration-flow`) para dejar el dominio de ejemplo (Products, Orders) y adoptar el dominio real de [SQLDeep](https://github.com/CristianSifuentes/SQLDeep): las 9 tablas de Musa, una tienda online de arte en 12 países. Solo se usan dos fuentes: **SQLDeep** (dominio, datos, scripts y los 100 ejercicios) y **Scattered** (la plataforma distribuida). El objetivo es un sistema evolutivo y no disruptivo, que pueda crecer en la nube sin atarse a un proveedor.
 
-El trabajo sigue el *Plan estratégico FDE v2*: diez estaciones, cada una con su entregable y su puerta. No se pasa a la siguiente sin cruzar la puerta.
+El trabajo sigue el *Plan estratégico FDE* (v4 desde el 29/12/2026, `Plan-estrategico-FDE-v4.pdf`; las estaciones 1 a 6 se firmaron con la v2, que tiene el mismo recorrido): diez estaciones, cada una con su entregable y su puerta. La v4 añade los anexos que usan las estaciones que faltan: **P** evaluación y archivo de evidencia, **O** operación y despliegue por escalones, **M** medición contra la línea base. No se pasa a la siguiente sin cruzar la puerta.
 
 | Estación | Entregable | Estado |
 |---|---|---|
@@ -18,7 +18,25 @@ El trabajo sigue el *Plan estratégico FDE v2*: diez estaciones, cada una con su
 | 7 · Construir, paso 4 · Catalog | [Plan](09-paso4-catalogo.md): servicio nuevo (D22), escrituras con outbox, reserva atómica que vence | **Completo** (29/12/2026) |
 | 7 · Construir, paso 5 · Customers + Organization | [Resumen](10-paso5-clientes-organizacion.md): un proceso, dos contextos (D20), escrituras con outbox a su exchange | **Completo** (29/12/2026) |
 | 7 · Construir, paso 6 · Sales | [Plan](11-paso6-ventas.md): servicio nuevo (D23), copias locales, saga, estados | **Completo** (29/12/2026) |
-| 8–11 | Blindar, desplegar y medir | Pendiente |
+| 8 · Evaluar y blindar | Funciones de aptitud con archivo de evidencia por corrida (anexo P): `verificar.sh` y `caos.sh`, las reglas activas como invariantes | **En curso** |
+| 9 · Integrar y desplegar | Contracción por escalones (anexo O): Sales y Catalog sustituyen a Orders y Products en sombra, luego limitado y completo, con interruptor para volver | Pendiente; requiere decisión (D24) |
+| 10 · Medir y cerrar | Criterio de éxito de la estación 1 contra la línea base del paso 1.1 (anexo M) | Pendiente |
+
+### Qué está demostrado hoy
+Lo comprobado, lo estimado y lo pendiente, por separado (regla del plan v4). Última corrida: 29/12/2026, commit `4544c74`.
+
+| Afirmación | Estado | Evidencia |
+|---|---|---|
+| Lo que funcionaba antes sigue funcionando | Comprobado | `verificar.sh`: 90/90 flujos y 141/141 pruebas en 8 proyectos |
+| Ningún mensaje se pierde ni se duplica con RabbitMQ o un consumer caídos | Comprobado | `caos.sh` tras el paso 6.4: 0 perdidos, 0 duplicados, 0 en outbox, 0 en colas de muertos, con Sales y Catalog |
+| Los datos distribuidos son fieles al Musa original | Comprobado | 16/16 tablas y 89/89 ejercicios iguales a `musa_referencia` |
+| Cada contexto solo toca lo suyo | Comprobado | 41/41 comprobaciones de fronteras |
+| Cada regla de negocio activa tiene prueba | Comprobado | 29/29 reglas |
+| Cabe en la Mac de 8 GB | Comprobado | Núcleo 2 082 de 3 072 MiB; .NET 2 113 de 2 560 MiB |
+| Se reconstruye desde cero con un comando | Comprobado | 2 min 23 s en un clon vacío (ver abajo) |
+| El sistema es entendible por alguien ajeno | Pendiente | Prueba de lectura externa de la estación 6 |
+| Sales y Catalog pueden sustituir a Orders y Products | Pendiente | Estación 9, por escalones |
+| Rendimiento bajo carga | Estimado | Solo hay volúmenes de la auditoría (≈ 0,3 pedidos al día); no hay prueba de carga |
 
 Reglas que gobiernan todo el recorrido:
 - **Diagnostica antes de recetar.**
