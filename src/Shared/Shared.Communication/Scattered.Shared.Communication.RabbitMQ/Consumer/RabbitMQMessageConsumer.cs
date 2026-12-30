@@ -24,7 +24,12 @@ public class RabbitMQMessageConsumer<TMessage> : IMessageConsumer<TMessage>
         {
             HostName = _settings.Hostname,
             Password = _settings.Credentials!.password,
-            UserName = _settings.Credentials.username
+            UserName = _settings.Credentials.username,
+            // Sin recuperación automática: recuperaba la conexión y el MISMO canal con etiquetas de entrega nuevas, y el ack de
+            // un mensaje en curso usaba la vieja (406 «unknown delivery tag»): el broker cerraba el canal para siempre y la cola
+            // se quedaba sin consumer (sales-copies, hallazgo de la estación 8). Ahora un canal cerrado termina Consume y
+            // ConsumerHostedService abre conexión y canal nuevos tras 5 s.
+            AutomaticRecoveryEnabled = false
         };
     }
 
@@ -48,15 +53,18 @@ public class RabbitMQMessageConsumer<TMessage> : IMessageConsumer<TMessage>
         RabbitMQMessageReceiver receiver = new RabbitMQMessageReceiver(channel, _serializer, _handleMessage);
         string queue = GetCorrectQueue();
 
+        var cerrado = new TaskCompletionSource<ShutdownEventArgs>(TaskCreationOptions.RunContinuationsAsynchronously);
+        channel.ModelShutdown += (_, motivo) => cerrado.TrySetResult(motivo);
+        connection.ConnectionShutdown += (_, motivo) => cerrado.TrySetResult(motivo);
+
         channel.BasicConsume(queue, false, receiver);
-        try
-        {
-            await Task.Delay(Timeout.Infinite, cancelToken);
-        }
-        catch (OperationCanceledException)
-        {
-            // cancelado: al salir, los using cierran el canal y la conexión
-        }
+        Task cancelado = Task.Delay(Timeout.Infinite, cancelToken);
+        if (await Task.WhenAny(cancelado, cerrado.Task) == cancelado)
+            return;   // cancelado: al salir, los using cierran el canal y la conexión
+
+        ShutdownEventArgs m = await cerrado.Task;
+        Console.Error.WriteLine($"[mensajería] la cola {queue} perdió su canal ({m.ReplyCode} {m.ReplyText}); se abre uno nuevo");
+        throw new IOException($"Canal de {queue} cerrado: {m.ReplyCode} {m.ReplyText}");   // ConsumerHostedService reconecta
     }
 
     private string GetCorrectQueue()

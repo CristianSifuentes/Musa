@@ -68,6 +68,35 @@ public class TestReceptor
         _canal.Verify(c => c.BasicAck(It.IsAny<ulong>(), It.IsAny<bool>()), Times.Never);
     }
 
+    // Hallazgo de la estación 8 (29/12/2026): tras reiniciar RabbitMQ, el ack de un mensaje en curso usaba una etiqueta de
+    // entrega que el canal ya no conocía (406 «unknown delivery tag»). Como el ack estaba dentro del try del handler, la
+    // falla se tomaba por una falla del handler: el handler se repetía 5 veces y el canal quedaba muerto.
+    private static readonly global::RabbitMQ.Client.Exceptions.AlreadyClosedException CanalCerrado =
+        new(new ShutdownEventArgs(ShutdownInitiator.Peer, 406, "PRECONDITION_FAILED - unknown delivery tag 42"));
+
+    [Fact]
+    public void R_canal_cerrado_si_el_ack_falla_el_handler_no_se_repite_ni_explota()
+    {
+        _canal.Setup(c => c.BasicAck(It.IsAny<ulong>(), It.IsAny<bool>())).Throws(CanalCerrado);
+
+        Entregar(TipoValido, MensajeValido());   // no debe lanzar
+
+        _tuberia.Verify(t => t.Handle(It.IsAny<IMessage>(), It.IsAny<CancellationToken>()), Times.Once);
+        _canal.Verify(c => c.BasicReject(It.IsAny<ulong>(), It.IsAny<bool>()), Times.Never);
+    }
+
+    [Fact]
+    public void R_canal_cerrado_si_el_reject_a_la_cola_de_muertos_falla_no_explota()
+    {
+        _tuberia.Setup(t => t.Handle(It.IsAny<IMessage>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("falla simulada"));
+        _canal.Setup(c => c.BasicReject(It.IsAny<ulong>(), It.IsAny<bool>())).Throws(CanalCerrado);
+
+        Entregar(TipoValido, MensajeValido());   // no debe lanzar: el broker lo volverá a entregar
+
+        _tuberia.Verify(t => t.Handle(It.IsAny<IMessage>(), It.IsAny<CancellationToken>()), Times.Exactly(RabbitMQMessageReceiver.Intentos));
+    }
+
     [Fact]
     public void R_reintentos_si_un_reintento_funciona_se_confirma_y_no_va_a_la_cola_de_muertos()
     {

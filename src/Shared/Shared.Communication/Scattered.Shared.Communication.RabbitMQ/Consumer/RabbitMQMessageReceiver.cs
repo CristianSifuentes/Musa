@@ -60,7 +60,7 @@ public class RabbitMQMessageReceiver : DefaultBasicConsumer
         if (message == null)
         {
             Console.Error.WriteLine($"[mensajería] mensaje ilegible (Type «{tipoDeclarado}»): a la cola de muertos sin reintentos");
-            _channel.BasicReject(DeliveryTag, requeue: false);
+            Confirmar(() => _channel.BasicReject(DeliveryTag, requeue: false), "rechazar");
             return;
         }
 
@@ -70,8 +70,6 @@ public class RabbitMQMessageReceiver : DefaultBasicConsumer
             try
             {
                 await _handleMessage.Handle(message, CancellationToken.None);
-                _channel.BasicAck(DeliveryTag, false);
-                return;
             }
             catch (Exception ex)
             {
@@ -79,13 +77,32 @@ public class RabbitMQMessageReceiver : DefaultBasicConsumer
                 if (intento >= Intentos)
                 {
                     Console.Error.WriteLine($"[mensajería] {causa.GetType().Name} en el intento {intento} de {Intentos}: a la cola de muertos ({causa.Message})");
-                    _channel.BasicReject(DeliveryTag, requeue: false);
+                    Confirmar(() => _channel.BasicReject(DeliveryTag, requeue: false), "rechazar");
                     return;
                 }
                 Console.Error.WriteLine($"[mensajería] {causa.GetType().Name} en el intento {intento} de {Intentos}; reintento en {espera.TotalSeconds:0} s ({causa.Message})");
                 await Task.Delay(espera);
                 espera *= 2;
+                continue;
             }
+            // El ack va FUERA del try del handler: si falla, el handler funcionó y no se repite (antes, una falla del ack se
+            // tomaba por una del handler y se reintentaba 5 veces sobre un canal ya cerrado).
+            Confirmar(() => _channel.BasicAck(DeliveryTag, false), "confirmar");
+            return;
+        }
+    }
+
+    /// <summary>
+    /// Ack o reject tolerante a un canal cerrado (broker reiniciado, 406 «unknown delivery tag»): no se puede confirmar en un
+    /// canal muerto, y no hace falta. El mensaje sigue sin confirmar en RabbitMQ, que lo vuelve a entregar al consumer que se
+    /// reconecte; el inbox evita el doble efecto. El consumer detecta el canal cerrado y abre uno nuevo.
+    /// </summary>
+    private static void Confirmar(Action accion, string que)
+    {
+        try { accion(); }
+        catch (global::RabbitMQ.Client.Exceptions.OperationInterruptedException ex)
+        {
+            Console.Error.WriteLine($"[mensajería] no se pudo {que}: el canal se cerró ({ex.Message}). RabbitMQ lo volverá a entregar.");
         }
     }
 }
