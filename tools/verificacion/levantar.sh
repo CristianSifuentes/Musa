@@ -76,6 +76,10 @@ fi
 for s in "${SERVICIOS[@]}"; do
   proyecto="${s%%|*}"; url="${s##*|}"; nombre="$(basename "$proyecto")"
   if sano "$url"; then echo "  $nombre: ya responde"; continue; fi
+  # Memoria (estación 6, tope medido de 2560 MiB para los procesos .NET): en el Mac de 8 GB, GC de estación de trabajo y
+  # «conservar memoria» en vez del GC de servidor de ASP.NET, que reserva montones por núcleo. Solo en desarrollo: en la
+  # nube se decide con su propia medición.
+  DOTNET_gcServer=0 DOTNET_GCConserveMemory=5 \
   OTEL_SERVICE_NAME="${nombre#Scattered.}" nohup dotnet run --no-build --project "src/$proyecto" --launch-profile "$nombre" > "$LOGS/$nombre.log" 2>&1 &
   echo "  $nombre: arrancando (pid $!)"
 done
