@@ -70,17 +70,6 @@
     },
     {
       "vhost": "/",
-      "name": "DLX-product-queue",
-      "pattern": "^product-queue$",
-      "apply-to": "queues",
-      "definition": {
-        "dead-letter-exchange": "dead-letter.exchange",
-        "dead-letter-routing-key": "product-queue"
-      },
-      "priority": 1
-    },
-    {
-      "vhost": "/",
       "name": "DLX-product-domain-queue",
       "pattern": "^product-domain-queue$",
       "apply-to": "queues",
@@ -129,20 +118,6 @@
     },
     {
       "name": "order-queue.dead-letter",
-      "vhost": "/",
-      "durable": true,
-      "auto_delete": false,
-      "arguments": {}
-    },
-    {
-      "name": "product-queue",
-      "vhost": "/",
-      "durable": true,
-      "auto_delete": false,
-      "arguments": {}
-    },
-    {
-      "name": "product-queue.dead-letter",
       "vhost": "/",
       "durable": true,
       "auto_delete": false,
@@ -246,14 +221,6 @@
     {
       "source": "products.exchange",
       "vhost": "/",
-      "destination": "product-queue",
-      "destination_type": "queue",
-      "routing_key": "external",
-      "arguments": {}
-    },
-    {
-      "source": "products.exchange",
-      "vhost": "/",
       "destination": "product-domain-queue",
       "destination_type": "queue",
       "routing_key": "internal",
@@ -289,14 +256,6 @@
       "destination": "order-queue.dead-letter",
       "destination_type": "queue",
       "routing_key": "order-queue",
-      "arguments": {}
-    },
-    {
-      "source": "dead-letter.exchange",
-      "vhost": "/",
-      "destination": "product-queue.dead-letter",
-      "destination_type": "queue",
-      "routing_key": "product-queue",
       "arguments": {}
     },
     {
