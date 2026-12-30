@@ -1,0 +1,15 @@
+// La demostración en la nube (D35): una máquina de GitHub Codespaces, x86 y de 8 GB, dentro de la cuota gratuita.
+// Se maneja desde la Mac con tools/nube/demo.sh. Guía: docs/musa-v2/17-tunel.md.
+{
+  "name": "Musa · demostración",
+  "image": "mcr.microsoft.com/devcontainers/dotnet:10.0",
+  "features": { "ghcr.io/devcontainers/features/docker-in-docker:2": {} },
+  "hostRequirements": { "cpus": 2, "memory": "8gb", "storage": "32gb" },
+  "forwardPorts": [7283],
+  "portsAttributes": {
+    "7283": { "label": "Musa", "protocol": "https", "onAutoForward": "silent" }
+  },
+  // Los demás puertos se quedan dentro: solo se reenvía el del gateway, y su puerta exterior pide el código.
+  "otherPortsAttributes": { "onAutoForward": "ignore" },
+  "postCreateCommand": "bash tools/nube/preparar-linux.sh"
+}

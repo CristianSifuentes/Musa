@@ -20,12 +20,16 @@ public static class PuertaExterior
         ruta.Equals("/health", StringComparison.OrdinalIgnoreCase) || Apis.Any(a => ruta.StartsWithSegments(a));
 
     /// <summary>
-    /// Desde fuera, una API abierta sigue su camino; todo lo demás termina aquí: un archivo de la web, su página de inicio o
-    /// 404. Nada de lo demás llega a Swagger, a los paneles ni a las rutas antiguas.
+    /// Desde fuera, sin el código no se ve nada (D35). Con él, una API abierta sigue su camino y todo lo demás termina aquí: un
+    /// archivo de la web, su página de inicio o 404. Nada de lo demás llega a Swagger, a los paneles ni a las rutas antiguas.
     /// </summary>
-    public static void UsarPuertaExterior(this WebApplication app, IFileProvider? web) =>
-        app.MapWhen(c => EsExterior(c.Request.Host.Host, c.Request.Headers.ContainsKey("X-Forwarded-For")) && !ApiAbierta(c.Request.Path),
-            fuera => fuera.Run(c => MusaWeb.Responder(c, web)));
+    public static void UsarPuertaExterior(this WebApplication app, IFileProvider? web, CodigoDeAcceso acceso)
+    {
+        static bool Fuera(HttpContext c) => EsExterior(c.Request.Host.Host,
+            c.Request.Headers.ContainsKey("X-Forwarded-For") || c.Request.Headers.ContainsKey("X-Forwarded-Host"));
+        app.MapWhen(c => Fuera(c) && !acceso.PaseValido(c.Request.Cookies[CodigoDeAcceso.Cookie]), sinPase => sinPase.Run(acceso.Pedir));
+        app.MapWhen(c => Fuera(c) && !ApiAbierta(c.Request.Path), fuera => fuera.Run(c => MusaWeb.Responder(c, web)));
+    }
 }
 
 /// <summary>Musa Web compilada, servida por el gateway: un solo origen para la web y la API, sin CORS.</summary>

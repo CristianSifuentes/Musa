@@ -1,0 +1,37 @@
+name: Ensayo en Linux limpio
+
+# ¿Musa se levanta desde cero en un Linux x86 recién creado, como el de Codespaces? (D35). Levanta la infraestructura y los
+# 13 servicios, corre los 100 flujos y comprueba la puerta exterior. Solo cuando cambia algo que lo afecte, o a mano.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "features/**" ]
+    paths: [ ".devcontainer/**", "tools/nube/**", "docker-compose.yaml", "tools/verificacion/levantar.sh", ".github/workflows/ensayo-nube.yml" ]
+
+permissions:
+  contents: read
+
+jobs:
+  levantar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - run: bash tools/nube/preparar-linux.sh
+      - name: Una web de mentira   # la de verdad está en otro repositorio; aquí basta con que haya página
+        run: mkdir -p web && echo '<!doctype html><app-root></app-root>' > web/index.html
+      - name: Levantar desde cero
+        run: MUSA_WEB_DIST="$PWD/web" tools/verificacion/levantar.sh
+      - run: tools/verificacion/puertos.sh
+      - run: tools/verificacion/puerta.sh
+      - run: tools/verificacion/flujos.sh | tail -40
+      - run: tools/verificacion/datos.sh
+      - name: Memoria usada
+        if: always()
+        run: free -m; docker stats --no-stream --format '{{.Name}} {{.MemUsage}}'; df -h / | tail -1
+      - name: Registros si algo falló
+        if: failure()
+        run: for f in tools/local-development/logs/*.log; do echo "== $f"; tail -25 "$f"; done; docker ps -a

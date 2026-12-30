@@ -356,3 +356,6 @@ MigrationBackup/
 .idea
 # Respaldos del .env (contraseñas locales): nunca a git
 .env.*
+
+# La web compilada que se copia a la demostración (tools/nube/demo.sh)
+/web/

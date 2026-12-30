@@ -75,6 +75,8 @@ fi
 
 echo "== Servicios"
 # Musa Web (D34): si está compilada, el gateway público la sirve en https://localhost:7283. Su carpeta se puede cambiar.
+# El código de los invitados (D35): sale de .env y viaja por entorno. Sin él, desde fuera no se ve nada.
+export Puerta__Codigo="$(sed -n 's/^MUSA_CODIGO_ACCESO=//p' .env)"
 export Web__Root="${MUSA_WEB_DIST:-$RAIZ/../../angular/musa-web/dist/musa-web/browser}"
 [ -f "$Web__Root/index.html" ] && echo "  Musa Web → https://localhost:7283" || echo "  Musa Web sin compilar: el gateway no la sirve (npm run build en su repositorio)"
 # Telemetría: desde el capítulo 16 los servicios usan los ServiceDefaults de Aspire, que solo exportan por OTLP si existe
@@ -86,6 +88,8 @@ if [ -n "$(docker compose ps -q opentelemetry-collector 2>/dev/null)" ]; then
 else
   unset OTEL_EXPORTER_OTLP_ENDPOINT
 fi
+# En Linux, la confianza en el certificado de desarrollo se da por entorno (tools/nube/preparar-linux.sh).
+[ "$(uname)" = Linux ] && [ -d "$HOME/.aspnet/dev-certs/trust" ] && export SSL_CERT_DIR="$HOME/.aspnet/dev-certs/trust:/usr/lib/ssl/certs:/etc/ssl/certs"
 for s in "${SERVICIOS[@]}"; do
   proyecto="${s%%|*}"; url="${s##*|}"; nombre="$(basename "$proyecto")"
   if sano "$url"; then echo "  $nombre: ya responde"; continue; fi
