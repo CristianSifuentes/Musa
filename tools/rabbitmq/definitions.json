@@ -482,6 +482,22 @@
       "arguments": {}
     },
     {
+      "source": "musa.organization",
+      "vhost": "/",
+      "destination": "customers-countries",
+      "destination_type": "queue",
+      "routing_key": "CountryRetired.v1",
+      "arguments": {}
+    },
+    {
+      "source": "musa.organization",
+      "vhost": "/",
+      "destination": "customers-countries",
+      "destination_type": "queue",
+      "routing_key": "CountryReactivated.v1",
+      "arguments": {}
+    },
+    {
       "source": "dead-letter.exchange",
       "vhost": "/",
       "destination": "customers-countries.dead-letter",

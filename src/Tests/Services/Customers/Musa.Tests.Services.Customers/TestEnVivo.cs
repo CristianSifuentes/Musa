@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Xunit;
 
 namespace Musa.Tests.Services.Customers;
@@ -51,5 +52,79 @@ public class TestEnVivo
         for (int i = 0; i < 15 && estado != HttpStatusCode.Created; i++, await Task.Delay(1000))   // el evento tarda en llegar
             estado = (await Http.PostAsJsonAsync("/api/customers/customers", cliente)).StatusCode;
         Assert.Equal(HttpStatusCode.Created, estado);
+    }
+
+    [Fact]
+    public async Task R_maestro_retirado_un_pais_se_retira_y_se_reactiva_sin_borrarse()
+    {
+        int pais = await PaisNuevo();
+        for (int i = 0; i < 2; i++)   // retirar dos veces es lo mismo que una
+        {
+            var r = await Http.PostAsync($"/api/organization/countries/{pais}/retire", null);
+            Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+            Assert.False((await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("isActive").GetBoolean());
+        }
+        JsonElement lista = await Http.GetFromJsonAsync<JsonElement>("/api/organization/countries");
+        Assert.Contains(lista.EnumerateArray(), c => c.GetProperty("countryId").GetInt32() == pais && !c.GetProperty("isActive").GetBoolean());
+
+        object sucursal = new { name = "E2E-Sucursal", city = "Lima", countryId = pais, address = "Calle 1" };
+        var rechazada = await Http.PostAsJsonAsync("/api/organization/branches", sucursal);
+        Assert.Equal(HttpStatusCode.BadRequest, rechazada.StatusCode);
+        Assert.True((await rechazada.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors").TryGetProperty("CountryId", out _));
+
+        Assert.Equal(HttpStatusCode.OK, (await Http.PostAsync($"/api/organization/countries/{pais}/reactivate", null)).StatusCode);
+        var creada = await Http.PostAsJsonAsync("/api/organization/branches", sucursal);
+        Assert.Equal(HttpStatusCode.Created, creada.StatusCode);
+
+        // Lo que ya usaba el país se sigue editando con el país retirado; lo nuevo, no.
+        await Http.PostAsync($"/api/organization/countries/{pais}/retire", null);
+        int id = (await creada.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("branchId").GetInt32();
+        object cambio = new { name = "E2E-Sucursal", city = "Cusco", countryId = pais, address = "Calle 1", isActive = false };
+        Assert.Equal(HttpStatusCode.OK, (await Http.PutAsJsonAsync($"/api/organization/branches/{id}", cambio)).StatusCode);
+    }
+
+    [Fact]
+    public async Task R_maestro_retirado_retirar_un_pais_que_no_existe_es_404() =>
+        Assert.Equal(HttpStatusCode.NotFound, (await Http.PostAsync("/api/organization/countries/999999/retire", null)).StatusCode);
+
+    [Fact]
+    public async Task R_maestro_retirado_el_retiro_de_un_pais_llega_a_Customers_por_evento()
+    {
+        int pais = await PaisNuevo();
+        object Cliente(string ciudad = "Lima", string? email = null) => new { firstName = "E2E", lastName = "Prueba",
+            email = email ?? $"e2e.{Guid.NewGuid():N}@musa.test", countryId = pais, city = ciudad, customerTypeId = 1, isActive = false };
+        string suEmail = $"e2e.{Guid.NewGuid():N}@musa.test";
+        HttpResponseMessage alta = await Hasta(HttpStatusCode.Created, () => Http.PostAsJsonAsync("/api/customers/customers", Cliente(email: suEmail)));
+        int cliente = (await alta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("customerId").GetInt32();
+
+        await Http.PostAsync($"/api/organization/countries/{pais}/retire", null);
+        await Hasta(HttpStatusCode.BadRequest, () => Http.PostAsJsonAsync("/api/customers/customers", Cliente()));
+        Assert.Equal(HttpStatusCode.OK, (await Http.PutAsJsonAsync($"/api/customers/customers/{cliente}", Cliente("Cusco", suEmail))).StatusCode);
+
+        await Http.PostAsync($"/api/organization/countries/{pais}/reactivate", null);
+        await Hasta(HttpStatusCode.Created, () => Http.PostAsJsonAsync("/api/customers/customers", Cliente()));
+        await Http.PostAsync($"/api/organization/countries/{pais}/retire", null);   // no deja un país de prueba activo
+    }
+
+    /// <summary>Un país nuevo con un código libre: hay 676 posibles y otras corridas ya usaron algunos.</summary>
+    private static async Task<int> PaisNuevo()
+    {
+        for (int i = 0; i < 50; i++)
+        {
+            string codigo = $"{(char)('A' + Random.Shared.Next(26))}{(char)('A' + Random.Shared.Next(26))}";
+            var r = await Http.PostAsJsonAsync("/api/organization/countries", new { countryCode = codigo, name = "E2E-País", continent = "Prueba" });
+            if (r.StatusCode == HttpStatusCode.Created)
+                return (await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("countryId").GetInt32();
+        }
+        throw new InvalidOperationException("No se encontró un código de país libre en 50 intentos");
+    }
+
+    /// <summary>Repite hasta ver el estado esperado: un evento tarda en llegar a la otra base.</summary>
+    private static async Task<HttpResponseMessage> Hasta(HttpStatusCode esperado, Func<Task<HttpResponseMessage>> llamar)
+    {
+        HttpResponseMessage r = await llamar();
+        for (int i = 0; i < 20 && r.StatusCode != esperado; i++) { await Task.Delay(1000); r = await llamar(); }
+        Assert.Equal(esperado, r.StatusCode);
+        return r;
     }
 }

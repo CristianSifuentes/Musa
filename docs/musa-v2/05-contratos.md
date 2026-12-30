@@ -67,6 +67,7 @@ Cada contexto publica en su exchange `musa.<context>` (tipo *topic*), con la cla
 | Contexto | Evento | Contenido (v1) | Lo consumen |
 |---|---|---|---|
 | Organization | `CountryCreated`, `CountryUpdated` | `CountryId`, `CountryCode`, `Name`, `Continent` | Customers (copia), Reportes |
+| Organization | `CountryRetired`, `CountryReactivated` *(Musa Web, D28)* | `CountryId` | Customers (copia) |
 | | `BranchOpened`, `BranchUpdated` | `BranchId`, `Name`, `City`, `CountryId`, `Address`, `IsActive` | Sales (copia), Reportes |
 | | `EmployeeHired`, `EmployeeUpdated` | `EmployeeId`, `FirstName`, `LastName`, `Email`, `BranchId`, `HireDate`, `JobTitle`, `IsActive` | Sales (copia), Reportes |
 | Customers | `CustomerTypeCreated` | `CustomerTypeId`, `Name`, `Description?` | Reportes |
@@ -112,7 +113,7 @@ El `AggregateId` (Guid) de un pedido v2 se deriva de su `OrderId` (D8); los pedi
 | Catalog | `GET /api/catalog/products`, `/products/{id}`, `/categories` | `POST`/`PUT /api/catalog/products`, `PUT …/{id}/price`, `PUT …/{id}/stock` (ajuste con motivo), `POST …/{id}/retire`, `POST /api/catalog/categories` |
 | Sales | `GET /api/sales/orders/{id}` | `POST /api/sales/orders` (con la cabecera `Idempotency-Key`), `POST …/{id}/pay`, `…/dispatch` (cuerpo `{ TrackingNumber }`, obligatorio), `…/complete`, `…/cancel` |
 | Customers | `GET /api/customers/customers/{id}`, `/customer-types` | `POST`/`PUT /api/customers/customers` |
-| Organization | `GET /api/organization/countries`, `/branches`, `/employees` | `POST`/`PUT` de cada uno |
+| Organization | `GET /api/organization/countries`, `/branches`, `/employees` | `POST`/`PUT` de cada uno; `POST …/countries/{id}/retire` y `…/reactivate` (D28) |
 | Reports | `GET /api/reports/…` por el gateway privado | Ninguna |
 
 Errores en ProblemDetails. Una transición de estado inválida o una reserva sin stock dan `409`; una regla de datos rota da `400` con el campo. Las rutas de hoy (`product-ms/`, `order-ms/`, `/product`, `/order/…`) siguen vivas y responden con la cabecera `Deprecation` hasta que su flujo migre y se retire de `flujos.sh` de forma explícita.

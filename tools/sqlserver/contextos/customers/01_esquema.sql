@@ -47,6 +47,10 @@ CREATE TABLE dbo.CountriesCopy (
     CountryId INT NOT NULL CONSTRAINT PK_CountriesCopy PRIMARY KEY, CountryCode CHAR(2) NOT NULL, Name NVARCHAR(60) NOT NULL
 );
 GO
+-- D28: the copy also knows whether the country is retired (CountryRetired / CountryReactivated).
+IF COL_LENGTH(N'dbo.CountriesCopy', N'IsActive') IS NULL
+    ALTER TABLE dbo.CountriesCopy ADD IsActive BIT NOT NULL CONSTRAINT DF_CountriesCopy_IsActive DEFAULT 1;
+GO
 -- Inbox del contexto (D6, paso 6.1): los mensajes ya aplicados, por consumer. Una reentrega no repite el efecto.
 IF OBJECT_ID(N'dbo.Inbox', N'U') IS NULL
 CREATE TABLE dbo.Inbox (

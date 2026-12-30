@@ -4,6 +4,9 @@ namespace Musa.Contracts.Organization;
 
 public record CountryCreated(int CountryId, string CountryCode, string Name, string Continent);
 public record CountryUpdated(int CountryId, string CountryCode, string Name, string Continent);
+/// <summary>D28: un país no se borra; se retira y se puede reactivar.</summary>
+public record CountryRetired(int CountryId);
+public record CountryReactivated(int CountryId);
 
 public record BranchOpened(int BranchId, string Name, string City, int CountryId, string Address, bool IsActive);
 public record BranchUpdated(int BranchId, string Name, string City, int CountryId, string Address, bool IsActive);

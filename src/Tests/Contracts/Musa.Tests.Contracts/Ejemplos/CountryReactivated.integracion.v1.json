@@ -1,0 +1,19 @@
+{
+  "contrato": "CountryReactivated.integracion.v1",
+  "origen": "musa.organization · CountryReactivated.v1",
+  "type": "Musa.Shared.Communication.Messages.IntegrationMessage`1[[Musa.Contracts.Organization.CountryReactivated, Musa.Contracts.Organization, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]], Musa.Shared.Communication, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+  "nota": "Tomado del outbox (lo que el relevo publicó) el 30/12/2026, Musa Web fase 1. Datos de prueba, sin datos personales ni de pago.",
+  "cuerpo": {
+    "Content": {
+      "CountryId": 1011
+    },
+    "Metadata": {
+      "CorrelationId": "3edd3869-6f6f-4acd-b0d2-bd8f6ffdd91b",
+      "CreatedUtc": "2026-12-30T20:37:26.831389Z",
+      "Traceparent": "00-173ec59603255b175ac098601548c488-684b1d539bf7d59b-03"
+    },
+    "MessageIdentifier": "952c13bc-7926-49a8-a986-ef24f25e079d",
+    "Name": "CountryReactivated",
+    "Version": 1
+  }
+}

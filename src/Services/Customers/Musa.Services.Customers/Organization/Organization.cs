@@ -25,6 +25,7 @@ public class Country
     public string CountryCode { get; set; } = null!;
     public string Name { get; set; } = null!;
     public string Continent { get; set; } = null!;
+    public bool IsActive { get; set; } = true;   // D28: retirar en vez de borrar
 }
 
 public class Branch
@@ -122,9 +123,13 @@ public static class OrganizationEndpoints
                 return Results.Ok(c);
             }));
 
+        app.MapPost($"{Base}/countries/{{id:int}}/retire", (int id, OrganizationDb db, ISerializer s) => CambiarActivo(id, false, db, s));
+        app.MapPost($"{Base}/countries/{{id:int}}/reactivate", (int id, OrganizationDb db, ISerializer s) => CambiarActivo(id, true, db, s));
+
         app.MapPost($"{Base}/branches", (BranchInput i, OrganizationDb db, ISerializer s) =>
             Escribir(db, ReglasDeOrganizacion.Validar(i), "la sucursal", async () =>
             {
+                if (await PaisRetirado(i.CountryId, null, db) is { } retirado) return retirado;
                 var b = new Branch();
                 Copiar(i, b);
                 db.Branches.Add(b);
@@ -138,6 +143,7 @@ public static class OrganizationEndpoints
             Escribir(db, ReglasDeOrganizacion.Validar(i), "la sucursal", async () =>
             {
                 if (await db.Branches.SingleOrDefaultAsync(x => x.BranchId == id) is not { } b) return ContextoConOutbox.NoExiste("la sucursal", id);
+                if (await PaisRetirado(i.CountryId, b.CountryId, db) is { } retirado) return retirado;
                 Copiar(i, b);
                 db.Anunciar(new BranchUpdated(b.BranchId, b.Name, b.City, b.CountryId, b.Address, b.IsActive), s);
                 await db.SaveChangesAsync();
@@ -165,6 +171,27 @@ public static class OrganizationEndpoints
                 await db.SaveChangesAsync();
                 return Results.Ok(x);
             }));
+    }
+
+    /// <summary>D28: retirar o reactivar un país. Repetirlo no hace nada ni anuncia nada (idempotente).</summary>
+    private static Task<IResult> CambiarActivo(int id, bool activo, OrganizationDb db, ISerializer s) =>
+        db.EnTransaccion(async () =>
+        {
+            if (await db.Countries.SingleOrDefaultAsync(x => x.CountryId == id) is not { } c) return ContextoConOutbox.NoExiste("el país", id);
+            if (c.IsActive == activo) return Results.Ok(c);
+            c.IsActive = activo;
+            if (activo) db.Anunciar(new CountryReactivated(id), s); else db.Anunciar(new CountryRetired(id), s);
+            await db.SaveChangesAsync();
+            return Results.Ok(c);
+        }, "el código de país");
+
+    /// <summary>R-maestro-retirado: 400 si la sucursal pasa a usar un país retirado. Si no existe, lo dice la FK (400).</summary>
+    private static async Task<IResult?> PaisRetirado(int pais, int? anterior, OrganizationDb db)
+    {
+        var e = new Dictionary<string, string[]>();
+        Forma.NoRetirado(e, "CountryId", "El país", pais, anterior,
+            await db.Countries.Where(c => c.CountryId == pais).Select(c => (bool?)c.IsActive).SingleOrDefaultAsync());
+        return e.Count > 0 ? Results.ValidationProblem(e) : null;
     }
 
     private static DateOnly Hoy() => DateOnly.FromDateTime(DateTime.UtcNow);

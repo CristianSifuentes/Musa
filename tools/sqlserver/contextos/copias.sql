@@ -14,6 +14,6 @@ WHERE NOT EXISTS (SELECT 1 FROM musa_sales.dbo.EmployeesCopy x WHERE x.EmployeeI
 INSERT INTO musa_sales.dbo.ProductsCopy (ProductId, ProductCode, Name, Price, IsActive)
 SELECT p.ProductId, p.ProductCode, p.Name, p.Price, p.IsActive FROM musa_catalog.dbo.Products p
 WHERE NOT EXISTS (SELECT 1 FROM musa_sales.dbo.ProductsCopy x WHERE x.ProductId = p.ProductId);
-INSERT INTO musa_customers.dbo.CountriesCopy (CountryId, CountryCode, Name)
-SELECT c.CountryId, c.CountryCode, c.Name FROM musa_organization.dbo.Countries c
+INSERT INTO musa_customers.dbo.CountriesCopy (CountryId, CountryCode, Name, IsActive)
+SELECT c.CountryId, c.CountryCode, c.Name, c.IsActive FROM musa_organization.dbo.Countries c
 WHERE NOT EXISTS (SELECT 1 FROM musa_customers.dbo.CountriesCopy x WHERE x.CountryId = c.CountryId);

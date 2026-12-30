@@ -26,16 +26,32 @@ public class CountryCopy
     public int CountryId { get; set; }
     public string CountryCode { get; set; } = "";
     public string Name { get; set; } = "";
+    public bool IsActive { get; set; } = true;
 }
 
 /// <summary>Mantiene la copia de países. Se crea una vez (registro de handlers): abre un scope por mensaje.</summary>
 public class CopiaDePaises(IServiceScopeFactory scopes) :
-    IIntegrationMessageHandler<CountryCreated>, IIntegrationMessageHandler<CountryUpdated>
+    IIntegrationMessageHandler<CountryCreated>, IIntegrationMessageHandler<CountryUpdated>,
+    IIntegrationMessageHandler<CountryRetired>, IIntegrationMessageHandler<CountryReactivated>
 {
     public Task Handle(IntegrationMessage<CountryCreated> m, CancellationToken ct = default) =>
         Guardar(m.Content.CountryId, m.Content.CountryCode, m.Content.Name, ct);
     public Task Handle(IntegrationMessage<CountryUpdated> m, CancellationToken ct = default) =>
         Guardar(m.Content.CountryId, m.Content.CountryCode, m.Content.Name, ct);
+
+    public Task Handle(IntegrationMessage<CountryRetired> m, CancellationToken ct = default) => Activar(m.Content.CountryId, false, ct);
+    public Task Handle(IntegrationMessage<CountryReactivated> m, CancellationToken ct = default) => Activar(m.Content.CountryId, true, ct);
+
+    /// <summary>Si la copia aún no tiene el país (su CountryCreated no llegó), es un error visible: reintentos y cola de muertos.</summary>
+    private async Task Activar(int id, bool activo, CancellationToken ct)
+    {
+        using IServiceScope scope = scopes.CreateScope();
+        CustomersDb db = scope.ServiceProvider.GetRequiredService<CustomersDb>();
+        CountryCopy pais = await db.Countries.FindAsync([id], ct)
+                           ?? throw new InvalidOperationException($"La copia no tiene el país {id}: falta su CountryCreated");
+        pais.IsActive = activo;
+        await db.SaveChangesAsync(ct);
+    }
 
     private async Task Guardar(int id, string codigo, string nombre, CancellationToken ct)
     {
@@ -102,7 +118,7 @@ public static class CustomersEndpoints
 
         app.MapPost("/api/customers/customers", async (CustomerInput input, CustomersDb db, ISerializer s) =>
         {
-            var errores = await ValidarConPais(input, db);
+            var errores = await ValidarConPais(input, null, db);
             if (errores.Count > 0) return Results.ValidationProblem(errores);
             return await db.EnTransaccion(async () =>
             {
@@ -119,7 +135,8 @@ public static class CustomersEndpoints
 
         app.MapPut("/api/customers/customers/{id:int}", async (int id, CustomerInput input, CustomersDb db, ISerializer s) =>
         {
-            var errores = await ValidarConPais(input, db);
+            int? paisAnterior = await db.Customers.Where(x => x.CustomerId == id).Select(x => (int?)x.CountryId).SingleOrDefaultAsync();
+            var errores = await ValidarConPais(input, paisAnterior, db);
             if (errores.Count > 0) return Results.ValidationProblem(errores);
             return await db.EnTransaccion(async () =>
             {
@@ -134,11 +151,13 @@ public static class CustomersEndpoints
     }
 
     /// <summary>Regla R-pais-conocido: el país del cliente existe en la copia local de Organization (D4), sin preguntarle.</summary>
-    private static async Task<Dictionary<string, string[]>> ValidarConPais(CustomerInput input, CustomersDb db)
+    private static async Task<Dictionary<string, string[]>> ValidarConPais(CustomerInput input, int? paisAnterior, CustomersDb db)
     {
         var errores = ReglasDeClientes.Validar(input);
-        if (!errores.ContainsKey("CountryId") && await db.Countries.FindAsync(input.CountryId) is null)
-            errores["CountryId"] = [$"Organization no conoce el país {input.CountryId}."];
+        if (errores.ContainsKey("CountryId")) return errores;
+        CountryCopy? pais = await db.Countries.FindAsync(input.CountryId);
+        if (pais is null) errores["CountryId"] = [$"Organization no conoce el país {input.CountryId}."];
+        Forma.NoRetirado(errores, "CountryId", "El país", input.CountryId, paisAnterior, pais?.IsActive);   // R-maestro-retirado
         return errores;
     }
 

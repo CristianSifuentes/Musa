@@ -1,3 +1,4 @@
+using Musa.Services.Customers;
 using Musa.Services.Customers.Customers;
 using Musa.Services.Customers.Organization;
 using Xunit;
@@ -46,6 +47,19 @@ public class TestReglas
     [InlineData("P1", false)]
     public void R_codigo_de_pais_son_dos_letras_mayusculas(string codigo, bool valido) =>
         Assert.Equal(valido, !ReglasDeOrganizacion.Validar(new CountryInput(codigo, "Perú", "América")).ContainsKey("CountryCode"));
+
+    [Theory]
+    [InlineData(null, false, false)]   // alta con un país retirado
+    [InlineData(7, false, false)]      // cambio hacia un país retirado
+    [InlineData(5, false, true)]       // ya lo tenía: se puede seguir editando lo demás
+    [InlineData(null, true, true)]     // país activo
+    [InlineData(null, null, true)]     // no existe: lo dice otra regla, no esta
+    public void R_maestro_retirado_no_se_acepta_en_altas_ni_al_cambiar_la_referencia(int? anterior, bool? activo, bool valido)
+    {
+        var errores = new Dictionary<string, string[]>();
+        Forma.NoRetirado(errores, "CountryId", "El país", 5, anterior, activo);
+        Assert.Equal(valido, !errores.ContainsKey("CountryId"));
+    }
 
     [Fact]
     public void R_datos_de_empleado_la_fecha_de_ingreso_no_es_futura()

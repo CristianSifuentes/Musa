@@ -78,6 +78,15 @@ public static class Forma
             e["Email"] = ["El email no es válido."];
     }
 
+    /// <summary>
+    /// Regla R-maestro-retirado (D28): lo retirado no se acepta en un alta ni al cambiar la referencia. Lo que ya lo usaba
+    /// (<paramref name="anterior"/> igual a <paramref name="id"/>) sigue siendo válido. No opina de lo que no existe.
+    /// </summary>
+    public static void NoRetirado(Dictionary<string, string[]> e, string campo, string que, int id, int? anterior, bool? activo)
+    {
+        if (activo == false && anterior != id) e[campo] = [$"{que} {id} está retirado: no se puede usar en algo nuevo."];
+    }
+
     public static void Id(Dictionary<string, string[]> e, string campo, int valor)
     {
         if (valor <= 0) e[campo] = [$"{campo} es obligatorio."];

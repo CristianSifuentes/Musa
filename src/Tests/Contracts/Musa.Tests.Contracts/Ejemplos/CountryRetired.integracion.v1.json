@@ -1,0 +1,19 @@
+{
+  "contrato": "CountryRetired.integracion.v1",
+  "origen": "musa.organization · CountryRetired.v1",
+  "type": "Musa.Shared.Communication.Messages.IntegrationMessage`1[[Musa.Contracts.Organization.CountryRetired, Musa.Contracts.Organization, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]], Musa.Shared.Communication, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+  "nota": "Tomado del outbox (lo que el relevo publicó) el 30/12/2026, Musa Web fase 1. Datos de prueba, sin datos personales ni de pago.",
+  "cuerpo": {
+    "Content": {
+      "CountryId": 1011
+    },
+    "Metadata": {
+      "CorrelationId": "e246018b-b7a1-4310-886d-eccd9e93383c",
+      "CreatedUtc": "2026-12-30T20:37:26.993693Z",
+      "Traceparent": "00-00005e1eeb5f30a86db25b8e41f1073f-983df325c1077b3e-03"
+    },
+    "MessageIdentifier": "f426a3df-52c8-4f41-86fd-240b86e9d970",
+    "Name": "CountryRetired",
+    "Version": 1
+  }
+}
