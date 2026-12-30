@@ -76,5 +76,5 @@ Para cortar: `tools/operacion/compartir.sh apagar`. Para quitar a una persona: e
 | T3 · la web funciona por la puerta exterior | Las 39 E2E de Musa Web, sobre la web compilada y servida por el gateway |
 | T6 · puertos cerrados | `puertos.sh`: antes, 20 abiertos a la red; ahora, ninguno. Un sondeo desde la dirección de la red local no encontró ninguno |
 | Recrear los contenedores no perdió nada | Mismas filas en Mongo, MySQL y SQL Server, con copia previa |
-| T5 · en local nada cambia | EVIDENCIA |
+| T5 · en local nada cambia | [`verificar.sh`](../../tools/verificacion/evidencia/20261230-231137-verificar.json) en verde: 100 flujos y 270/270 pruebas |
 | T1 y T4 · quien no está invitado no entra, y el corte | **Pendientes:** necesitan Tailscale |
