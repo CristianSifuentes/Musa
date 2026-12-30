@@ -22,6 +22,7 @@ jobs:
       - run: |
           npx --yes @devcontainers/cli@0.83.3 exec --workspace-folder . bash -c '
             set -e; dotnet --version; for i in $(seq 1 30); do docker info >/dev/null 2>&1 && break; sleep 2; done
+            docker info >/dev/null 2>&1 || { id; ls -la /var/run/docker.sock /usr/local/share/docker-init.sh; ps aux | grep -i docker; sudo tail -40 /tmp/dockerd.log; exit 1; }
             docker run --rm hello-world | grep -i "hello from docker"; docker compose version; python3 --version; test -x /usr/sbin/sshd && echo "ssh listo"
             ls "$HOME/.aspnet/dev-certs/trust" | head -2'
 
