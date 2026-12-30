@@ -115,6 +115,23 @@ echo "Emails"
 pedir POST https://localhost:60120/email '{"from":"a@x.com","to":"b@x.com","subject":"Hola","body":"Prueba"}'
 [ "$codigo" = 200 ] && [ "$ultimo" = "true" ] && marcar OK "enviar email → true" || marcar FALLA "enviar email → true" "HTTP $codigo ${ultimo:0:80}"
 
+echo "Catalog (paso 4: musa_catalog en SQL Server)"
+C=https://localhost:60330/api/catalog
+pedir GET $C/products; [ "$codigo" = 200 ] && [ "$(json 'len(d)>=39')" = True ] && marcar OK "leer productos → los de SQLDeep" || marcar FALLA "leer productos → los de SQLDeep" "HTTP $codigo ${ultimo:0:80}"
+pedir GET $C/categories; [ "$codigo" = 200 ] && [ "$(json 'len(d)>=8')" = True ] && marcar OK "leer categorías" || marcar FALLA "leer categorías" "HTTP $codigo ${ultimo:0:80}"
+codigo_cat="FL-$(date +%s)"
+pedir POST $C/products "{\"productCode\":\"$codigo_cat\",\"name\":\"Flujo $codigo_cat\",\"categoryId\":1,\"price\":10,\"stock\":2}"; esperado 201 "crear producto → 201"
+cat_id=$(json 'd["productId"]')
+pedir POST $C/products "{\"productCode\":\"$codigo_cat\",\"name\":\"Repetido\",\"categoryId\":1,\"price\":10,\"stock\":2}"; esperado 409 "código repetido → 409"
+pedir PUT $C/products/$cat_id/price '{"price":-1}'; esperado 400 "precio negativo → 400"
+cat_pedido=$(( $(date +%s) % 100000000 + 700000000 ))
+pedir POST $C/reservations "{\"orderId\":$cat_pedido,\"lines\":[{\"productId\":$cat_id,\"quantity\":2}]}"; esperado 201 "reservar → 201"
+pedir POST $C/reservations "{\"orderId\":$cat_pedido,\"lines\":[{\"productId\":$cat_id,\"quantity\":2}]}"; esperado 200 "reservar otra vez el mismo pedido → 200 (idempotente)"
+pedir POST $C/reservations "{\"orderId\":$((cat_pedido+1)),\"lines\":[{\"productId\":$cat_id,\"quantity\":1}]}"; esperado 409 "sin stock → 409"
+pedir DELETE $C/reservations/$cat_pedido; esperado 204 "liberar → 204"
+pedir GET $C/products/$cat_id; [ "$(json 'd["stock"]')" = 2 ] && marcar OK "liberar devuelve el stock" || marcar FALLA "liberar devuelve el stock" "${ultimo:0:120}"
+pedir POST https://localhost:7022/api/catalog/reservations '{}' "apiKey: b92b0bdf-da95-42a8-a2b1-780ca461aaf3"; esperado 404 "la reserva NO está en el gateway → 404"
+
 echo "Gateway privado (API key)"
 pedir GET https://localhost:7022/; esperado 401 "sin API key → 401"
 pedir GET https://localhost:7022/ "" "apiKey: una-clave-falsa"; esperado 401 "API key falsa → 401"
