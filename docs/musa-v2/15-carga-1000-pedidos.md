@@ -156,13 +156,15 @@ Contrapeso: [`verificar.sh` sobre `4c5e805`](../../tools/verificacion/evidencia/
 | # | Propuesta | Por qué |
 |---|---|---|
 | D25 | **Firmada y cerrada por Cristian Sifuentes el 30/12/2026**, sobre `86ce7d1` con evidencia (secciones 4 y 5) | Hecho |
-| Firma de D26 | Aceptar la caché compartida para MongoDB | Cumple sus condiciones (secciones 7 y 8): Vault de 2 820 a 0–6 peticiones por corrida y contrapeso en verde |
-| Firma de D27 | Aceptar que Sales libere la reserva al rendirse | Cumple sus condiciones (sección 9): regla vista fallar, 3 de 3 corridas en verde y contrapeso en verde |
+| D26 | **Firmada y cerrada el 30/12/2026** | Hecho |
+| D27 | **Firmada y cerrada el 30/12/2026** | Hecho |
 | Arranque en frío | Diagnosticar por qué la primera corrida tras reiniciar es lenta (medir Catalog por separado, calentar antes de abrir el tráfico) | Explica, como hipótesis, el 503 de D26 y el p95 de D25 |
 | p95 y 5xx en frío | Decidir si el escenario C1 se mide con el sistema recién arrancado o tras un calentamiento declarado | Las dos corridas en rojo con D25 y D26 son las primeras tras reiniciar |
 
 ## Puerta de salida
 
-**Cumple las condiciones sobre `4c5e805` (30/12/2026); a la espera de la firma del decisor.** Antes, no cruzada: Cumple: 0 errores de servidor e integridad en todas las corridas con D25, `verificar.sh` en verde, el fallo encontrado tiene su decisión, su regla y su prueba vista fallar. Falta: el p95 en todas las corridas y D26 (contrapeso en rojo, sección 7). **D25, cerrada el 30/12/2026.**
+> **Cruzada el 30/12/2026 sobre `4c5e805`**, con D25, D26 y D27 firmadas y cerradas por Cristian Sifuentes: el escenario C1 cumple todos sus umbrales en 3 de 3 corridas (también la primera tras reiniciar), `verificar.sh` está en verde (155/155 pruebas, 31/31 reglas) y cada fallo encontrado tiene su decisión, su regla y su prueba vista fallar. Queda abierto, y escrito para no confundirlo: la causa del arranque lento no está diagnosticada y la liberación de D27 no se ejercitó bajo carga.
+
+Antes de cruzarla, no cruzada: Cumple: 0 errores de servidor e integridad en todas las corridas con D25, `verificar.sh` en verde, el fallo encontrado tiene su decisión, su regla y su prueba vista fallar. Falta: el p95 en todas las corridas y D26 (contrapeso en rojo, sección 7). **D25, cerrada el 30/12/2026.**
 
 Se cruza cuando, sobre un mismo commit y con evidencia: el escenario C1 cumple todos sus umbrales, `verificar.sh` está en verde, cada fallo encontrado tiene su decisión, su regla y su prueba vista fallar, y el README dice lo que quedó demostrado y lo que no.
