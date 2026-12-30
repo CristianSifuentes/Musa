@@ -141,6 +141,8 @@ public class Order : Aggregate, IApply<OrderCreated>, IApply<OrderPaid>, IApply<
     public Entrega? Delivery { get; private set; }
     public List<Linea> Lines { get; private set; } = [];
     public string? TrackingNumber { get; private set; }
+    /// <summary>El motivo de una cancelación o un fallo.</summary>
+    public string? Reason { get; private set; }
 
     public Order(Guid id) : base(id) { }
 
@@ -154,6 +156,38 @@ public class Order : Aggregate, IApply<OrderCreated>, IApply<OrderPaid>, IApply<
         return pedido;
     }
 
+    public const int LargoGuia = 50, LargoMotivo = 500;
+
+    // Las transiciones (paso 6.3). Cada una devuelve el error de regla, o null si el evento se aplicó. «409» = transición
+    // inválida (R-estados-en-orden); «400» = dato que falta (R-despachar-con-guia).
+    public (int Estado, string Error)? Pagar(DateTime ahora) => Pasar(Estado.Paid, () => Apply(new OrderPaid(ahora)));
+
+    public (int Estado, string Error)? Despachar(string? guia, DateTime ahora)
+    {
+        if (string.IsNullOrWhiteSpace(guia) || guia.Trim().Length > LargoGuia)
+            return (400, $"Despachar exige el número de guía (hasta {LargoGuia} caracteres).");
+        return Pasar(Estado.Dispatched, () => Apply(new OrderDispatched(ahora, guia.Trim())));
+    }
+
+    public (int Estado, string Error)? Completar(DateTime ahora) => Pasar(Estado.Completed, () => Apply(new OrderCompleted(ahora)));
+
+    /// <summary>R-cancelar-antes-de-despacho: solo desde Created o Paid. El stock lo devuelve Catalog con el evento (6.4).</summary>
+    public (int Estado, string Error)? Cancelar(string? motivo, DateTime ahora)
+    {
+        string texto = string.IsNullOrWhiteSpace(motivo) ? "Cancelado por el operador" : Tarjetas.Limpiar(motivo.Trim())!;
+        if (texto.Length > LargoMotivo) return (400, $"El motivo tiene como máximo {LargoMotivo} caracteres.");
+        return Pasar(Estado.Cancelled, () => Apply(new OrderCancelled(ahora, texto)));
+    }
+
+    public (int Estado, string Error)? Fallar(string motivo, DateTime ahora) => Pasar(Estado.Failed, () => Apply(new OrderFailed(ahora, motivo)));
+
+    private (int Estado, string Error)? Pasar(string hacia, Action aplicar)
+    {
+        if (!ReglasDePedido.PuedePasar(Status, hacia)) return (409, $"El pedido {OrderId} está {Status}: no puede pasar a {hacia}.");
+        aplicar();
+        return null;
+    }
+
     public void Apply(OrderCreated ev)
     {
         (OrderId, CustomerId, BranchId, EmployeeId, OrderDate) = (ev.OrderId, ev.CustomerId, ev.BranchId, ev.EmployeeId, ev.OrderDate);
@@ -164,6 +198,6 @@ public class Order : Aggregate, IApply<OrderCreated>, IApply<OrderPaid>, IApply<
     public void Apply(OrderPaid ev) { Status = Estado.Paid; ApplyChange(ev); }
     public void Apply(OrderDispatched ev) { Status = Estado.Dispatched; TrackingNumber = ev.TrackingNumber; ApplyChange(ev); }
     public void Apply(OrderCompleted ev) { Status = Estado.Completed; ApplyChange(ev); }
-    public void Apply(OrderCancelled ev) { Status = Estado.Cancelled; ApplyChange(ev); }
-    public void Apply(OrderFailed ev) { Status = Estado.Failed; ApplyChange(ev); }
+    public void Apply(OrderCancelled ev) { Status = Estado.Cancelled; Reason = ev.Reason; ApplyChange(ev); }
+    public void Apply(OrderFailed ev) { Status = Estado.Failed; Reason = ev.Reason; ApplyChange(ev); }
 }

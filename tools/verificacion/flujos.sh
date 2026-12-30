@@ -189,6 +189,20 @@ pedir GET $O/$venta_pedido; esperado 200 "leer el pedido del event store"
 proyectado() { for _ in $(seq 1 15); do n=$(docker exec scattered-sqlserver bash -c "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"\$MSSQL_SA_PASSWORD\" -d musa_sales -h -1 -W -Q \"SET NOCOUNT ON; SELECT COUNT(*) FROM dbo.OrderLines l JOIN dbo.Orders o ON o.OrderId = l.OrderId WHERE o.OrderId = $1 AND o.Notes NOT LIKE '%4111%'\"" 2>/dev/null | head -1 | tr -d ' \r'); [ "$n" = "$2" ] && return 0; sleep 1; done; return 1; }
 proyectado "$venta_pedido" 2 && marcar OK "el pedido llega a la proyección relacional (Orders + OrderLines)" || marcar FALLA "el pedido llega a la proyección relacional (Orders + OrderLines)" "líneas proyectadas: $n"
 
+echo "Sales: estados del pedido (paso 6.3)"
+pedir POST $O/$venta_pedido/dispatch '{"trackingNumber":"G-1"}'; esperado 409 "despachar sin pagar → 409"
+pedir POST $O/$venta_pedido/pay; esperado 200 "pagar → 200"
+pedir POST $O/$venta_pedido/pay; esperado 409 "pagar dos veces → 409"
+pedir POST $O/$venta_pedido/dispatch '{}'; esperado 400 "despachar sin número de guía → 400"
+pedir POST $O/$venta_pedido/dispatch "{\"trackingNumber\":\"GUIA-$marca\"}"; esperado 200 "despachar con guía → 200"
+pedir POST $O/$venta_pedido/cancel; esperado 409 "cancelar un despachado → 409"
+pedir POST $O/$venta_pedido/complete; esperado 200 "completar → 200"
+pedir POST $O "{\"customerId\":2,\"branchId\":1,\"employeeId\":1,\"lines\":[{\"productId\":$venta2_id,\"quantity\":1}]}" "Idempotency-Key: c-$clave"; cancelado=$(json 'd["orderId"]')
+pedir POST $O/$cancelado/cancel '{"reason":"El cliente cambió de idea"}'; esperado 200 "cancelar un pedido creado → 200"
+pedir POST $O/999999/pay; esperado 404 "pagar un pedido que no existe → 404"
+estado_proyectado() { for _ in $(seq 1 15); do n=$(docker exec scattered-sqlserver bash -c "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"\$MSSQL_SA_PASSWORD\" -d musa_sales -h -1 -W -Q \"SET NOCOUNT ON; SELECT CONCAT(Status, '|', TrackingNumber) FROM dbo.Orders WHERE OrderId = $1\"" 2>/dev/null | head -1 | tr -d ' \r'); [ "$n" = "$2" ] && return 0; sleep 1; done; return 1; }
+estado_proyectado "$venta_pedido" "Completed|GUIA-$marca" && estado_proyectado "$cancelado" "Cancelled|" && marcar OK "los estados y la guía llegan a la proyección" || marcar FALLA "los estados y la guía llegan a la proyección" "$n"
+
 echo "Gateway privado (API key)"
 pedir GET https://localhost:7022/; esperado 401 "sin API key → 401"
 pedir GET https://localhost:7022/ "" "apiKey: una-clave-falsa"; esperado 401 "API key falsa → 401"

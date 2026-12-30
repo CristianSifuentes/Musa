@@ -27,6 +27,7 @@ WebApplication app = DefaultScatteredWebApplication.Create(args, builder =>
     builder.Services.AddHttpClient("catalog");
     builder.Services.AddScoped<ClienteDeCatalogo>();
     builder.Services.AddScoped<ServicioDePedidos>();
+    builder.Services.AddScoped<CambiosDeEstado>();
 });
 
 // Lectura de las copias: para operar y para las pruebas (qué sabe Sales de los demás).

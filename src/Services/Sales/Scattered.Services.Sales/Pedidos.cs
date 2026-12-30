@@ -223,12 +223,85 @@ public class ProyeccionDePedidos(IServiceScopeFactory scopes) : IIntegrationMess
     }
 }
 
+public record Despacho(string? TrackingNumber);
+public record Cancelacion(string? Reason);
+
+/// <summary>
+/// Los cambios de estado (paso 6.3). Cada uno: lee el pedido de su event store, aplica la transición del dominio (409 si no
+/// vale) y guarda el evento con su mensaje de integración en una sola escritura (D21). Dos cambios a la vez sobre el mismo
+/// pedido: el event store rechaza la versión repetida y el segundo recibe 409.
+/// </summary>
+public class CambiosDeEstado(IAggregateRepository<Order> pedidos, ISerializer serializer)
+{
+    public Task<IResult> Pagar(int id, CancellationToken ct) =>
+        Cambiar(id, (o, t) => o.Pagar(t), (o, t) => new Contrato.OrderPaid(o.OrderId, t), ct);
+
+    public Task<IResult> Despachar(int id, Despacho d, CancellationToken ct) =>
+        Cambiar(id, (o, t) => o.Despachar(d.TrackingNumber, t), (o, t) => new Contrato.OrderDispatched(o.OrderId, t, o.TrackingNumber!), ct);
+
+    public Task<IResult> Completar(int id, CancellationToken ct) =>
+        Cambiar(id, (o, t) => o.Completar(t), (o, t) => new Contrato.OrderCompleted(o.OrderId, t), ct);
+
+    public Task<IResult> Cancelar(int id, Cancelacion c, CancellationToken ct) =>
+        Cambiar(id, (o, t) => o.Cancelar(c.Reason, t), (o, t) => new Contrato.OrderCancelled(o.OrderId, t, o.Reason!), ct);
+
+    private async Task<IResult> Cambiar<T>(int id, Func<Order, DateTime, (int Estado, string Error)?> transicion,
+        Func<Order, DateTime, T> integracion, CancellationToken ct) where T : notnull
+    {
+        if (await pedidos.GetByIdOrDefaultAsync(IdDePedido.AGuid(id), ct) is not { } pedido)
+            return Results.Problem(statusCode: 404, title: $"No existe el pedido {id}");
+        DateTime ahora = DateTime.UtcNow;
+        if (transicion(pedido, ahora) is { } error) return Results.Problem(statusCode: error.Estado, title: error.Error);
+        try
+        {
+            await pedidos.SaveAsync(pedido, OutboxMessage.Integration(integracion(pedido, ahora), ServicioDePedidos.Clave<T>(), serializer).ToEventStoreEntry(), ct);
+        }
+        catch (Exception ex) when (ex is System.Data.DBConcurrencyException || ex.GetType().Name == "MongoWriteException")
+        {
+            return Results.Problem(statusCode: 409, title: $"El pedido {id} cambió a la vez por otro lado; vuelve a leerlo.");
+        }
+        return Results.Ok(PedidoRespuesta.De(pedido));
+    }
+}
+
+/// <summary>La proyección de los cambios de estado (6.3): Status y, al despachar, el número de guía.</summary>
+public class ProyeccionDeEstados(IServiceScopeFactory scopes) :
+    IIntegrationMessageHandler<Contrato.OrderPaid>, IIntegrationMessageHandler<Contrato.OrderDispatched>,
+    IIntegrationMessageHandler<Contrato.OrderCompleted>, IIntegrationMessageHandler<Contrato.OrderCancelled>,
+    IIntegrationMessageHandler<Contrato.OrderFailed>
+{
+    public Task Handle(IntegrationMessage<Contrato.OrderPaid> m, CancellationToken ct = default) => Poner(m.Content.OrderId, Estado.Paid, null, ct);
+    public Task Handle(IntegrationMessage<Contrato.OrderDispatched> m, CancellationToken ct = default) =>
+        Poner(m.Content.OrderId, Estado.Dispatched, m.Content.TrackingNumber, ct);
+    public Task Handle(IntegrationMessage<Contrato.OrderCompleted> m, CancellationToken ct = default) => Poner(m.Content.OrderId, Estado.Completed, null, ct);
+    public Task Handle(IntegrationMessage<Contrato.OrderCancelled> m, CancellationToken ct = default) => Poner(m.Content.OrderId, Estado.Cancelled, null, ct);
+    public Task Handle(IntegrationMessage<Contrato.OrderFailed> m, CancellationToken ct = default) => Poner(m.Content.OrderId, Estado.Failed, null, ct);
+
+    /// <summary>Si la fila aún no existe (su OrderCreated no llegó), es un error visible: reintentos y cola de muertos.</summary>
+    private async Task Poner(int orderId, string estado, string? guia, CancellationToken ct)
+    {
+        using IServiceScope scope = scopes.CreateScope();
+        SalesDb db = scope.ServiceProvider.GetRequiredService<SalesDb>();
+        PedidoFila fila = await db.Orders.FindAsync([orderId], ct)
+                          ?? throw new InvalidOperationException($"La proyección no tiene el pedido {orderId}: falta su OrderCreated");
+        fila.Status = estado;
+        if (guia is not null) fila.TrackingNumber = guia;
+        await db.SaveChangesAsync(ct);
+    }
+}
+
 public static class PedidosEndpoints
 {
     public static void MapPedidos(this WebApplication app)
     {
         app.MapPost("/api/sales/orders", (HttpRequest request, NuevoPedido pedido, ServicioDePedidos servicio, CancellationToken ct) =>
             servicio.Crear(request.Headers["Idempotency-Key"].FirstOrDefault(), pedido, ct));
+
+        app.MapPost("/api/sales/orders/{id:int}/pay", (int id, CambiosDeEstado c, CancellationToken ct) => c.Pagar(id, ct));
+        app.MapPost("/api/sales/orders/{id:int}/dispatch", (int id, Despacho d, CambiosDeEstado c, CancellationToken ct) => c.Despachar(id, d, ct));
+        app.MapPost("/api/sales/orders/{id:int}/complete", (int id, CambiosDeEstado c, CancellationToken ct) => c.Completar(id, ct));
+        app.MapPost("/api/sales/orders/{id:int}/cancel", (int id, Cancelacion? body, CambiosDeEstado c, CancellationToken ct) =>
+            c.Cancelar(id, body ?? new Cancelacion(null), ct));
 
         app.MapGet("/api/sales/orders/{id:int}", async (int id, IAggregateRepository<Order> pedidos, CancellationToken ct) =>
             await pedidos.GetByIdOrDefaultAsync(IdDePedido.AGuid(id), ct) is { } o
