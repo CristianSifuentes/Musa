@@ -16,6 +16,10 @@ WebApplication app = DefaultScatteredWebApplication.Create(args, builder =>
     builder.Services.Configure<ReservasOptions>(builder.Configuration.GetSection("Catalog:Reservations"));
     builder.Services.AddScoped<ServicioDeReservas>();
     builder.Services.AddHostedService<BarridoDeReservas>();
+    // Paso 6.4: Catalog escucha a Sales (confirmar y liberar reservas), con inbox en musa_catalog.
+    builder.Services.AddHandlersInAssembly<EventosDeVentas>();
+    builder.Services.AddServiceBusIntegrationConsumer(builder.Configuration);
+    builder.Services.AddSqlServerInbox<CatalogDb>();
 });
 
 // Lectura (anexo de contratos, rutas por contexto).

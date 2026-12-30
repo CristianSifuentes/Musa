@@ -1,0 +1,35 @@
+{
+  "contrato": "OrderCreated.integracion.v1",
+  "origen": "musa.sales · OrderCreated.v1",
+  "type": "Scattered.Shared.Communication.Messages.IntegrationMessage`1[[Musa.Contracts.Sales.OrderCreated, Musa.Contracts.Sales]], Scattered.Shared.Communication",
+  "nota": "Tomado del outbox del event store de Sales (EventsSales) el 29/12/2026, paso 6.4. Datos de prueba, sin datos de pago.",
+  "cuerpo": {
+    "Content": {
+      "OrderId": 241,
+      "CustomerId": 2,
+      "BranchId": 1,
+      "EmployeeId": 1,
+      "OrderDate": "2026-12-30T03:08:25Z",
+      "Status": "Created",
+      "Total": 20.0,
+      "Notes": null,
+      "Delivery": null,
+      "Lines": [
+        {
+          "OrderLineId": 639,
+          "ProductId": 1171,
+          "Quantity": 2,
+          "UnitPrice": 10.0
+        }
+      ]
+    },
+    "Metadata": {
+      "CorrelationId": "d55f5648-f86d-4dc9-9fa8-4e5f9af73121",
+      "CreatedUtc": "2026-12-30T03:08:25.644492Z",
+      "Traceparent": "00-f02364658a4fbec5438f90215df32e57-21faa8d5a6d64a1b-03"
+    },
+    "MessageIdentifier": "d76c0b62-c85c-411e-8797-7f1f76bf02b4",
+    "Name": "OrderCreated",
+    "Version": 1
+  }
+}

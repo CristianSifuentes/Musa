@@ -39,4 +39,12 @@ public class TestReservas
         Assert.False(ReglasDeReserva.Vencida(Estados.Confirmed, vence, vence.AddHours(1)));
         Assert.False(ReglasDeReserva.Vencida(Estados.Released, vence, vence.AddHours(1)));
     }
+
+    [Theory]
+    [InlineData(Estados.Confirmed, "YaConfirmada")]
+    [InlineData(Estados.Released, "Liberada")]
+    [InlineData(Estados.Expired, "Rehacer")]
+    [InlineData(null, "Rehacer")]
+    public void A_reserva_vence_al_confirmar_lo_que_no_estaba_pendiente_se_decide_sin_vender_dos_veces(string? status, string decision) =>
+        Assert.Equal(decision, ReglasDeReserva.AlConfirmar(status));
 }

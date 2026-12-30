@@ -1,10 +1,10 @@
 # Verificación de no disrupción
 
-La **línea base** de Scattered v2 (paso 1.1 del [plan](../../docs/musa-v2/README.md)): **86 comprobaciones** de punta a punta sobre los flujos que hoy funcionan en `integration-flow`. Cada paso de la migración al dominio Musa tiene que dejarlas en verde, hasta que un flujo se retire a propósito y su comprobación se quite en el mismo commit.
+La **línea base** de Scattered v2 (paso 1.1 del [plan](../../docs/musa-v2/README.md)): **90 comprobaciones** de punta a punta sobre los flujos que hoy funcionan en `integration-flow`. Cada paso de la migración al dominio Musa tiene que dejarlas en verde, hasta que un flujo se retire a propósito y su comprobación se quite en el mismo commit.
 
 ```bash
 tools/verificacion/levantar.sh   # infraestructura núcleo + Vault/Consul + compila + los 10 servicios con su log
-tools/verificacion/flujos.sh     # las 86 comprobaciones; sale con 1 si alguna falla
+tools/verificacion/flujos.sh     # las 90 comprobaciones; sale con 1 si alguna falla
 tools/verificacion/verificar.sh  # TODAS las funciones de aptitud de abajo, más las pruebas unitarias, con un resumen (≈ 1,5 min)
 tools/verificacion/detener.sh    # detiene los 10 servicios (no toca Docker)
 tools/verificacion/memoria.sh    # función de aptitud «Memoria»: núcleo de Docker ≤ 3 GB y procesos .NET ≤ 2,5 GB; sale con 1 si no

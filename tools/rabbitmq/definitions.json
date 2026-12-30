@@ -100,6 +100,17 @@
         "dead-letter-routing-key": "customers-countries"
       },
       "priority": 1
+    },
+    {
+      "vhost": "/",
+      "name": "DLX-catalog-sales",
+      "pattern": "^catalog-sales$",
+      "apply-to": "queues",
+      "definition": {
+        "dead-letter-exchange": "dead-letter.exchange",
+        "dead-letter-routing-key": "catalog-sales"
+      },
+      "priority": 1
     }
   ],
   "queues": [
@@ -182,6 +193,20 @@
     },
     {
       "name": "customers-countries.dead-letter",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "catalog-sales",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "catalog-sales.dead-letter",
       "vhost": "/",
       "durable": true,
       "auto_delete": false,
@@ -510,6 +535,46 @@
       "destination": "sales-copies",
       "destination_type": "queue",
       "routing_key": "OrderFailed.v1",
+      "arguments": {}
+    },
+    {
+      "source": "musa.sales",
+      "vhost": "/",
+      "destination": "catalog-sales",
+      "destination_type": "queue",
+      "routing_key": "OrderCreated.v1",
+      "arguments": {}
+    },
+    {
+      "source": "musa.sales",
+      "vhost": "/",
+      "destination": "catalog-sales",
+      "destination_type": "queue",
+      "routing_key": "OrderCancelled.v1",
+      "arguments": {}
+    },
+    {
+      "source": "musa.sales",
+      "vhost": "/",
+      "destination": "catalog-sales",
+      "destination_type": "queue",
+      "routing_key": "OrderFailed.v1",
+      "arguments": {}
+    },
+    {
+      "source": "dead-letter.exchange",
+      "vhost": "/",
+      "destination": "catalog-sales.dead-letter",
+      "destination_type": "queue",
+      "routing_key": "catalog-sales",
+      "arguments": {}
+    },
+    {
+      "source": "musa.catalog",
+      "vhost": "/",
+      "destination": "sales-copies",
+      "destination_type": "queue",
+      "routing_key": "ReservationLost.v1",
       "arguments": {}
     }
   ]

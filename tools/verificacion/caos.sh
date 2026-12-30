@@ -20,7 +20,7 @@ ESPERA_MAXIMA=180   # segundos para que todo llegue después de restablecer
 [ "${AUTOPRUEBA:-0}" = 1 ] && ESPERA_MAXIMA=45   # lo saboteado no llegará nunca: no hace falta esperar 3 min
 LOG_ORDERS="$LOGS/Scattered.Services.Orders.Consumer.log"
 marca="caos-$(date +%s)"
-productos=(); pedidos=(); catalogo=(); clientes=()
+productos=(); pedidos=(); catalogo=(); clientes=(); ventas=()
 fallas=0
 
 producto() {   # crea un producto y deja su id en $id
@@ -47,14 +47,24 @@ cliente() {   # registra un cliente en Customers (su evento queda en el outbox d
   id=$(echo "$r" | python3 -I -c 'import json,sys;print(json.load(sys.stdin)["customerId"])' 2>/dev/null)
   [ -n "$id" ] && clientes+=("$id") || { echo "  FALLA  no se pudo registrar el cliente $1: ${r:0:120}"; fallas=$((fallas+1)); }
 }
+venta() {   # crea un pedido de Sales: la reserva es HTTP (Catalog vivo); su OrderCreated sale por el outbox de EventsSales
+  local r; r=$(curl -sk --max-time 30 -X POST https://localhost:60350/api/sales/orders -H 'Content-Type: application/json' \
+    -H "Idempotency-Key: $marca-$1" -d "{\"customerId\":2,\"branchId\":1,\"employeeId\":1,\"lines\":[{\"productId\":$producto_venta,\"quantity\":1}]}")
+  id=$(echo "$r" | python3 -I -c 'import json,sys;print(json.load(sys.stdin)["orderId"])' 2>/dev/null)
+  [ -n "$id" ] && ventas+=("$id") || { echo "  FALLA  no se pudo crear el pedido de Sales $1: ${r:0:120}"; fallas=$((fallas+1)); }
+}
 sql_base() { docker exec scattered-sqlserver bash -c "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"\$MSSQL_SA_PASSWORD\" -d $1 -h -1 -W -Q \"SET NOCOUNT ON; $2\"" 2>/dev/null | head -1 | tr -d ' \r'; }
 sql_catalogo() { docker exec scattered-sqlserver bash -c "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"\$MSSQL_SA_PASSWORD\" -d musa_catalog -h -1 -W -Q \"SET NOCOUNT ON; $1\"" 2>/dev/null | head -1 | tr -d ' \r'; }
 sano() { [ "$(curl -sk -o /dev/null -w '%{http_code}' --max-time 5 "$1/health")" = "200" ]; }
 
+# Un producto propio con stock para los pedidos de Sales (el stock de SQLDeep es historia), ya en la copia de Sales.
+producto_venta=$(curl -sk -X POST https://localhost:60330/api/catalog/products -H 'Content-Type: application/json' \
+  -d "{\"productCode\":\"CZV-$marca\",\"name\":\"Caos ventas\",\"categoryId\":1,\"price\":1,\"stock\":1000}" | python3 -I -c 'import json,sys;print(json.load(sys.stdin)["productId"])')
+for _ in $(seq 1 20); do [ "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost:60350/api/sales/copies/products/$producto_venta)" = 200 ] && break; sleep 1; done
 echo "== Fase A · RabbitMQ caído a mitad de $((2*N)) operaciones"
 for i in $(seq 1 "$N"); do
   [ "$i" -eq $((N/2+1)) ] && { docker stop rabbitmq >/dev/null; echo "  RabbitMQ apagado tras $((i-1)) productos y pedidos"; }
-  producto "A$i"; pedido "A$i"; producto_catalogo "A$i"; cliente "A$i"
+  producto "A$i"; pedido "A$i"; producto_catalogo "A$i"; cliente "A$i"; venta "A$i"
 done
 if [ "$AUTOPRUEBA" = 1 ]; then   # sabotaje: la pérdida que el outbox evita
   docker exec MySql mysql -uscatteredUser -pscatteredPassword scattered -e \
@@ -76,13 +86,15 @@ echo "  Orders.Consumer arrancado de nuevo"
 
 echo "== Esperando a que todo llegue (hasta $ESPERA_MAXIMA s)"
 pendientes_outbox() {
-  local mysql mongo catalogo_pendientes clientes_pendientes
+  local mysql mongo catalogo_pendientes clientes_pendientes ventas_pendientes
   mysql=$(docker exec MySql mysql -uscatteredUser -pscatteredPassword scattered -N -e "SELECT COUNT(*) FROM Outbox WHERE PublishedUtc IS NULL" 2>/dev/null)
   mongo=$(docker exec MongoDb mongosh -u scatteredUser -p scatteredPassword --authenticationDatabase admin --quiet scattered \
     --eval "print(db.EventsOrders.countDocuments({'Outbox':{\$exists:true},'Outbox.PublishedUtc':null}))" 2>/dev/null)
   catalogo_pendientes=$(sql_catalogo "SELECT COUNT(*) FROM dbo.Outbox WHERE PublishedUtc IS NULL")
   clientes_pendientes=$(sql_base musa_customers "SELECT COUNT(*) FROM dbo.Outbox WHERE PublishedUtc IS NULL")
-  echo "$((${mysql:-99} + ${mongo:-99} + ${catalogo_pendientes:-99} + ${clientes_pendientes:-99}))"
+  ventas_pendientes=$(docker exec MongoDb mongosh -u scatteredUser -p scatteredPassword --authenticationDatabase admin --quiet scattered \
+    --eval "print(db.EventsSales.countDocuments({'Outbox':{\$exists:true},'Outbox.PublishedUtc':null}))" 2>/dev/null)
+  echo "$((${mysql:-99} + ${mongo:-99} + ${catalogo_pendientes:-99} + ${clientes_pendientes:-99} + ${ventas_pendientes:-99}))"
 }
 inicio=$(date +%s)
 while :; do
@@ -90,6 +102,7 @@ while :; do
   for p in "${productos[@]}"; do [ "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost:60321/product/$p)" = 200 ] || faltan=$((faltan+1)); done
   cat "$LOG_ORDERS.antes-caos" "$LOG_ORDERS" > "$LOG_ORDERS.caos" 2>/dev/null
   for o in "${pedidos[@]}"; do grep -q "Order $o created" "$LOG_ORDERS.caos" || faltan=$((faltan+1)); done
+  for v in "${ventas[@]}"; do [ "$(sql_catalogo "SELECT Status FROM dbo.Reservations WHERE OrderId = $v")" = Confirmed ] || faltan=$((faltan+1)); done
   [ "$faltan" -eq 0 ] && [ "$(pendientes_outbox)" = "0" ] && break
   [ $(( $(date +%s) - inicio )) -ge $ESPERA_MAXIMA ] && break
   sleep 3
@@ -106,6 +119,10 @@ for c in "${catalogo[@]}"; do
   n=$(sql_catalogo "SELECT COUNT(*) FROM dbo.Outbox WHERE RoutingKey = 'ProductCreated.v1' AND PublishedUtc IS NOT NULL AND JSON_VALUE(Payload, '\$.Content.ProductId') = $c")
   [ "$n" = 1 ] || { perdidos=$((perdidos+1)); echo "  PERDIDO  evento ProductCreated de $c (publicados: $n)"; }
 done
+for v in "${ventas[@]}"; do   # el OrderCreated llegó a Catalog exactamente una vez: su reserva quedó confirmada
+  e=$(sql_catalogo "SELECT Status FROM dbo.Reservations WHERE OrderId = $v")
+  [ "$e" = Confirmed ] || { perdidos=$((perdidos+1)); echo "  PERDIDO  OrderCreated del pedido de Sales $v (reserva: $e)"; }
+done
 for c in "${clientes[@]}"; do
   n=$(sql_base musa_customers "SELECT COUNT(*) FROM dbo.Outbox WHERE RoutingKey = 'CustomerRegistered.v1' AND PublishedUtc IS NOT NULL AND JSON_VALUE(Payload, '\$.Content.CustomerId') = $c")
   [ "$n" = 1 ] || { perdidos=$((perdidos+1)); echo "  PERDIDO  evento CustomerRegistered de $c (publicados: $n)"; }
@@ -117,7 +134,7 @@ for o in "${pedidos[@]}"; do
 done
 outbox=$(pendientes_outbox)
 muertos=$(tools/operacion/cola-muertos.sh listar | sed -n 's/^Total en colas de muertos: //p')
-echo "  productos: ${#productos[@]} · pedidos: ${#pedidos[@]} · productos de Catalog: ${#catalogo[@]} · clientes: ${#clientes[@]}"
+echo "  productos: ${#productos[@]} · pedidos: ${#pedidos[@]} · productos de Catalog: ${#catalogo[@]} · clientes: ${#clientes[@]} · pedidos de Sales: ${#ventas[@]}"
 echo "  perdidos: $perdidos · duplicados: $duplicados · pendientes en outbox: $outbox · en colas de muertos: $muertos"
 rm -f "$LOG_ORDERS.antes-caos"
 if [ "$AUTOPRUEBA" = 1 ]; then

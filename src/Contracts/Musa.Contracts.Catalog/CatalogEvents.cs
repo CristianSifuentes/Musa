@@ -18,3 +18,9 @@ public record StockChanged(int ProductId, int OldStock, int NewStock, string Rea
 public record ProductRetired(int ProductId);
 
 public record CategoryCreated(int CategoryId, string Name, string? Description);
+
+/// <summary>
+/// La reserva venció antes de confirmarse y ya no hay stock para rehacerla (anexo, agregado el 29/12/2026): Sales mueve el
+/// pedido a Failed.
+/// </summary>
+public record ReservationLost(int OrderId, List<int> ProductIds, DateTime OccurredOn);

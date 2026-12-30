@@ -59,3 +59,12 @@ CREATE TABLE dbo.ReservationLines (
     CONSTRAINT PK_ReservationLines PRIMARY KEY (OrderId, ProductId)
 );
 GO
+-- Inbox de Catalog (paso 6.4, D6): Catalog consume los eventos de Sales (confirmar y liberar reservas).
+IF OBJECT_ID(N'dbo.Inbox', N'U') IS NULL
+CREATE TABLE dbo.Inbox (
+    Consumer          NVARCHAR(200) NOT NULL,
+    MessageIdentifier NVARCHAR(100) NOT NULL,
+    ProcessedUtc      DATETIME2(3)  NOT NULL,
+    CONSTRAINT PK_Inbox PRIMARY KEY (Consumer, MessageIdentifier)
+);
+GO

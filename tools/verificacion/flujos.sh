@@ -203,6 +203,48 @@ pedir POST $O/999999/pay; esperado 404 "pagar un pedido que no existe → 404"
 estado_proyectado() { for _ in $(seq 1 15); do n=$(docker exec scattered-sqlserver bash -c "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"\$MSSQL_SA_PASSWORD\" -d musa_sales -h -1 -W -Q \"SET NOCOUNT ON; SELECT CONCAT(Status, '|', TrackingNumber) FROM dbo.Orders WHERE OrderId = $1\"" 2>/dev/null | head -1 | tr -d ' \r'); [ "$n" = "$2" ] && return 0; sleep 1; done; return 1; }
 estado_proyectado "$venta_pedido" "Completed|GUIA-$marca" && estado_proyectado "$cancelado" "Cancelled|" && marcar OK "los estados y la guía llegan a la proyección" || marcar FALLA "los estados y la guía llegan a la proyección" "$n"
 
+echo "Sales + Catalog: confirmar, liberar y la reserva que vence al confirmar (paso 6.4)"
+sqlc() { docker exec scattered-sqlserver bash -c "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"\$MSSQL_SA_PASSWORD\" -d musa_catalog -h -1 -W -Q \"SET NOCOUNT ON; $1\"" 2>/dev/null | head -1 | tr -d ' \r'; }
+reserva_en() { for _ in $(seq 1 ${3:-15}); do r=$(sqlc "SELECT Status FROM dbo.Reservations WHERE OrderId = $1"); [ "$r" = "$2" ] && return 0; sleep 1; done; return 1; }
+stock_de() { curl -sk $C/products/$1 | python3 -I -c 'import json,sys;print(json.load(sys.stdin)["stock"])'; }
+reserva_en "$venta_pedido" Confirmed && marcar OK "OrderCreated confirma la reserva en Catalog" || marcar FALLA "OrderCreated confirma la reserva en Catalog" "reserva $r"
+reserva_en "$cancelado" Released && [ "$(stock_de $venta2_id)" = 3 ] && marcar OK "cancelar devuelve el stock (OrderCancelled → Catalog)" || marcar FALLA "cancelar devuelve el stock (OrderCancelled → Catalog)" "reserva $r, stock $(stock_de $venta2_id)"
+# La carrera: la reserva vence justo antes de que llegue su OrderCreated. Para provocarla se desenlaza un momento
+# OrderCreated de la cola de Catalog (el trap lo vuelve a enlazar pase lo que pase), se vence la reserva y se reentrega.
+RU=$(sed -n 's/^default_user *= *//p' tools/rabbitmq/rabbitmq.conf); RP=$(sed -n 's/^default_pass *= *//p' tools/rabbitmq/rabbitmq.conf)
+enlace() { curl -s -o /dev/null -u "$RU:$RP" -H 'content-type: application/json' "$@"; }
+enlazar() { enlace -X POST http://localhost:15672/api/bindings/%2F/e/musa.sales/q/catalog-sales -d '{"routing_key":"OrderCreated.v1"}'; }
+trap enlazar EXIT
+nuevo_producto() { pedir POST $C/products "{\"productCode\":\"RV-$1-$(date +%s)\",\"name\":\"Carrera $1\",\"categoryId\":1,\"price\":10,\"stock\":1}"; json 'd["productId"]'; }
+perdido=$(nuevo_producto P); rehecho=$(nuevo_producto R)
+for _ in $(seq 1 15); do [ "$(curl -sk -o /dev/null -w '%{http_code}' $V/products/$rehecho)" = 200 ] && break; sleep 1; done
+enlace -X DELETE "http://localhost:15672/api/bindings/%2F/e/musa.sales/q/catalog-sales/OrderCreated.v1"
+pedido_de() { pedir POST $O "{\"customerId\":2,\"branchId\":1,\"employeeId\":1,\"lines\":[{\"productId\":$1,\"quantity\":1}]}" "Idempotency-Key: rv-$2-$clave"; json 'd["orderId"]'; }
+y=$(pedido_de $perdido y); w=$(pedido_de $rehecho w)
+sqlc "UPDATE dbo.Reservations SET ExpiresUtc = DATEADD(MINUTE, -1, SYSUTCDATETIME()) WHERE OrderId IN ($y, $w)" >/dev/null
+reserva_en "$y" Expired 45 && reserva_en "$w" Expired 5 || marcar FALLA "las reservas vencen" "y=$y w=$w: $r"
+z=$(pedido_de $perdido z)   # otro comprador se lleva la única unidad liberada
+enlazar
+python3 -I - "$RAIZ" "$O" "$y" "$w" "$z" <<'PY'
+import json,uuid,subprocess,sys,ssl,urllib.request
+raiz,base,ids=sys.argv[1],sys.argv[2],sys.argv[3:]
+ej=json.load(open(f'{raiz}/src/Tests/Contracts/Scattered.Tests.Contracts/Ejemplos/OrderCreated.integracion.v1.json'))
+conf=dict(l.strip().split(' = ',1) for l in open(f'{raiz}/tools/rabbitmq/rabbitmq.conf') if ' = ' in l and not l.startswith('#'))
+pascal=lambda x: {k[0].upper()+k[1:]: pascal(v) for k,v in x.items()} if isinstance(x,dict) else [pascal(i) for i in x] if isinstance(x,list) else x
+ctx=ssl.create_default_context(); ctx.check_hostname=False; ctx.verify_mode=ssl.CERT_NONE
+for i in ids:   # reentrega el OrderCreated de cada pedido, con sus datos reales
+    o=pascal(json.load(urllib.request.urlopen(f'{base}/{i}', context=ctx)))
+    c=ej['cuerpo']; c['MessageIdentifier']=str(uuid.uuid4()); c['Content']={k:o[k] for k in c['Content']}
+    c['Content']['Status']='Created'
+    cuerpo=json.dumps({"properties":{"type":ej['type'],"delivery_mode":2},"routing_key":"OrderCreated.v1","payload":json.dumps(c),"payload_encoding":"string"})
+    subprocess.run(['curl','-s','-o','/dev/null','-u',f"{conf['default_user']}:{conf['default_pass']}",'-H','content-type: application/json',
+        '-X','POST','http://localhost:15672/api/exchanges/%2F/musa.sales/publish','-d',cuerpo])
+PY
+reserva_en "$w" Confirmed && [ "$(stock_de $rehecho)" = 0 ] && marcar OK "vencida al confirmar y con stock: Catalog reserva de nuevo" || marcar FALLA "vencida al confirmar y con stock: Catalog reserva de nuevo" "reserva $r, stock $(stock_de $rehecho)"
+for _ in $(seq 1 20); do pedir GET $O/$y; [ "$(json 'd["status"]')" = Failed ] && break; sleep 1; done
+[ "$(json 'd["status"]')" = Failed ] && reserva_en "$z" Confirmed && [ "$(stock_de $perdido)" = 0 ] && marcar OK "vencida al confirmar y sin stock: ReservationLost y el pedido queda Failed" || marcar FALLA "vencida al confirmar y sin stock: ReservationLost y el pedido queda Failed" "pedido $y $(json 'd["status"]'), reserva de $z $r, stock $(stock_de $perdido)"
+trap - EXIT
+
 echo "Gateway privado (API key)"
 pedir GET https://localhost:7022/; esperado 401 "sin API key → 401"
 pedir GET https://localhost:7022/ "" "apiKey: una-clave-falsa"; esperado 401 "API key falsa → 401"

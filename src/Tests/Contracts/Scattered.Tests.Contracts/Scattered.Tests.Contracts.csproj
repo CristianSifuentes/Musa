@@ -26,6 +26,7 @@
     <ProjectReference Include="..\..\..\Contracts\Musa.Contracts.Catalog\Musa.Contracts.Catalog.csproj" />
     <ProjectReference Include="..\..\..\Contracts\Musa.Contracts.Customers\Musa.Contracts.Customers.csproj" />
     <ProjectReference Include="..\..\..\Contracts\Musa.Contracts.Organization\Musa.Contracts.Organization.csproj" />
+    <ProjectReference Include="..\..\..\Contracts\Musa.Contracts.Sales\Musa.Contracts.Sales.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -79,17 +79,20 @@ public class ServicioDeReservas(CatalogDb db, ISerializer serializer, IOptions<R
     }
 
     /// <summary>
-    /// Devuelve el stock de una reserva que lo retiene y la deja en «Released» (la saga) o «Expired» (el barrido).
-    /// Idempotente: liberar lo ya liberado, o lo que no existe, no hace nada. Devuelve si liberó algo.
+    /// Devuelve el stock de una reserva que lo retiene y la deja en «Released» (cancelación o fallo) o «Expired» (el
+    /// barrido). Empieza con UNA actualización condicional del estado (A-reserva-vence-al-confirmar): vencer solo toma una
+    /// pendiente, liberar una pendiente o confirmada; si la confirmación llegó primero, el barrido no la toca. Idempotente.
     /// </summary>
     public async Task<bool> Liberar(int orderId, string estadoFinal)
     {
+        string[] desde = estadoFinal == Estados.Expired ? [Estados.Pending] : [Estados.Pending, Estados.Confirmed];
         return await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
         {
             db.ChangeTracker.Clear();
             await using IDbContextTransaction transaccion = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted);
-            Reservation? reserva = await db.Reservations.SingleOrDefaultAsync(r => r.OrderId == orderId);
-            if (reserva is null || !ReglasDeReserva.RetieneStock(reserva.Status)) return false;
+            int tomadas = await db.Reservations.Where(r => r.OrderId == orderId && desde.Contains(r.Status))
+                .ExecuteUpdateAsync(x => x.SetProperty(r => r.Status, estadoFinal));
+            if (tomadas == 0) return false;   // no retenía stock, o alguien más decidió antes
 
             foreach (ReservationLine linea in await db.ReservationLines.Where(l => l.OrderId == orderId).OrderBy(l => l.ProductId).ToListAsync())
             {
@@ -98,10 +101,65 @@ public class ServicioDeReservas(CatalogDb db, ISerializer serializer, IOptions<R
                     db.Outbox.Add(Escrituras.Mensaje(new StockChanged(linea.ProductId, fila.Value.anterior, fila.Value.nuevo,
                         "Release", orderId), serializer));
             }
-            reserva.Status = estadoFinal;
             await db.SaveChangesAsync();
             await transaccion.CommitAsync();
             return true;
+        });
+    }
+
+    public record LineaAConfirmar(int ProductId, int Quantity);
+
+    /// <summary>
+    /// Confirma la reserva de un pedido creado (paso 6.4, al recibir OrderCreated). Una sola actualización condicional
+    /// decide entre confirmar y vencer. Si la reserva ya venció (o no existe), reserva de nuevo con las líneas del pedido; si
+    /// ya no hay stock, publica ReservationLost y Sales mueve el pedido a Failed. Nunca queda una pieza vendida y devuelta.
+    /// Devuelve qué pasó: Confirmada, YaConfirmada, Rehecha, Perdida o Liberada (el pedido se canceló antes).
+    /// </summary>
+    public async Task<string> Confirmar(int orderId, IReadOnlyList<LineaAConfirmar> lineas)
+    {
+        return await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            db.ChangeTracker.Clear();
+            await using (IDbContextTransaction transaccion = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted))
+            {
+                int confirmadas = await db.Reservations.Where(r => r.OrderId == orderId && r.Status == Estados.Pending)
+                    .ExecuteUpdateAsync(x => x.SetProperty(r => r.Status, Estados.Confirmed));
+                if (confirmadas == 1) { await transaccion.CommitAsync(); return "Confirmada"; }
+
+                Reservation? reserva = await db.Reservations.SingleOrDefaultAsync(r => r.OrderId == orderId);
+                string decision = ReglasDeReserva.AlConfirmar(reserva?.Status);
+                if (decision != "Rehacer") return decision;
+
+                // Venció (o nunca llegó): reservar de nuevo, todas las líneas o ninguna.
+                DateTime ahora = DateTime.UtcNow;
+                if (reserva is null)
+                    db.Reservations.Add(reserva = new Reservation { OrderId = orderId, CreatedUtc = ahora, ExpiresUtc = ahora });
+                reserva.Status = Estados.Confirmed;
+                bool tieneLineas = await db.ReservationLines.AnyAsync(l => l.OrderId == orderId);
+                foreach (LineaAConfirmar linea in lineas.OrderBy(l => l.ProductId))
+                {
+                    (int anterior, int nuevo, decimal precio)? fila = await Mover(transaccion, linea.ProductId, -linea.Quantity);
+                    if (fila is null) { await transaccion.RollbackAsync(); goto Perdida; }
+                    if (!tieneLineas)
+                        db.ReservationLines.Add(new ReservationLine { OrderId = orderId, ProductId = linea.ProductId, Quantity = linea.Quantity,
+                            UnitPrice = fila.Value.precio });
+                    db.Outbox.Add(Escrituras.Mensaje(new StockChanged(linea.ProductId, fila.Value.anterior, fila.Value.nuevo,
+                        "Reservation", orderId), serializer));
+                }
+                await db.SaveChangesAsync();
+                await transaccion.CommitAsync();
+                return "Rehecha";
+            }
+
+            Perdida:
+            db.ChangeTracker.Clear();
+            await using (IDbContextTransaction aviso = await db.Database.BeginTransactionAsync())
+            {
+                db.Outbox.Add(Escrituras.Mensaje(new ReservationLost(orderId, lineas.Select(l => l.ProductId).ToList(), DateTime.UtcNow), serializer));
+                await db.SaveChangesAsync();
+                await aviso.CommitAsync();
+            }
+            return "Perdida";
         });
     }
 
@@ -171,6 +229,33 @@ public class BarridoDeReservas(IServiceScopeFactory scopes, IOptions<ReservasOpt
             try { await Task.Delay(TimeSpan.FromSeconds(opciones.Value.SweepSeconds), stoppingToken); }
             catch (OperationCanceledException) { return; }
         }
+    }
+}
+
+/// <summary>
+/// Catalog escucha a Sales (paso 6.4, cola catalog-sales con inbox en musa_catalog): OrderCreated confirma la reserva;
+/// OrderCancelled y OrderFailed la liberan (la compensación de la saga, decidida por evento: estación 6, sección 2).
+/// El registro de handlers lo crea una vez: abre un scope por mensaje.
+/// </summary>
+public class EventosDeVentas(IServiceScopeFactory scopes) :
+    IIntegrationMessageHandler<Musa.Contracts.Sales.OrderCreated>, IIntegrationMessageHandler<Musa.Contracts.Sales.OrderCancelled>,
+    IIntegrationMessageHandler<Musa.Contracts.Sales.OrderFailed>
+{
+    public async Task Handle(IntegrationMessage<Musa.Contracts.Sales.OrderCreated> m, CancellationToken ct = default)
+    {
+        using IServiceScope scope = scopes.CreateScope();
+        string resultado = await scope.ServiceProvider.GetRequiredService<ServicioDeReservas>().Confirmar(m.Content.OrderId,
+            m.Content.Lines.Select(l => new ServicioDeReservas.LineaAConfirmar(l.ProductId, l.Quantity)).ToList());
+        if (resultado is not "Confirmada") Console.Error.WriteLine($"[reservas] pedido {m.Content.OrderId}: {resultado}");
+    }
+
+    public Task Handle(IntegrationMessage<Musa.Contracts.Sales.OrderCancelled> m, CancellationToken ct = default) => Liberar(m.Content.OrderId);
+    public Task Handle(IntegrationMessage<Musa.Contracts.Sales.OrderFailed> m, CancellationToken ct = default) => Liberar(m.Content.OrderId);
+
+    private async Task Liberar(int orderId)
+    {
+        using IServiceScope scope = scopes.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<ServicioDeReservas>().Liberar(orderId, Estados.Released);
     }
 }
 

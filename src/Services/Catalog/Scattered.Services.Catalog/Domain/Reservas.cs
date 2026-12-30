@@ -25,6 +25,18 @@ public static class ReglasDeReserva
     public static bool Vencida(string status, DateTime expiresUtc, DateTime ahoraUtc) =>
         status == Estados.Pending && ahoraUtc >= expiresUtc;
 
+    /// <summary>
+    /// A-reserva-vence-al-confirmar: qué hace Catalog con un OrderCreated cuya reserva NO estaba pendiente (la confirmación
+    /// condicional no la tomó). Confirmada → nada; liberada (el pedido se canceló antes) → nada; vencida o inexistente →
+    /// reservar de nuevo, y si no hay stock, ReservationLost. Nunca una pieza vendida y devuelta a la vez.
+    /// </summary>
+    public static string AlConfirmar(string? status) => status switch
+    {
+        Estados.Confirmed => "YaConfirmada",
+        Estados.Released => "Liberada",
+        _ => "Rehacer"   // Expired, o la reserva no existe
+    };
+
     /// <summary>Se puede liberar mientras retiene stock: pendiente o confirmada (cancelar un pedido devuelve el stock).</summary>
     public static bool RetieneStock(string status) => status is Estados.Pending or Estados.Confirmed;
 }
