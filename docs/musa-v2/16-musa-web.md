@@ -2,7 +2,7 @@
 
 [← Musa v2](README.md) · [Spec](05-spec.md) · [Contratos](05-contratos.md) · Plan FDE v7, estaciones 1 a 6
 
-**Fase 0: intención y contrato.** Se escribió antes de construir. **Estado:** el decisor pidió seguir el 30/12/2026 y la fase 1 está en marcha ([resultados](#resultados)). **D28 a D31, los umbrales y la moneda siguen pendientes de firma explícita.**
+**Fase 0: intención y contrato.** Se escribió antes de construir. **Estado:** el decisor pidió seguir el 30/12/2026 y la fase 1 está en marcha ([resultados](#resultados)). **D28 y D30, firmadas el mismo día** ([04-decisiones.md](04-decisiones.md)). D29, D31 y la moneda siguen pendientes: son de la interfaz.
 
 ## Estación 1 · Intención
 
@@ -64,7 +64,7 @@ Comprobado el 30/12/2026 sobre `ac56117`, leyendo el código y con consultas de 
 
 ## Estación 6 · Decisiones propuestas
 
-Al firmarse pasan a [04-decisiones.md](04-decisiones.md).
+Al firmarse pasan a [04-decisiones.md](04-decisiones.md). D28 y D30 ya están ahí.
 
 | # | Decisión | Descartado | Consecuencia | Se revisa cuando |
 |---|---|---|---|---|
@@ -143,18 +143,30 @@ Construido: `retire` y `reactivate` de países, sus dos eventos, la copia de Cus
 
 **Un defecto propio, encontrado al reiniciar.** SQL Server comprueba un `BULK INSERT` al compilar el lote, aunque el `IF` lo salte. Con la columna nueva, `organization/02_datos.sql` fallaba en cada arranque y los scripts siguientes no corrían. `verificar.sh` no lo vio, porque las bases ya estaban cargadas. Corregido y comprobado repitiendo la carga y con una instalación desde cero en una base temporal. **CustomerTypes y Categories tienen la misma carga: su columna necesita el mismo cuidado.**
 
-Pendiente en la fase 1: Customers (lista y tipos), Catalog, Sales y el escenario W2.
+### Fase 1.2 y 1.3 · Customers, Catalog y Sales (`b8de590`, `f651d3c`)
+
+| Comprobación | Resultado |
+|---|---|
+| Reglas nuevas, vistas fallar primero | 8 casos en Customers y 6 en Catalog y Sales |
+| Pruebas con las que van contra el sistema levantado | Customers 44 de 44; Catalog 32 de 32; Sales 44 de 44 |
+| W2 · lista de pedidos | p95 de **53 ms** en 100 peticiones con 16 190 pedidos (umbral, 500); la más lenta, 86 ms. [Evidencia](../../tools/verificacion/evidencia/20261230-210310-lista-pedidos.json), con `lista-pedidos.sh` |
+| W3 · retirados | En verde para países, tipos de cliente y categorías |
+| W4 · compatibilidad | [`verificar.sh`](../../tools/verificacion/evidencia/20261230-210240-verificar.json) en verde sobre `f651d3c`: 100 flujos, 232 pruebas, 36 reglas |
+| Instalación desde cero | Los tres contextos con carga inicial, en una base temporal, dos veces seguidas |
+
+**Límites.** W2 se midió con peticiones seguidas, no simultáneas, en esta Mac. Entre comprobar que un maestro está activo y usarlo cabe un retiro simultáneo: el alta pasaría con un dato recién retirado. Se acepta: no rompe ninguna referencia.
+
+**La fase 1 está completa.** W1 (doble clic) es de la interfaz y se mide en la fase 5.
 
 ## Preguntas para el decisor
 
 1. **¿Se firma D29** (datos de SQLDeep en solo lectura), o prefieres editarlos y que `datos.sh` deje de ser una garantía?
 2. **¿En qué moneda están los precios?** Ningún documento lo dice; van de 1,00 a 4 810,87. Sin respuesta, se muestran sin símbolo.
-3. **¿Se firman D28, D30 y D31**, y los umbrales W1 a W4?
+3. **¿Se firma D31**, el repositorio aparte? (D28 y D30: firmadas el 30/12/2026.)
 
 ## Estado
 
 | | |
 |---|---|
-| Comprobado | Los huecos de la API, los conteos, los enlaces de las colas y `datos.sh` en 16 de 16 |
-| Estimado | Que un índice por fecha baste para W2 |
-| Pendiente | La firma, el resto de la fase 1 y las fases 2 a 6 |
+| Comprobado | La API completa de la fase 1, con W2, W3 y W4 en verde |
+| Pendiente | D29, D31 y la moneda; W1 y las fases 2 a 6. En Angular no hay nada construido |
