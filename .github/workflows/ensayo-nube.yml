@@ -27,7 +27,7 @@ jobs:
         run: MUSA_WEB_DIST="$PWD/web" tools/verificacion/levantar.sh
       - run: tools/verificacion/puertos.sh
       - run: tools/verificacion/puerta.sh
-      - run: tools/verificacion/flujos.sh | tail -40
+      - run: tools/verificacion/flujos.sh
       - run: tools/verificacion/datos.sh
       - name: Memoria usada
         if: always()

@@ -1,8 +1,34 @@
-# Nueva intención · Enseñar Musa desde la Mac, a costo cero
+# Nueva intención · Enseñar Musa a costo cero
 
 [← Musa v2](README.md) · [Musa Web](16-musa-web.md) · [Decisiones](04-decisiones.md) · Plan FDE v7, estaciones 1 a 9
 
-**Estado:** la parte local está hecha y probada. **Todavía no se comparte con nadie.** Falta instalar Tailscale, la cuenta del decisor y su confirmación.
+**Estado:** lista para crear la demostración en la nube (**D35**, abajo). La vía de la Mac con Tailscale (D34) queda construida como alternativa. **Todavía no hay nada publicado.**
+
+## D35 · La demostración para clientes, en la nube
+
+**La petición (30/12/2026):** «No quiero pagar nada, quiero desplegarlo en la nube para poder mostrarlo a cliente.» Tailscale no sirve para eso: el cliente tendría que instalar una aplicación.
+
+**La solución:** una máquina de GitHub Codespaces (x86, 2 núcleos, 8 GB), que se enciende para enseñar y se apaga al terminar. El cliente abre un enlace, escribe un código y entra.
+
+| Escenario | Debe pasar | Resultado |
+|---|---|---|
+| N1 · Alguien tiene el enlace y no el código | `401`: ni la web, ni la API, ni lo interno | `puerta.sh`, en verde. `demo.sh` lo repite por internet antes de darla por publicada |
+| N2 · Se olvida configurar el código | La puerta queda cerrada | `R-codigo-de-acceso`; la regla se vio fallar al romperla a propósito |
+| N3 · Una máquina recién creada | Musa se levanta desde cero, con datos limpios | [Ensayo en Linux limpio](https://github.com/CristianSifuentes/Musa/actions/runs/52860796077): menos de 2 minutos; 100 flujos, 87 comprobaciones de la puerta y 16 tablas iguales |
+| N4 · Un invitado usa la web | Todo funciona | Las 39 E2E, entrando con el código |
+| N5 · La máquina real de Codespaces, por internet | Lo mismo que N1 a N4 | **Pendiente**: falta crearla |
+
+**Uso**, desde la Mac: `tools/nube/demo.sh crear`, `publicar`, `apagar` y `borrar`.
+
+**Límites, para decirlos antes de que los descubra un cliente:**
+- **No es producción.** Unas 60 horas al mes, se apaga sola tras una hora sin uso y el enlace es de GitHub, no propio.
+- Quien tenga el código puede crear, cambiar y retirar datos, y Musa no sabe quién fue. Cambiar el código echa a todos.
+- El ensayo usó unos 6,4 GB en una máquina de 16 GB. En la de 8 debería caber, pero está justo y sin comprobar.
+- Los términos de Codespaces no mencionan las demostraciones a clientes: ni las permiten ni las prohíben de forma expresa.
+
+---
+
+# Alternativa: desde la Mac, con Tailscale (D34)
 
 ## Estación 1 · Intención
 
@@ -76,5 +102,6 @@ Para cortar: `tools/operacion/compartir.sh apagar`. Para quitar a una persona: e
 | T3 · la web funciona por la puerta exterior | Las 39 E2E de Musa Web, sobre la web compilada y servida por el gateway |
 | T6 · puertos cerrados | `puertos.sh`: antes, 20 abiertos a la red; ahora, ninguno. Un sondeo desde la dirección de la red local no encontró ninguno |
 | Recrear los contenedores no perdió nada | Mismas filas en Mongo, MySQL y SQL Server, con copia previa |
+| Desde D35, por esta vía también se pide el código | `puerta.sh` |
 | T5 · en local nada cambia | [`verificar.sh`](../../tools/verificacion/evidencia/20261230-231137-verificar.json) en verde: 100 flujos y 270/270 pruebas |
 | T1 y T4 · quien no está invitado no entra, y el corte | **Pendientes:** necesitan Tailscale |

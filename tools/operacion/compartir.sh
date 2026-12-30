@@ -38,20 +38,16 @@ comprobar() {
 encender() {
   comprobar || { echo "No se comparte nada."; exit 1; }
   "$TS" serve --bg --https=443 https+insecure://localhost:7283 >/dev/null || { echo "Tailscale no pudo compartir."; exit 1; }   # insecure: el certificado local de .NET
-  local nombre; nombre=$(dato 'd["Self"]["DNSName"].rstrip(".")'); local mal=0 r estado
+  local nombre; nombre=$(dato 'd["Self"]["DNSName"].rstrip(".")'); local mal=0 ruta estado
   for _ in $(seq 1 30); do curl -s -m 10 -o /dev/null "https://$nombre/" && break; sleep 2; done   # el primer certificado tarda
-  # Lo que decide: por su dirección de Tailscale se ve la web, nunca lo interno, y no está abierta a internet.
-  for ruta in / /orders /swagger /order-ms/health-ui; do
-    r=$(curl -s -m 20 -w '\n%{http_code}' "https://$nombre$ruta"); estado=${r##*$'\n'}
-    [ "$estado" = 200 ] && case "$r" in *'<app-root'*) true ;; *) false ;; esac || { echo "  ✗ $ruta → $estado: no es la web"; mal=1; }
-  done
-  for ruta in /swagger/index.html /order-ms/swagger/index.html /api/sales/copies /api/catalog/reservations; do
-    estado=$(curl -s -m 20 -o /dev/null -w '%{http_code}' "https://$nombre$ruta"); [ "$estado" = 404 ] || { echo "  ✗ $ruta → $estado: tenía que ser 404"; mal=1; }
+  # Lo que decide: por su dirección de Tailscale no se ve nada sin el código (D35), y no está abierta a internet.
+  for ruta in / /orders /api/catalog/categories /swagger/index.html /order-ms/health; do
+    estado=$(curl -s -m 20 -o /dev/null -w '%{http_code}' "https://$nombre$ruta"); [ "$estado" = 401 ] || { echo "  ✗ sin código, $ruta → $estado: tenía que ser 401"; mal=1; }
   done
   funnel && { echo "  ✗ está abierta a internet"; mal=1; }
   [ $mal = 0 ] || { echo "Se corta."; apagar; exit 1; }
   local pid; pid=$(lsof -t -iTCP:7283 -sTCP:LISTEN | head -1); echo "$pid" > "$LOGS/compartir.pid"
   caffeinate -is -w "$pid" >/dev/null 2>&1 &   # la Mac no duerme mientras el gateway viva (con la tapa cerrada, sí)
-  echo "Compartida: https://$nombre · solo para quien invites en Tailscale. Para cortar: tools/operacion/compartir.sh apagar"
+  echo "Compartida: https://$nombre · solo para quien invites en Tailscale; el código, en MUSA_CODIGO_ACCESO de .env. Para cortar: tools/operacion/compartir.sh apagar"
 }
 case "${1:-}" in comprobar|encender|apagar) "$1" ;; *) sed -n '2,7p' "$0"; exit 2 ;; esac

@@ -3,7 +3,10 @@
 {
   "name": "Musa · demostración",
   "image": "mcr.microsoft.com/devcontainers/dotnet:10.0",
-  "features": { "ghcr.io/devcontainers/features/docker-in-docker:2": {} },
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers/features/sshd:1": {}   // por aquí la maneja demo.sh
+  },
   "hostRequirements": { "cpus": 2, "memory": "8gb", "storage": "32gb" },
   "forwardPorts": [7283],
   "portsAttributes": {
