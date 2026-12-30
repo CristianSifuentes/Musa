@@ -16,7 +16,11 @@ La v1 se cierra con el mismo criterio con el que empezó: las [cinco condiciones
 
 Una mejora que empeora otra cosa no cuenta. Se vigilan junto al criterio: la memoria de los procesos .NET (≤ 2 560 MiB), el tiempo de `verificar.sh` (≈ 2 min) y que la cola de muertos quede en 0 tras cada corrida. Lo que **no** se mide en este laboratorio, y no se presenta como medido: rendimiento bajo carga, datos de producción y la prueba de lectura externa de la estación 6.
 
-## Lo que falta para cerrar la v1
+## Cierre
+
+> **v1 cerrada por el decisor, Cristian Sifuentes, el 30/12/2026**, con las cinco condiciones cumplidas y su evidencia, sobre `36ad856` (develop y main). Decisión: cerrar con lo mínimo indispensable. **D24 queda para después**: Orders y Products siguen conviviendo, con sus rutas avisando la obsolescencia (escalón 1 de la estación 9). La siguiente fase, si la hay, vuelve a entrar por la estación 1.
+
+## Lo que quedaba para cerrar la v1 (resuelto)
 
 1. **D24 firmada o descartada** (estación 9): la v1 puede cerrarse con los servicios viejos conviviendo; retirarlos no es parte del criterio.
 2. La decisión del cliente: escalar, ajustar o detener.
