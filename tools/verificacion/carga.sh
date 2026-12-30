@@ -40,6 +40,7 @@ import json, os, random, ssl, statistics, sys, threading, time, urllib.request, 
 from concurrent.futures import ThreadPoolExecutor
 N, HILOS, GW, P95_MS = int(os.environ["N"]), int(os.environ["HILOS"]), os.environ["GW"], int(os.environ["P95_MS"])
 errores_servidor = []; _cerrojo = threading.Lock()   # cada 5xx, de cualquier llamada (umbral del escenario: 0)
+primer_error = {}   # la traza completa del primer 5xx: para diagnosticar con evidencia, no con suposiciones
 ctx = ssl.create_default_context(); ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE   # certificados de desarrollo
 def http(metodo, url, cuerpo=None, cabeceras=None, intentos=4):
     for i in range(intentos):
@@ -55,7 +56,9 @@ def http(metodo, url, cuerpo=None, cabeceras=None, intentos=4):
             try: d = json.loads(cuerpo_err or b"null")
             except ValueError: d = cuerpo_err.decode(errors="replace")[:200]
             if e.code >= 500:
-                with _cerrojo: errores_servidor.append(f"{metodo} {url.replace(GW, '')} → {e.code}: {str(d)[:160]}")
+                with _cerrojo:
+                    errores_servidor.append(f"{metodo} {url.replace(GW, '')} → {e.code}: {str(d)[:160]}")
+                    primer_error.setdefault("traza", cuerpo_err.decode(errors="replace")[:6000])
             return e.code, d, time.perf_counter() - t
         except Exception as e:   # red: se cuenta como falla, no se oculta
             if i == intentos - 1: return 0, str(e)[:200], time.perf_counter() - t
@@ -161,7 +164,7 @@ if errores_servidor: falla(f"{len(errores_servidor)} respuestas 5xx")
 
 json.dump({"pedidos": N, "hilos": HILOS, "producto": pid, "creados": len(ids), "segundos": round(dur, 1),
            "pedidos_por_segundo": round(N / dur, 1), "p50_ms": round(statistics.median(lat) * 1000),
-           "p95_ms": p95, "umbral_p95_ms": P95_MS, "errores_servidor": len(errores_servidor), "muestra_errores_servidor": errores_servidor[:5], "fallas": fallas[:20], "reintentos_misma_clave": len(rep),
+           "p95_ms": p95, "umbral_p95_ms": P95_MS, "errores_servidor": len(errores_servidor), "muestra_errores_servidor": errores_servidor[:5], "primer_error_completo": primer_error.get("traza"), "fallas": fallas[:20], "reintentos_misma_clave": len(rep),
            "rechazados_sin_stock": 20 - len(aceptados), "estados": cuenta, "stock_final": stock, "stock_esperado": objetivo,
            "fallas_http": len(fallas)}, open(os.environ["RESUMEN"], "w"))
 sys.exit(1 if fallas else 0)
