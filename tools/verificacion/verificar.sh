@@ -26,6 +26,7 @@ correr "Memoria (núcleo ≤ 3 GB)"            "$DIR/memoria.sh"
 correr "Datos fieles por tabla"             "$DIR/datos.sh"
 correr "Datos fieles: 89 ejercicios"        "$DIR/ejercicios.sh"
 correr "Fronteras de contexto"              "$DIR/fronteras.sh"
+correr "Cada regla con su prueba"           "$DIR/reglas.sh"
 echo; echo "== Resumen"; printf "$resumen"
 [ $fallas -eq 0 ] && echo "Resultado: todas las funciones de aptitud en verde" || echo "Resultado: $fallas FALLA"
 [ $fallas -eq 0 ]

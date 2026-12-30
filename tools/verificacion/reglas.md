@@ -1,0 +1,33 @@
+# Registro de reglas y adversarios
+
+Cada regla de negocio o de plataforma (`R-…`) y cada caso adversario (`A-…`) tiene un identificador, y al menos una prueba
+lo cita en su nombre (con `_` en lugar de `-`: `R-sin-datos-de-pago` → `R_sin_datos_de_pago_…`). Lo verifica
+`tools/verificacion/reglas.sh`, dentro de `verificar.sh` (estación 6, sección 6).
+
+**Estado:** `activa` exige al menos una prueba (falla si no la hay). `pendiente` es una regla firmada de un paso futuro: se
+lista, no falla, y pasa a `activa` en el commit del paso que la construye.
+
+| Identificador | Regla | Origen | Paso | Estado |
+|---|---|---|---|---|
+| R-sin-datos-de-pago | Los datos de pago no se guardan, no viajan y no vuelven | D13, spec §10 | 1 | activa |
+| R-sobre-v2 | El sobre lleva Version y Traceparent opcionales, compatible en los dos sentidos | Anexo de contratos | 3.1 | activa |
+| R-contratos | Un contrato no cambia sin versionarse (tipo, campos, cabecera Type) | D10 | 3.2 | activa |
+| R-inbox | Primero el efecto, después la marca; cada consumer con su memoria | D6 | 3.3 | activa |
+| A-mensaje-repetido | Dos entregas del mismo mensaje, un solo efecto | Estación 6 §4 | 3.3 | activa |
+| R-outbox | Se publica en orden, se marca solo lo confirmado, nada se salta ni se pierde | D6, D21 | 3.4 | activa |
+| R-trazas | El consumer continúa la traza que recibe | D12 | 3.4b | activa |
+| R-reintentos | Un handler que falla se reintenta 5 veces y luego va a la cola de muertos | Spec §7 | 3.5 | activa |
+| A-version-desconocida | Un mensaje ilegible (tipo o versión desconocidos) va a la cola de muertos sin bloquear la cola | Estación 6 §4 | 3.5 | activa |
+| R-codigo-precio-stock | Código de producto único; precio y stock ≥ 0 | Spec §4 | 4 | pendiente |
+| R-reserva-atomica | Reservar todas las líneas o ninguna, idempotente por OrderId | D5 | 4 | pendiente |
+| R-reserva-vence | Una reserva sin confirmar vence a los 15 minutos | Anexo, saga | 4 | pendiente |
+| A-ultima-unidad | Dos compradores por la última unidad: uno gana, el otro 409 | Estación 6 §4 | 4 | pendiente |
+| A-reserva-vence-al-confirmar | Vencer y confirmar son excluyentes (ReservationLost) | Estación 6 §5 | 4 | pendiente |
+| R-mostrador-o-en-linea | Sucursal y empleado los dos o ninguno; en línea, dirección completa | D15 | 6 | pendiente |
+| R-total-suma-lineas | El total de un pedido nuevo es la suma de sus líneas | D16 | 6 | pendiente |
+| R-estados-en-orden | Created → Paid → Dispatched → Completed, sin saltos | D14, spec §4 | 6 | pendiente |
+| R-cancelar-antes-de-despacho | Cancelar solo desde Created o Paid; devuelve el stock | Spec §4 | 6 | pendiente |
+| R-despachar-con-guia | Despachar exige el número de guía | Spec §5 | 6 | pendiente |
+| A-idempotency-key-repetida | La misma Idempotency-Key devuelve el mismo pedido | Estación 6 §4 | 6 | pendiente |
+| A-idempotency-key-24h | Una clave reusada después de 24 h crea un pedido nuevo | Estación 6 §4 | 6 | pendiente |
+| A-tarjeta-en-notas | Una tarjeta escondida en Notes no se guarda | Estación 6 §4 | 6 | pendiente |

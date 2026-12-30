@@ -14,8 +14,10 @@ public class RabbitMQMessageReceiver : DefaultBasicConsumer
     private ulong DeliveryTag { get; set; }
     private readonly IHandleMessage _handleMessage;
 
-    public RabbitMQMessageReceiver(IModel channel, ISerializer serializer, IHandleMessage handleMessage)
+    /// <param name="primeraEspera">Espera antes del segundo intento (luego se duplica). 1 s por defecto; las pruebas la acortan.</param>
+    public RabbitMQMessageReceiver(IModel channel, ISerializer serializer, IHandleMessage handleMessage, TimeSpan? primeraEspera = null)
     {
+        _primeraEspera = primeraEspera ?? TimeSpan.FromSeconds(1);
         _channel = channel;
         _serializer = serializer;
         _handleMessage = handleMessage;
@@ -27,7 +29,7 @@ public class RabbitMQMessageReceiver : DefaultBasicConsumer
     /// volvía a la cola y se reintentaba para siempre, sin espera, bloqueando a los que venían detrás.
     /// </summary>
     public const int Intentos = 5;
-    private static readonly TimeSpan PrimeraEspera = TimeSpan.FromSeconds(1);
+    private readonly TimeSpan _primeraEspera;
 
     public override void HandleBasicDeliver(string consumerTag, ulong deliveryTag, bool redelivered, string exchange,
         string routingKey, IBasicProperties properties, ReadOnlyMemory<byte> body)
@@ -62,7 +64,7 @@ public class RabbitMQMessageReceiver : DefaultBasicConsumer
             return;
         }
 
-        TimeSpan espera = PrimeraEspera;
+        TimeSpan espera = _primeraEspera;
         for (int intento = 1; ; intento++)
         {
             try
