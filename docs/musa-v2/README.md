@@ -24,7 +24,7 @@ El trabajo sigue el *Plan estratégico FDE* (v4 desde el 29/12/2026, `Plan-estra
 | 9 · Integrar y desplegar | [Contracción por escalones](13-estacion9-desplegar.md) (anexo O): rutas por contexto en el gateway y aviso de obsolescencia, sombra, limitado y completo, con interruptor para volver | **Escalón 1 hecho**; 2 a 4 quedan para después (D24) |
 | 10 · Medir y cerrar | [El criterio de éxito contra la evidencia](14-estacion10-medir.md) (anexo M) | **v1 cerrada** el 30/12/2026: 5 de 5 condiciones con evidencia; D24 queda para después |
 | Nueva intención · Carga | [1000 pedidos a la vez](15-carga-1000-pedidos.md): escenario C1 con sus umbrales fijados antes de medir (anexos P y Q del plan v5) | **Cruzada** el 30/12/2026 sobre `4c5e805`: D25, D26 y D27 firmadas; el escenario C1 en verde 3 de 3, también en frío |
-| Nueva intención · Musa Web | [Operar las 9 tablas desde Angular](16-musa-web.md): huecos de la API, contrato propuesto y escenarios W1 a W4 con sus umbrales | **Fases 1 a 4 completas** el 30/12/2026: la API cubre las 9 tablas (W2 a W4 en verde) y los siete maestros funcionan en Angular. D28 a D31 firmadas; **D32 pendiente** (dos ajustes de stock a la vez se pisan); fases 5 y 6, pendientes |
+| Nueva intención · Musa Web | [Operar las 9 tablas desde Angular](16-musa-web.md): huecos de la API, contrato propuesto y escenarios W1 a W4 con sus umbrales | **Fases 1 a 5 completas** el 30/12/2026: las 9 tablas se operan desde Angular y W1 a W4 están en verde. D28 a D32 firmadas; fase 6 (cierre), pendiente |
 
 ### Qué está demostrado hoy
 Lo comprobado, lo estimado y lo pendiente, por separado (regla del plan v4). Cada fila comprobada tiene su archivo en `tools/verificacion/evidencia/` (`evidencia.sh resumen`). Actualizada el 30/12/2026.

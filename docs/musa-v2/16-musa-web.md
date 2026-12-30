@@ -2,7 +2,7 @@
 
 [← Musa v2](README.md) · [Spec](05-spec.md) · [Contratos](05-contratos.md) · Plan FDE v7, estaciones 1 a 6
 
-**Fase 0: intención y contrato.** Se escribió antes de construir. **Estado:** el decisor pidió seguir el 30/12/2026 y la fase 1 está en marcha ([resultados](#resultados)). **D28 a D31, firmadas el mismo día** ([04-decisiones.md](04-decisiones.md)). Los precios se muestran sin símbolo, por decisión del mismo día. **D32, sobre un defecto del stock, está pendiente.**
+**Fase 0: intención y contrato.** Se escribió antes de construir. **Estado:** el decisor pidió seguir el 30/12/2026 y la fase 1 está en marcha ([resultados](#resultados)). **D28 a D31, firmadas el mismo día** ([04-decisiones.md](04-decisiones.md)). Los precios se muestran sin símbolo, por decisión del mismo día. D32, sobre un defecto del stock, se firmó y corrigió el mismo día.
 
 ## Estación 1 · Intención
 
@@ -195,28 +195,53 @@ Construido: `retire` y `reactivate` de países, sus dos eventos, la copia de Cus
 | Moneda | Decidido el 30/12/2026: sin símbolo |
 | Datos de SQLDeep | `datos.sh`, 16 de 16 después de las pruebas |
 
-## Defecto encontrado en Musa: dos ajustes de stock a la vez se pisan
+## Defecto encontrado en Musa, y corregido: dos ajustes de stock a la vez se pisaban
 
 **Comprobado el 30/12/2026** con un producto nuevo: 100 ajustes de +1, 20 a la vez. Musa respondió `200` a los 100 y el stock quedó en **35**. Es anterior a Musa Web.
 
 **Causa, leída en el código.** `AjustarStock` (`Escrituras.cs`) lee el producto, suma en memoria y escribe el total. Las reservas de pedidos suman dentro del propio `UPDATE`, y por eso no se pisan entre ellas. Un ajuste manual sí puede pisar una reserva que entre en medio.
 
-**Consecuencia probable, sin comprobar:** si el ajuste borra lo que descontó un pedido, se puede vender lo que no hay. D5 promete lo contrario.
+**Consecuencia, demostrada por la prueba:** al ajustar mientras se reservaba, las unidades finales no cuadraban. Un ajuste podía borrar lo que descontó un pedido, y D5 promete lo contrario.
 
-**Propuesta, D32, pendiente de firma:** el ajuste usa el mismo `UPDATE` atómico que las reservas, y el evento lleva los valores que devuelve la base. Descartado: bloquear la fila al leer (más esperas para lo mismo) o añadir una versión por fila (el operador tendría que reintentar una suma que no choca). **Regla:** `R-ajuste-atomico`, 100 ajustes simultáneos de +1 suman 100, y ajustar mientras se reserva no pierde ninguna unidad. Se vería fallar antes de corregir.
+**Corrección, D32 (`da26b47`), firmada por Cristian Sifuentes el 30/12/2026:** el ajuste usa el mismo `UPDATE` atómico que las reservas, en un único sitio (`MovimientoDeStock`), y el evento lleva los valores que devuelve la base. Las rutas y las respuestas no cambian.
+
+| `R-ajuste-atomico` | Antes | Después |
+|---|---|---|
+| 100 ajustes de +1 a la vez suman 100 | Falla | Pasa |
+| Ajustar mientras se reserva no pierde ni inventa unidades | Falla | Pasa |
+| 30 restas a la vez sobre 10 unidades: 10 aceptadas, stock en 0 | Falla | Pasa |
+
+Repetidas tres veces. [`verificar.sh`](../../tools/verificacion/evidencia/20261230-214424-verificar.json) en verde sobre `da26b47`: 100 flujos, 235 pruebas, 37 reglas.
 
 **También:** Musa exige el motivo del ajuste, pero no lo guarda. El evento sale siempre con `Adjustment`.
 
+### Fase 5 · Pedidos (`musa-web`, `7b047a5`)
+
+| Comprobación | Resultado |
+|---|---|
+| Pruebas unitarias | 63 de 63 |
+| E2E contra Musa real | 35 de 35; 9 son de pedidos |
+| **W1 · doble clic** | Una sola petición, un pedido y una unidad descontada |
+| **W1 · corte de red** | Musa crea el pedido y la respuesta se pierde: al reintentar, la misma clave devuelve **el mismo pedido** y el stock baja una sola vez |
+| Ciclo completo | En línea hasta `Completed`; de mostrador, cancelado con su motivo y el stock de vuelta |
+| Transición inválida | Otra persona lo canceló antes: se explica y se ve el estado real |
+| Sin stock | No se crea nada; al corregir la cantidad, se crea |
+| Datos de SQLDeep | `datos.sh`, 16 de 16; colas de muertos vacías |
+
+**Cambio frente al plan:** el alta es una sola página en el mismo orden (tipo, cliente, productos, envío y revisión), no un asistente por pasos. Se ve todo a la vez y hay menos clics.
+
+**Límites.** La clave de un intento vive en la pestaña: si se recarga la página tras un corte, el formulario se pierde y conviene mirar la lista antes de repetir el pedido. La tabla de estados está copiada en la interfaz; si Musa la cambia, hay que cambiarla también allí, aunque Musa sigue teniendo la última palabra.
+
 ## Preguntas para el decisor
 
-1. **¿Se firma D32** y se corrige antes de la fase 5? Los pedidos dependen de que el stock sea cierto.
+1. **¿El motivo de un ajuste de stock se guarda?** Hoy Musa lo exige y lo descarta. Guardarlo cambia el contrato del evento.
 
-Respondidas el 30/12/2026: D28 a D31, firmadas; moneda, sin símbolo.
+Respondidas el 30/12/2026: D28 a D32, firmadas; moneda, sin símbolo.
 
 ## Estado
 
 | | |
 |---|---|
 | Comprobado | La API completa de la fase 1, con W2, W3 y W4 en verde |
-| Comprobado | En Angular, los siete maestros de punta a punta |
-| Pendiente | D32; W1 y las fases 5 y 6 (pedidos y cierre) |
+| Comprobado | Las nueve tablas se operan desde Angular. W1 a W4 en verde |
+| Pendiente | La fase 6: revisión de accesibilidad, `ARCHITECTURE.md`, CI y la tabla final por tabla y operación |
