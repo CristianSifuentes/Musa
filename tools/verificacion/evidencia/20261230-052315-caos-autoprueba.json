@@ -1,0 +1,22 @@
+{
+ "herramienta": "caos-autoprueba",
+ "fecha_utc": "2026-12-30T05:23:16Z",
+ "commit": "5fef97d",
+ "rama": "features/musa-v2",
+ "arbol_limpio": true,
+ "dotnet_sdk": "11.0.101",
+ "resultado": "OK",
+ "autoprueba": true,
+ "operaciones_por_fase": 6,
+ "mensajes_verificados": 36,
+ "productos": 6,
+ "pedidos": 12,
+ "productos_catalog": 6,
+ "clientes": 6,
+ "pedidos_sales": 6,
+ "perdidos": 1,
+ "duplicados": 0,
+ "pendientes_outbox": "0",
+ "en_colas_de_muertos": "0",
+ "fallas_al_crear": 0
+}
