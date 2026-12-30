@@ -2,9 +2,10 @@
 // Se maneja desde la Mac con tools/nube/demo.sh. Guía: docs/musa-v2/17-tunel.md.
 {
   "name": "Musa · demostración",
-  "image": "mcr.microsoft.com/devcontainers/dotnet:10.0",
+  // Con la versión de Ubuntu fija: «10.0» a secas saltó a una que docker-in-docker aún no admite, y la máquina no se creaba.
+  "image": "mcr.microsoft.com/devcontainers/dotnet:10.0-noble",
   "features": {
-    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers/features/docker-in-docker:2": { "moby": false },
     "ghcr.io/devcontainers/features/sshd:1": {}   // por aquí la maneja demo.sh
   },
   "hostRequirements": { "cpus": 2, "memory": "8gb", "storage": "32gb" },

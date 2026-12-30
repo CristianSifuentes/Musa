@@ -12,6 +12,19 @@ permissions:
   contents: read
 
 jobs:
+  maquina:
+    # La máquina de Codespaces, construida igual que la construye GitHub, y con lo que demo.sh necesita dentro.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: npx --yes @devcontainers/cli@0.83.3 up --workspace-folder .
+      - run: |
+          npx --yes @devcontainers/cli@0.83.3 exec --workspace-folder . bash -c '
+            set -e; dotnet --version; for i in $(seq 1 30); do docker info >/dev/null 2>&1 && break; sleep 2; done
+            docker run --rm hello-world | grep -i "hello from docker"; docker compose version; python3 --version; test -x /usr/sbin/sshd && echo "ssh listo"
+            ls "$HOME/.aspnet/dev-certs/trust" | head -2'
+
   levantar:
     runs-on: ubuntu-latest
     timeout-minutes: 40

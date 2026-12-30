@@ -15,7 +15,8 @@ CS=$(gh codespace list --json name,displayName -q ".[]|select(.displayName==\"$N
 dentro() { gh codespace ssh -c "$CS" -- "cd $EN && $1"; }
 hay() { [ -n "$CS" ] || { echo "✗ No hay máquina: tools/nube/demo.sh crear"; exit 1; }; }
 lista() {   # GitHub da la máquina por creada antes de terminar de prepararla
-  for _ in $(seq 1 40); do dentro 'docker info >/dev/null 2>&1 && dotnet --version >/dev/null' >/dev/null 2>&1 && break; sleep 10; done
+  for _ in $(seq 1 30); do dentro 'docker info >/dev/null 2>&1 && dotnet --version >/dev/null' >/dev/null 2>&1 && break; sleep 10; done
+  dentro 'command -v docker dotnet >/dev/null' 2>/dev/null || { echo "✗ GitHub creó una máquina de recuperación: falló .devcontainer. Mira el ensayo en Actions y bórrala: tools/nube/demo.sh borrar"; exit 1; }
   dentro 'bash tools/nube/preparar-linux.sh' || { echo "✗ La máquina no quedó preparada"; exit 1; }
 }
 levantar() {   # la web se compila en la Mac y se copia: su repositorio es privado
