@@ -1,6 +1,6 @@
 # Estación 6 · Arquitectura: de la spec al diseño ejecutable
 
-[← Scattered v2](README.md) · [Spec](05-spec.md) · [Contratos](05-contratos.md) · **[`ARCHITECTURE.md`](../../ARCHITECTURE.md)**
+[← Musa v2](README.md) · [Spec](05-spec.md) · [Contratos](05-contratos.md) · **[`ARCHITECTURE.md`](../../ARCHITECTURE.md)**
 
 > **Aprobada por el decisor, 29/12/2026:** secciones 1 a 7, ambigüedades AA1 (D20), AA2 y AA3, y la puerta (ver abajo). Traduce la [spec firmada](05-spec.md) a un diseño que se puede construir. Las siete secciones son las de la plantilla FDE, adaptadas de un agente a un sistema distribuido. `ARCHITECTURE.md` resume esto para quien llega sin contexto.
 
@@ -56,7 +56,7 @@ Las lecturas (`GET`) y Reportes no son comandos: no escriben.
 | **El historial** | Que todo lo nuevo convive con lo que ya existe | Los 9 CSV de SQLDeep (1 020 filas) y `musa_referencia` |
 | **Casos límite** | Las orillas de cada regla | La única unidad de una obra; stock 0; precio 0; un pedido de 5 líneas (el máximo del historial); el óleo de 399 unidades (A4); un empleado de otra sucursal (A1, aceptado); fechas en el cambio de año |
 | **Adversarios** | Lo que un error o un abuso intentaría | La misma `IdempotencyKey` dos veces; dos compradores por la última unidad a la vez; despachar sin pagar; cancelar un despachado; un mensaje repetido; un evento con una versión desconocida; una tarjeta escondida en `Notes`; **una reserva que vence justo cuando llega su `OrderCreated`** (la pieza no puede quedar vendida y devuelta a la vez); **una `IdempotencyKey` reusada después de 24 horas** (crea un pedido nuevo sin chocar con el viejo) |
-| **Pedidos de Scattered** | Que las rutas viejas siguen vivas | Los 223 eventos de hoy (`OrderCreated` v1) y los flujos de `flujos.sh` |
+| **Pedidos de Musa** | Que las rutas viejas siguen vivas | Los 223 eventos de hoy (`OrderCreated` v1) y los flujos de `flujos.sh` |
 
 ## 5 · Controles en código (no en la documentación)
 Cada control vive en el código y tiene una prueba; ninguno depende de que alguien «lo recuerde».

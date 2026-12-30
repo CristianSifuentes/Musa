@@ -23,12 +23,12 @@ Progreso: [1](flow1.md) · [2](flow2.md) · [3–4](flow3.md) · [5](flow4.md) �
 | Artículo | [Introducción a .NET Aspire](https://www.netmentor.es/entrada/introduccion-net-aspire) |
 | Cambios propios | AppHost migrado a **Aspire 13.6.5** (el formato *preview* ya no compila), `launchSettings` del AppHost con las variables actuales, paquetes a 8.0.0 para que la solución compile (el original no compila) y OpenTelemetry 1.8.1 en ServiceDefaults (ver [Particularidades](#particularidades)) |
 
-Para ver el diff completo en Scattered: `git diff -M features/flow15 -- src tools GlobalSettings.msbuild Scattered.sln`.
+Para ver el diff completo en Musa: `git diff -M features/flow15 -- src tools GlobalSettings.msbuild Musa.sln`.
 
 ## Resumen
 
 ```text
-dotnet run --project tools/local-development/Scattered.Tools.Aspire/Scattered.Tools.Aspire.AppHost
+dotnet run --project tools/local-development/Musa.Tools.Aspire/Musa.Tools.Aspire.AppHost
 
   AppHost (Program.cs)                        Aspire (dcp)                            Dashboard http://localhost:15175
   builder.AddProject<Products.Api.Read>  ──▶  arranca productsread   :60321 (proxy) ─┐   ├─ Recursos (estado, URL, variables)
@@ -49,27 +49,27 @@ dotnet run --project tools/local-development/Scattered.Tools.Aspire/Scattered.To
 
 ```text
 GlobalSettings.msbuild                       net7.0 → net8.0, LangVersion 10 → 12
-docker-compose.yaml                          consul → hashicorp/consul, vault:latest → hashicorp/vault:latest (Scattered ya los usaba)
-tools/local-devleopment/ → local-development/  (Scattered ya usaba el nombre correcto)
+docker-compose.yaml                          consul → hashicorp/consul, vault:latest → hashicorp/vault:latest (Musa ya los usaba)
+tools/local-devleopment/ → local-development/  (Musa ya usaba el nombre correcto)
 tools/consul/config.sh                       puertos de los microservicios 50xxx → 60xxx
-tools/local-development/Scattered.Tools.Aspire/
-├── Scattered.Tools.Aspire.sln               NUEVO: solución de ejemplo de Aspire (AppHost, ServiceDefaults, ApiService, Web)
-├── Scattered.Tools.Aspire.AppHost           NUEVO: arranca Products.Api.Read, Products.Api.Write y Products.Consumer
-├── Scattered.Tools.Aspire.ServiceDefaults   NUEVO: AddServiceDefaults (OpenTelemetry, health, resiliencia, discovery)
-├── Scattered.Tools.Aspire.ApiService        NUEVO: plantilla de Aspire (weatherforecast), no forma parte de Scattered
-└── Scattered.Tools.Aspire.Web               NUEVO: plantilla Blazor de Aspire, no forma parte de Scattered
-Scattered.sln                                + AppHost, ServiceDefaults, Test.Shared.Discovery.Tests; tipos de proyecto SDK
+tools/local-development/Musa.Tools.Aspire/
+├── Musa.Tools.Aspire.sln               NUEVO: solución de ejemplo de Aspire (AppHost, ServiceDefaults, ApiService, Web)
+├── Musa.Tools.Aspire.AppHost           NUEVO: arranca Products.Api.Read, Products.Api.Write y Products.Consumer
+├── Musa.Tools.Aspire.ServiceDefaults   NUEVO: AddServiceDefaults (OpenTelemetry, health, resiliencia, discovery)
+├── Musa.Tools.Aspire.ApiService        NUEVO: plantilla de Aspire (weatherforecast), no forma parte de Musa
+└── Musa.Tools.Aspire.Web               NUEVO: plantilla Blazor de Aspire, no forma parte de Musa
+Musa.sln                                + AppHost, ServiceDefaults, Test.Shared.Discovery.Tests; tipos de proyecto SDK
 src/
 ├── **/*.csproj                              net7.0 → net8.0; <NoWarn>AD0001</NoWarn> en APIs, Orders, Products y Setup
 ├── **/Properties/launchSettings.json        puertos 50xxx → 60xxx (y 5032 → 6032, 5073 → 6073)
 ├── Api/*/appsettings.json                   destinos de YARP → https://localhost:60220/ y :60320/
-├── Api/*/…csproj                            Yarp.ReverseProxy 1.0.1 → 1.1.2 (Scattered ya lo tenía)
-├── Shared/Scattered.Shared.Setup
-│   ├── API/DefaultScatteredWebApplication.cs   + builder.AddServiceDefaults(); − AddTracing / AddMetrics
+├── Api/*/…csproj                            Yarp.ReverseProxy 1.0.1 → 1.1.2 (Musa ya lo tenía)
+├── Shared/Musa.Shared.Setup
+│   ├── API/DefaultMusaWebApplication.cs   + builder.AddServiceDefaults(); − AddTracing / AddMetrics
 │   ├── Observability/OpenTelemetry.cs       ELIMINADO (capítulo 14)
-│   └── Scattered.Shared.Setup.csproj        + ServiceDefaults; − paquetes OpenTelemetry
-├── Shared/Scattered.Shared.EventSourcing    #pragma SYSLIB0050 en FormatterServices (obsoleto en .NET 8, TODO #39)
-├── Shared/Shared.Databases/…MongoDb         MongoDB.Driver 2.15.0 → 2.19.0 (Scattered ya lo tenía)
+│   └── Musa.Shared.Setup.csproj        + ServiceDefaults; − paquetes OpenTelemetry
+├── Shared/Musa.Shared.EventSourcing    #pragma SYSLIB0050 en FormatterServices (obsoleto en .NET 8, TODO #39)
+├── Shared/Shared.Databases/…MongoDb         MongoDB.Driver 2.15.0 → 2.19.0 (Musa ya lo tenía)
 ├── Services/Products/*                      + referencia a ServiceDefaults (Read, Write, Consumer)
 └── Tests/
     ├── Shared/Discovery/…Discovery.Tests    NUEVO: 4 tests de ConsulServiceDiscovery con Moq
@@ -81,9 +81,9 @@ src/
 ```csharp
 var builder = DistributedApplication.CreateBuilder(args);
 
-builder.AddProject<Scattered_Services_Products_Api_Read>("productsread");
-builder.AddProject<Scattered_Services_Products_Api_Write>("productswrite");
-builder.AddProject<Scattered_Services_Products_Consumer>("productsconsumer");
+builder.AddProject<Musa_Services_Products_Api_Read>("productsread");
+builder.AddProject<Musa_Services_Products_Api_Write>("productswrite");
+builder.AddProject<Musa_Services_Products_Consumer>("productsconsumer");
 
 builder.Build().Run();
 ```
@@ -96,7 +96,7 @@ builder.Build().Run();
 ### 2. ServiceDefaults sustituye a la observabilidad del capítulo 14
 
 ```csharp
-// DefaultScatteredWebApplication.Create
+// DefaultMusaWebApplication.Create
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();          // nuevo
 …
@@ -137,13 +137,13 @@ Como `AddServiceDefaults()` está en el arranque común, **los 10 servicios** re
 
 ### 4. Tests de Consul
 
-`Scattered.Test.Shared.Discovery.Tests` (contribución externa, PR #33) prueba `ConsulServiceDiscovery` con un `IConsulClient` simulado: dirección con y sin puerto, uso de la caché y excepción cuando el servicio no existe. Son tests unitarios puros: **pasan los 4**.
+`Musa.Test.Shared.Discovery.Tests` (contribución externa, PR #33) prueba `ConsulServiceDiscovery` con un `IConsulClient` simulado: dirección con y sin puerto, uso de la caché y excepción cuando el servicio no existe. Son tests unitarios puros: **pasan los 4**.
 
-### 5. El original converge con Scattered
+### 5. El original converge con Musa
 
-Varios arreglos que Scattered hizo por su cuenta llegan aquí al original:
+Varios arreglos que Musa hizo por su cuenta llegan aquí al original:
 
-| Arreglo | Scattered lo hizo en | El original, en este capítulo |
+| Arreglo | Musa lo hizo en | El original, en este capítulo |
 |---|---|---|
 | Imagen `hashicorp/vault` | [Capítulo 5](flow4.md#particularidades) | `vault:latest` → `hashicorp/vault:latest` |
 | Imagen `hashicorp/consul` | [Capítulo 6](flow5.md#particularidades) | `consul` → `hashicorp/consul` |
@@ -161,13 +161,13 @@ Varios arreglos que Scattered hizo por su cuenta llegan aquí al original:
 
 ```bash
 ./tools/local-development/up.sh          # infraestructura y config de Vault/Consul (registra los puertos 60xxx)
-dotnet build Scattered.sln
+dotnet build Musa.sln
 
 # Opción A · Products con Aspire (dashboard en http://localhost:15175, el enlace con token sale en la consola)
-DOTNET_ROLL_FORWARD=Major dotnet run --project tools/local-development/Scattered.Tools.Aspire/Scattered.Tools.Aspire.AppHost
+DOTNET_ROLL_FORWARD=Major dotnet run --project tools/local-development/Musa.Tools.Aspire/Musa.Tools.Aspire.AppHost
 
 # Opción B · como hasta ahora, cada servicio por separado (sin telemetría)
-DOTNET_ROLL_FORWARD=Major dotnet run --project src/Services/Products/Scattered.Services.Products.Api.Read
+DOTNET_ROLL_FORWARD=Major dotnet run --project src/Services/Products/Musa.Services.Products.Api.Read
 ```
 
 En ambos casos el resto de servicios (gateways, Orders, Subscriptions, Emails) se arranca por separado. Los puertos nuevos:
@@ -190,7 +190,7 @@ Ejecutado el 2026-11-20 con los 12 contenedores, compilado para `net8.0` y ejecu
 |---|---|---|
 | 1 | Compilar **el original tal cual** | **3 errores** `NU1605`: `Microsoft.Extensions.Http` 6.0.0 y `Hosting.Abstractions` 6.0.0 frente a la 8.0.0 que exigen los paquetes de Aspire |
 | 2 | Compilar con el AppHost original (Aspire 8 *preview*) | **`NETSDK1228`**: el *workload* de Aspire está retirado; los SDK actuales no lo admiten |
-| 3 | Compilar Scattered (con los cambios propios) | 0 errores, sin avisos de vulnerabilidades |
+| 3 | Compilar Musa (con los cambios propios) | 0 errores, sin avisos de vulnerabilidades |
 | 4 | Tests | Consul **4/4** · Orders.BusinessLogic **4/4** · API de Subscriptions falla como desde el capítulo 8 (`PipeWriter.UnflushedBytes`) |
 | 5 | Los 10 servicios por separado, puertos `60xxx` + Consul reconfigurado | 10/10 arrancan; suscripción `200`, crear producto `201` (URL `https://localhost:60321/product/17`), leerlo `200`, crear pedido por el gateway `201`, consultarlo `200` (`"Altavoz"`), rate limiting `200`; los consumers procesan |
 | 6 | Zipkin tras ese tráfico | **0 trazas** de `api.public`: sin `OTEL_EXPORTER_OTLP_ENDPOINT`, nadie exporta |
@@ -227,7 +227,7 @@ Además del *workload* retirado (paso 2), hay conflictos de versiones (`NU1605`,
 ### 3. Aspire parcial y con plantilla
 
 - El AppHost solo arranca Products; el resto de servicios, los gateways y la infraestructura quedan fuera.
-- `ApiService` y `Web` son la plantilla de Aspire (`weatherforecast`, contador Blazor), sin relación con Scattered.
+- `ApiService` y `Web` son la plantilla de Aspire (`weatherforecast`, contador Blazor), sin relación con Musa.
 - ServiceDefaults usa versiones *alpha*/*beta* de OpenTelemetry y una *preview* de `Microsoft.Extensions.ServiceDiscovery`.
 - Hay **dos** *service discovery*: el de Consul (`IServiceDiscovery`, capítulo 6) y el de Aspire (`AddServiceDiscovery` en los `HttpClient`).
 
@@ -245,6 +245,6 @@ Además del *workload* retirado (paso 2), hay conflictos de versiones (`NU1605`,
 - **Paquetes a 8.0.0 (cambio propio).** `Microsoft.Extensions.Http` en `Orders.BusinessLogic` y `Microsoft.Extensions.Hosting.Abstractions` en el test de API de Subscriptions, para resolver los `NU1605` del original. `main` hace lo mismo con la versión de su framework.
 - **OpenTelemetry 1.8.1 en ServiceDefaults (cambio propio).** `Instrumentation.AspNetCore` e `Instrumentation.Http` 1.6.0-beta.2 → 1.8.1, por la misma vulnerabilidad que en el [capítulo 14](flow13.md#particularidades). Con OpenTelemetry trasladado a Aspire, `Shared.Setup.csproj` queda idéntico al del original.
 - **El `.csproj` de los gateways** se porta a mano (solo `NoWarn` y `net8.0`), porque la línea de YARP ya estaba en 1.1.2.
-- **`main` no tiene Aspire.** Ni el `main` del original ni el de Scattered incluyen esta rama; el de Scattered sigue con la observabilidad del capítulo 14 (actualizada).
+- **`main` no tiene Aspire.** Ni el `main` del original ni el de Musa incluyen esta rama; el de Musa sigue con la observabilidad del capítulo 14 (actualizada).
 - **No se pudo ver el dashboard en una captura automática**: es una aplicación Blazor que necesita una conexión en tiempo real que Chrome *headless* no completa, y su API de telemetría pide autenticación. La llegada de la telemetría se comprobó por las conexiones OTLP.
 - Siguen vigentes las particularidades de los capítulos anteriores.

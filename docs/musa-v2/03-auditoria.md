@@ -1,10 +1,10 @@
 # Estación 3 · Auditoría: qué hay y qué se hace con cada pieza
 
-[← Scattered v2](README.md) · [Estación 2](02-descubrimiento.md)
+[← Musa v2](README.md) · [Estación 2](02-descubrimiento.md)
 
-La auditoría se hace con números, no con intuiciones. Tiene tres tablas: la plataforma de Scattered, los datos de SQLDeep y las operaciones que el sistema tiene que atender.
+La auditoría se hace con números, no con intuiciones. Tiene tres tablas: la plataforma de Musa, los datos de SQLDeep y las operaciones que el sistema tiene que atender.
 
-## 1 · La plataforma de Scattered (rama `integration-flow`, commit `8b1696f`)
+## 1 · La plataforma de Musa (rama `integration-flow`, commit `8b1696f`)
 Leyenda de la decisión:
 - **Conservar:** se queda como está.
 - **Evolucionar:** se queda y se cambia por dentro, sin romper a quien la usa.
@@ -45,7 +45,7 @@ Leyenda de la decisión:
 | `DetallePedidos` | 597 | Ventas | Con cada pedido | **`ProductoID` → Catálogo** |
 | **Total** | **1 020** | | | **5 FK cruzan contextos** |
 
-**Las 5 FK cruzadas** son el problema central de la distribución: hoy la base garantiza que un pedido apunte a un cliente, una sucursal, un empleado y un producto que existen; con una base por contexto, nadie lo garantiza. Cada una se reemplaza por una **copia local alimentada por eventos**, el patrón que Scattered ya usa con `ProductName`. La validación pasa a ser «existe en mi copia local», y la frescura de la copia es un riesgo con su respuesta (estación 4).
+**Las 5 FK cruzadas** son el problema central de la distribución: hoy la base garantiza que un pedido apunte a un cliente, una sucursal, un empleado y un producto que existen; con una base por contexto, nadie lo garantiza. Cada una se reemplaza por una **copia local alimentada por eventos**, el patrón que Musa ya usa con `ProductName`. La validación pasa a ser «existe en mi copia local», y la frescura de la copia es un riesgo con su respuesta (estación 4).
 
 ## 3 · Las operaciones (los «tipos de solicitud»)
 | Operación | Volumen real en SQLDeep | Contextos que toca | ¿Entrada ordenable? | Criticidad |
@@ -55,7 +55,7 @@ Leyenda de la decisión:
 | Cambiar precio o stock | Sin registro histórico | Catálogo; Reportes (proyección) | Sí | Media |
 | Altas y cambios de maestros | 176 filas de referencia en total | Organización, Clientes; las copias en los demás | Sí | Baja |
 | Consultas de negocio (los 100 ejercicios) | 100 preguntas tipo | Reportes | Sí | Media |
-| Suscribirse a novedades | Flujo vivo de Scattered | Subscriptions | Sí | Baja |
+| Suscribirse a novedades | Flujo vivo de Musa | Subscriptions | Sí | Baja |
 
 **Lo que dicen estos números:** con ≈ 0,3 pedidos al día, **el volumen no justifica distribuir**; un monolito los atendería sin esfuerzo. La distribución se justifica por el objetivo de aprendizaje y por la evolución hacia la nube (estación 1), y así queda escrito. La consecuencia práctica es no partir más de lo que el dominio pide: un servicio por contexto, nunca uno por tabla.
 

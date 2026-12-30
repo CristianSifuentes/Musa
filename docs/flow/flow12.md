@@ -21,9 +21,9 @@ Progreso: [1](flow1.md) · [2](flow2.md) · [3–4](flow3.md) · [5](flow4.md) �
 | Commits de origen | `95e1739` health check with json resopnse · `4016113` add UI for health checks · `b3c0734` #30 default basic ui information (7-jun-2022) · `e206a9a` add health checks information (8-jun-2022) · `c46a5bb` #31 fix the kafka health check (9-jun-2022) |
 | Diff respecto al capítulo 12 | 5 commits, 24 archivos, +188 / −56 líneas |
 | Artículo | [Health checks en ASP.NET Core](https://www.netmentor.es/entrada/health-checks-asp-net) |
-| Cambios propios | `MongoDB.Driver` 2.19.0 y el `ObjectSerializer` en `MongoDbDependencyInjection.cs`. **Se retira** el usuario de RabbitMQ que Scattered añadía a `definitions.json` desde el capítulo 3–4, porque el `rabbitmq.conf` de este capítulo ya lo crea (ver [Particularidades](#particularidades)) |
+| Cambios propios | `MongoDB.Driver` 2.19.0 y el `ObjectSerializer` en `MongoDbDependencyInjection.cs`. **Se retira** el usuario de RabbitMQ que Musa añadía a `definitions.json` desde el capítulo 3–4, porque el `rabbitmq.conf` de este capítulo ya lo crea (ver [Particularidades](#particularidades)) |
 
-Para ver el diff completo en Scattered: `git diff -M features/flow11 -- src tools docker-compose.yaml`.
+Para ver el diff completo en Musa: `git diff -M features/flow11 -- src tools docker-compose.yaml`.
 
 ## Resumen
 
@@ -55,7 +55,7 @@ https://localhost:50220/health-ui   → web de AspNetCore.HealthChecks.UI que co
 | Subscriptions | `IntegrationPublisher` (pero `/health` da 500, ver [problemas](#problemas-heredados-del-original)) |
 | Subscriptions.Consumer | `IntegrationConsumer` |
 
-Las comprobaciones **se registran solas**: cada vez que un servicio llama a `AddServiceBus…`, `AddMySql` o `AddScatteredMongoDbConnectionProvider`, se añade la comprobación de esa dependencia.
+Las comprobaciones **se registran solas**: cada vez que un servicio llama a `AddServiceBus…`, `AddMySql` o `AddMusaMongoDbConnectionProvider`, se añade la comprobación de esa dependencia.
 
 ## Qué cambió
 
@@ -66,8 +66,8 @@ tools/rabbitmq/rabbitmq.conf                 NUEVO (formato ini): usuario por de
 tools/rabbitmq/definitions.json              se corrige la coma sobrante (JSON válido por fin)
 src/
 ├── Shared/
-│   ├── Scattered.Shared.Setup
-│   │   ├── API/DefaultScatteredWebApplication.cs   AddHealthChecks + HealthChecksUI (memoria); /health (JSON) y /health-ui
+│   ├── Musa.Shared.Setup
+│   │   ├── API/DefaultMusaWebApplication.cs   AddHealthChecks + HealthChecksUI (memoria); /health (JSON) y /health-ui
 │   │   ├── API/HealthCheckHelper.cs         NUEVO: configura la UI para consultar "self" en /health
 │   │   ├── Databases/MongoDb.cs · MySql.cs  registran la comprobación de su base
 │   │   └── Services/ServiceBus.cs           cada conexión de RabbitMQ con nombre: IntegrationPublisher, DomainConsumer…
@@ -77,7 +77,7 @@ src/
 └── Services/Orders/
     ├── …BusinessLogic/HealthChecks/ProductsHealthCheck.cs   NUEVO: comprobación propia (Products.Api.Read /health)
     ├── …BusinessLogic                       la copia de nombres registra su MongoDB como "productStore"
-    └── Scattered.Services.Orders/Program.cs + AddCheck<ProductsHealthCheck>
+    └── Musa.Services.Orders/Program.cs + AddCheck<ProductsHealthCheck>
 ```
 
 ### 1. `/health` y `/health-ui` en el arranque común
@@ -133,8 +133,8 @@ Para registrar cada comprobación con su cadena de conexión, `AddMongoHealthChe
 # tools/rabbitmq/rabbitmq.conf  (sustituye a rabbitmq.config, en formato Erlang)
 loopback_users.guest = false
 default_vhost = /
-default_user = ScatteredAdmin
-default_pass = ScatteredPass
+default_user = MusaAdmin
+default_pass = MusaPass
 management.load_definitions = /etc/rabbitmq/definitions.json
 ```
 
@@ -152,7 +152,7 @@ management.load_definitions = /etc/rabbitmq/definitions.json
 ```bash
 docker compose up -d rabbitmq            # recrea el contenedor con la imagen 3.8 y rabbitmq.conf
 ./tools/local-development/up.sh
-dotnet build Scattered.sln
+dotnet build Musa.sln
 # Arranca los servicios como en los capítulos 8–11
 curl -k https://localhost:50220/health   # Orders: JSON con sus 4 comprobaciones
 open https://localhost:50220/health-ui   # la web de health checks
@@ -174,7 +174,7 @@ Ejecutado el 2026-11-20 con los 8 contenedores (RabbitMQ recreado en 3.8.34) y l
 
 | # | Acción | Respuesta | Qué se ve |
 |---|---|---|---|
-| 1 | `docker compose up -d rabbitmq` | `Recreate` → RabbitMQ **3.8.34** | `Created user 'ScatteredAdmin'` desde `rabbitmq.conf`; 10 colas y todos los enlaces de `definitions.json`, sin el enlace antiguo del capítulo 7 |
+| 1 | `docker compose up -d rabbitmq` | `Recreate` → RabbitMQ **3.8.34** | `Created user 'MusaAdmin'` desde `rabbitmq.conf`; 10 colas y todos los enlaces de `definitions.json`, sin el enlace antiguo del capítulo 7 |
 | 2 | `GET /health` en los 10 servicios | 9 × **`200 Healthy`** · Subscriptions **`500`** | Cada servicio con sus comprobaciones (tabla del [resumen](#resumen)). Subscriptions: `please specify the VAULT-TOKEN env_var` |
 | 3 | Parar MySQL + `GET :50320/health` | **`503 Unhealthy`** | `mysql=Unhealthy (Unable to connect to any of the specified MySQL hosts.)`, `DomainPublisher=Healthy` |
 | 4 | Parar Products.Api.Read + `GET :50220/health` | **`503 Unhealthy`** | `ProductsHealthCheck=Unhealthy (Connection refused (localhost:50321))`: la excepción gana a la intención de devolver `Degraded` |
@@ -192,7 +192,7 @@ Ejecutado el 2026-11-20 con los 8 contenedores (RabbitMQ recreado en 3.8.34) y l
 | 503 cuando algo está `Unhealthy` | Pasos 3–5 | Un balanceador o un orquestador puede dejar de mandarle tráfico |
 | `Degraded` para dependencias opcionales… en teoría | Paso 4 | La comprobación de Products quería degradar, pero una excepción la marca `Unhealthy` |
 | Un `/health` que lanza excepción no informa | Paso 2 | Subscriptions da 500 con traza en vez de un `Unhealthy` con el motivo |
-| RabbitMQ 3.8 + `rabbitmq.conf` crea el usuario | Paso 1 | Ya no hace falta el arreglo de Scattered del capítulo 3–4 |
+| RabbitMQ 3.8 + `rabbitmq.conf` crea el usuario | Paso 1 | Ya no hace falta el arreglo de Musa del capítulo 3–4 |
 
 ## Problemas heredados del original
 
@@ -220,7 +220,7 @@ Solo devuelve `Degraded` si Products responde con un código de error. Si no res
 
 ## Particularidades
 
-- **Se retira el usuario de `definitions.json` (cambio propio que se deshace).** Desde el [capítulo 3–4](flow3.md#particularidades), Scattered declaraba `ScatteredAdmin` y sus permisos en `definitions.json` porque RabbitMQ no creaba el usuario por defecto al cargar definiciones. El `rabbitmq.conf` de este capítulo lo resuelve (`Created user 'ScatteredAdmin'` en el arranque), así que `definitions.json` vuelve a ser idéntico al del original (`"users": []`, `"permissions": []`). Comprobado recreando el contenedor: usuario, permisos `.*` y las 10 colas.
+- **Se retira el usuario de `definitions.json` (cambio propio que se deshace).** Desde el [capítulo 3–4](flow3.md#particularidades), Musa declaraba `MusaAdmin` y sus permisos en `definitions.json` porque RabbitMQ no creaba el usuario por defecto al cargar definiciones. El `rabbitmq.conf` de este capítulo lo resuelve (`Created user 'MusaAdmin'` en el arranque), así que `definitions.json` vuelve a ser idéntico al del original (`"users": []`, `"permissions": []`). Comprobado recreando el contenedor: usuario, permisos `.*` y las 10 colas.
 - **`MongoDB.Driver` 2.19.0 y `ObjectSerializer`** se mantienen en `Shared.Databases.MongoDb` (ver capítulos [8](flow7.md#particularidades) y [9](flow8.md#particularidades)); el `.csproj` y `MongoDbDependencyInjection.cs` se portan a mano desde el original con esos dos cambios.
 - **RabbitMQ recreado.** El cambio de imagen recrea el contenedor; en esta ejecución eso eliminó también los usuarios `token-…` de capítulos anteriores y el enlace que el [capítulo 11](flow10.md#particularidades) borró a mano.
 - Siguen vigentes las particularidades de los capítulos anteriores.

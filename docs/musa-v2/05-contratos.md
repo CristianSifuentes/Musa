@@ -85,7 +85,7 @@ Cada contexto publica en su exchange `musa.<context>` (tipo *topic*), con la cla
 | | `OrderFailed` | `OrderId`, `OccurredOn`, `Reason` | Catalog (libera la reserva), Reportes |
 | Subscriptions | `SubscriptionDto`, `UnSubscriptionDto` | Como hoy (`Email`) | Subscriptions.Consumer |
 
-Los montos son `decimal` con 2 decimales; las fechas, UTC en ISO 8601. `Status` viaja con los estados de Scattered (D14); Reportes guarda el texto de Musa.
+Los montos son `decimal` con 2 decimales; las fechas, UTC en ISO 8601. `Status` viaja con los estados de Musa (D14); Reportes guarda el texto de Musa.
 
 ## Event store de Sales (interno)
 | Evento | v1 (hoy, 223 guardados) | v2 |

@@ -1,9 +1,9 @@
 db.createUser({
-    user: "scatteredUser",
-    pwd: "scatteredPassword",
+    user: "musaUser",
+    pwd: "musaPassword",
     roles: [{
         role: "readWrite",
-        db: "scattered"
+        db: "musa"
     }
     ],
     mechanisms: ["SCRAM-SHA-1"]

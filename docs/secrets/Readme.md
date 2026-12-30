@@ -4,7 +4,7 @@ Disponemos de un servicio que nos permite tener las credenciales alojadas en una
 
 En nuestro caso, vamos a utilizar Vault de Hashicorp.
 
-# Implementación de Scattered.Shared.Secrets
+# Implementación de Musa.Shared.Secrets
 
 Deberas inyectar en el contenedor o la aplicacion una variable de entorno, que será la API Token (solo desarrollo, implemnta seguridad fuera de desarrollo) para que así tu app pueda comunicarse con Vault.
 
@@ -27,6 +27,6 @@ Para insertar secrets en el vault puedes utilizar la UI o el siguiente comando:
 ```sh
 vault write rabbitmq/config/connection \
     connection_uri="http://rabbitmq:15672" \
-    username="ScatteredAdmin" \
-    password="ScatteredPass" \
+    username="MusaAdmin" \
+    password="MusaPass" \
 ```

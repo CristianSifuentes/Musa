@@ -19,12 +19,12 @@ OUT="$LOGS/ejercicios"; rm -rf "$OUT"; mkdir -p "$OUT/a" "$OUT/b"
 
 # Sin base no hay comparación: si SQL Server no responde, es FALLA. (El 29/12/2026 este script dio 89/89 con el contenedor
 # muerto por falta de memoria: las dos «salidas» eran el mismo error de Docker y salían iguales.)
-if ! docker exec scattered-sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -b -Q "SELECT 1" -o /dev/null' 2>/dev/null; then
-  echo "Resultado: FALLA, SQL Server (scattered-sqlserver) no responde"; exit 1
+if ! docker exec musa-v2-sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -b -Q "SELECT 1" -o /dev/null' 2>/dev/null; then
+  echo "Resultado: FALLA, SQL Server (musa-v2-sqlserver) no responde"; exit 1
 fi   # a = primera base, b = segunda (pueden ser la misma)
 
 correr() {   # $1 = base, $2 = carpeta (a o b). Corre la lista dentro del contenedor y trae las salidas a $OUT/<carpeta>/NNN.txt
-  docker exec -e BASE="$1" -e LISTA="$LISTA" scattered-sqlserver bash -c '
+  docker exec -e BASE="$1" -e LISTA="$LISTA" musa-v2-sqlserver bash -c '
     rm -rf /tmp/ej && mkdir -p /tmp/ej
     for n in $LISTA; do
       f=$(printf "%03d" "$n")

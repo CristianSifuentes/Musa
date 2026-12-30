@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# LÍNEA BASE de no disrupción (paso 1.1 de Scattered v2): los flujos que hoy funcionan en integration-flow, comprobados
+# LÍNEA BASE de no disrupción (paso 1.1 de Musa v2): los flujos que hoy funcionan en integration-flow, comprobados
 # de punta a punta contra los servicios en marcha (tools/verificacion/levantar.sh). Cada paso del plan debe dejarlos
 # en verde hasta que un flujo se retire a propósito. Sale con código 1 si alguna comprobación falla.
 #
@@ -65,7 +65,7 @@ pedir GET "https://localhost:60220/order/$pedido"
 case "$ultimo" in *4111111111111111*) marcar FALLA "el pedido no devuelve la tarjeta" "la respuesta trae el número";;
                   *) marcar OK "el pedido no devuelve la tarjeta";; esac
 # Solo los eventos escritos en esta corrida: los 223 viejos (v1) todavía la tienen y se purgan antes de la nube.
-tarjetas=$(docker exec MongoDb mongosh -u scatteredUser -p scatteredPassword --authenticationDatabase admin --quiet scattered --eval "
+tarjetas=$(docker exec MongoDb mongosh -u musaUser -p musaPassword --authenticationDatabase admin --quiet musa --eval "
   const nuevos = db.EventsOrders.find({ _id: { \$gte: ObjectId.createFromTime($marca) } }).toArray();
   print(nuevos.length + ' ' + nuevos.filter(e => JSON.stringify(e).includes('4111111111111111')).length)" 2>&1 | tail -1)
 case "$tarjetas" in
@@ -81,13 +81,13 @@ pedir PUT "https://localhost:60220/order/markasdelivered?orderId=$pedido"; esper
 pedir GET "https://localhost:60220/order/getorderstatus/$pedido"
 [ "$(json 'd["value"]["orderStatus"]')" = "Completed" ] && marcar OK "estado Completed" || marcar FALLA "estado Completed" "${ultimo:0:160}"
 pedir PUT "https://localhost:60220/order/markaspaid?orderId=00000000-0000-0000-0000-000000000001"; esperado 404 "pedido inexistente → 404"
-en_log Scattered.Services.Orders.Consumer "Order $pedido created" "Orders.Consumer recibió el pedido"
+en_log Musa.Services.Orders.Consumer "Order $pedido created" "Orders.Consumer recibió el pedido"
 # Inbox (paso 3.3, D6): el mismo mensaje entregado dos veces produce un solo efecto. Se publica dos veces un OrderResponse
 # capturado (Ejemplos/ de las pruebas de contrato) con un MessageIdentifier y un pedido nuevos.
 inbox_pedido=$(python3 -I - "$RAIZ" <<'PY'
 import json,uuid,subprocess,sys
 raiz=sys.argv[1]
-ej=json.load(open(f'{raiz}/src/Tests/Contracts/Scattered.Tests.Contracts/Ejemplos/OrderResponse.dominio.v1.json'))
+ej=json.load(open(f'{raiz}/src/Tests/Contracts/Musa.Tests.Contracts/Ejemplos/OrderResponse.dominio.v1.json'))
 c=ej['cuerpo']; c['MessageIdentifier']=str(uuid.uuid4()); c['Content']['OrderId']=str(uuid.uuid4())
 conf=dict(l.strip().split(' = ',1) for l in open(f'{raiz}/tools/rabbitmq/rabbitmq.conf') if ' = ' in l and not l.startswith('#'))
 cuerpo=json.dumps({"properties":{"type":ej['type'],"delivery_mode":2},"routing_key":"order","payload":json.dumps(c),"payload_encoding":"string"})
@@ -97,9 +97,9 @@ for _ in (1,2):
 print(c['Content']['OrderId'])
 PY
 )
-en_log Scattered.Services.Orders.Consumer "Order $inbox_pedido created" "inbox: el mensaje llegó al consumer"
+en_log Musa.Services.Orders.Consumer "Order $inbox_pedido created" "inbox: el mensaje llegó al consumer"
 sleep 3   # da tiempo a la segunda entrega
-n=$(grep -c "Order $inbox_pedido created" "$LOGS/Scattered.Services.Orders.Consumer.log" 2>/dev/null)
+n=$(grep -c "Order $inbox_pedido created" "$LOGS/Musa.Services.Orders.Consumer.log" 2>/dev/null)
 [ "$n" = "1" ] && marcar OK "inbox: dos entregas, un solo efecto" || marcar FALLA "inbox: dos entregas, un solo efecto" "el efecto ocurrió $n veces"
 pedir GET "https://localhost:7283/order-ms/order/$pedido"; esperado 200 "gateway público order-ms/ → Orders"
 
@@ -108,8 +108,8 @@ directo="base-$marca@example.com"; publico="base-publico-$marca@example.com"
 pedir POST https://localhost:7283/subscribe "{\"email\":\"$publico\"}"; esperado 200 "suscribir por la API pública"
 pedir POST https://localhost:60420/subscription "{\"email\":\"$directo\"}"; esperado 202 "suscribir directo"
 pedir DELETE https://localhost:60420/subscription "{\"email\":\"$directo\"}"; esperado 202 "dar de baja"
-en_log Scattered.Services.Subscriptions.Consumer "Email $publico successfully subscribed" "el consumer recibió el alta pública"
-en_log Scattered.Services.Subscriptions.Consumer "the email $directo has unsubscribed" "el consumer recibió la baja"
+en_log Musa.Services.Subscriptions.Consumer "Email $publico successfully subscribed" "el consumer recibió el alta pública"
+en_log Musa.Services.Subscriptions.Consumer "the email $directo has unsubscribed" "el consumer recibió la baja"
 
 echo "Emails"
 pedir POST https://localhost:60120/email '{"from":"a@x.com","to":"b@x.com","subject":"Hola","body":"Prueba"}'
@@ -153,7 +153,7 @@ copia_precio 10.00 && marcar OK "un producto nuevo de Catalog llega a la copia d
 python3 -I - "$RAIZ" "$cat_id" <<'PY'
 import json,uuid,subprocess,sys
 raiz,producto=sys.argv[1],int(sys.argv[2])
-ej=json.load(open(f'{raiz}/src/Tests/Contracts/Scattered.Tests.Contracts/Ejemplos/PriceChanged.integracion.v1.json'))
+ej=json.load(open(f'{raiz}/src/Tests/Contracts/Musa.Tests.Contracts/Ejemplos/PriceChanged.integracion.v1.json'))
 conf=dict(l.strip().split(' = ',1) for l in open(f'{raiz}/tools/rabbitmq/rabbitmq.conf') if ' = ' in l and not l.startswith('#'))
 identificador=str(uuid.uuid4())
 for precio in (11.11, 22.22):
@@ -186,7 +186,7 @@ pedir POST $O '{"customerId":2,"lines":[{"productId":1,"quantity":1}]}' "Idempot
 pedir POST $O '{"customerId":2,"branchId":1,"employeeId":1,"lines":[{"productId":999999,"quantity":1}]}' "Idempotency-Key: d-$clave"; esperado 404 "producto que la copia no conoce → 404"
 pedir POST $O '{"customerId":2,"branchId":1,"employeeId":1,"lines":[{"productId":1,"quantity":1}]}'; esperado 400 "sin Idempotency-Key → 400"
 pedir GET $O/$venta_pedido; esperado 200 "leer el pedido del event store"
-proyectado() { for _ in $(seq 1 15); do n=$(docker exec scattered-sqlserver bash -c "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"\$MSSQL_SA_PASSWORD\" -d musa_sales -h -1 -W -Q \"SET NOCOUNT ON; SELECT COUNT(*) FROM dbo.OrderLines l JOIN dbo.Orders o ON o.OrderId = l.OrderId WHERE o.OrderId = $1 AND o.Notes NOT LIKE '%4111%'\"" 2>/dev/null | head -1 | tr -d ' \r'); [ "$n" = "$2" ] && return 0; sleep 1; done; return 1; }
+proyectado() { for _ in $(seq 1 15); do n=$(docker exec musa-v2-sqlserver bash -c "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"\$MSSQL_SA_PASSWORD\" -d musa_sales -h -1 -W -Q \"SET NOCOUNT ON; SELECT COUNT(*) FROM dbo.OrderLines l JOIN dbo.Orders o ON o.OrderId = l.OrderId WHERE o.OrderId = $1 AND o.Notes NOT LIKE '%4111%'\"" 2>/dev/null | head -1 | tr -d ' \r'); [ "$n" = "$2" ] && return 0; sleep 1; done; return 1; }
 proyectado "$venta_pedido" 2 && marcar OK "el pedido llega a la proyección relacional (Orders + OrderLines)" || marcar FALLA "el pedido llega a la proyección relacional (Orders + OrderLines)" "líneas proyectadas: $n"
 
 echo "Sales: estados del pedido (paso 6.3)"
@@ -200,11 +200,11 @@ pedir POST $O/$venta_pedido/complete; esperado 200 "completar → 200"
 pedir POST $O "{\"customerId\":2,\"branchId\":1,\"employeeId\":1,\"lines\":[{\"productId\":$venta2_id,\"quantity\":1}]}" "Idempotency-Key: c-$clave"; cancelado=$(json 'd["orderId"]')
 pedir POST $O/$cancelado/cancel '{"reason":"El cliente cambió de idea"}'; esperado 200 "cancelar un pedido creado → 200"
 pedir POST $O/999999/pay; esperado 404 "pagar un pedido que no existe → 404"
-estado_proyectado() { for _ in $(seq 1 15); do n=$(docker exec scattered-sqlserver bash -c "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"\$MSSQL_SA_PASSWORD\" -d musa_sales -h -1 -W -Q \"SET NOCOUNT ON; SELECT CONCAT(Status, '|', TrackingNumber) FROM dbo.Orders WHERE OrderId = $1\"" 2>/dev/null | head -1 | tr -d ' \r'); [ "$n" = "$2" ] && return 0; sleep 1; done; return 1; }
+estado_proyectado() { for _ in $(seq 1 15); do n=$(docker exec musa-v2-sqlserver bash -c "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"\$MSSQL_SA_PASSWORD\" -d musa_sales -h -1 -W -Q \"SET NOCOUNT ON; SELECT CONCAT(Status, '|', TrackingNumber) FROM dbo.Orders WHERE OrderId = $1\"" 2>/dev/null | head -1 | tr -d ' \r'); [ "$n" = "$2" ] && return 0; sleep 1; done; return 1; }
 estado_proyectado "$venta_pedido" "Completed|GUIA-$marca" && estado_proyectado "$cancelado" "Cancelled|" && marcar OK "los estados y la guía llegan a la proyección" || marcar FALLA "los estados y la guía llegan a la proyección" "$n"
 
 echo "Sales + Catalog: confirmar, liberar y la reserva que vence al confirmar (paso 6.4)"
-sqlc() { docker exec scattered-sqlserver bash -c "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"\$MSSQL_SA_PASSWORD\" -d musa_catalog -h -1 -W -Q \"SET NOCOUNT ON; $1\"" 2>/dev/null | head -1 | tr -d ' \r'; }
+sqlc() { docker exec musa-v2-sqlserver bash -c "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"\$MSSQL_SA_PASSWORD\" -d musa_catalog -h -1 -W -Q \"SET NOCOUNT ON; $1\"" 2>/dev/null | head -1 | tr -d ' \r'; }
 reserva_en() { for _ in $(seq 1 ${3:-15}); do r=$(sqlc "SELECT Status FROM dbo.Reservations WHERE OrderId = $1"); [ "$r" = "$2" ] && return 0; sleep 1; done; return 1; }
 stock_de() { curl -sk $C/products/$1 | python3 -I -c 'import json,sys;print(json.load(sys.stdin)["stock"])'; }
 reserva_en "$venta_pedido" Confirmed && marcar OK "OrderCreated confirma la reserva en Catalog" || marcar FALLA "OrderCreated confirma la reserva en Catalog" "reserva $r"
@@ -228,7 +228,7 @@ enlazar
 python3 -I - "$RAIZ" "$O" "$y" "$w" "$z" <<'PY'
 import json,uuid,subprocess,sys,ssl,urllib.request
 raiz,base,ids=sys.argv[1],sys.argv[2],sys.argv[3:]
-ej=json.load(open(f'{raiz}/src/Tests/Contracts/Scattered.Tests.Contracts/Ejemplos/OrderCreated.integracion.v1.json'))
+ej=json.load(open(f'{raiz}/src/Tests/Contracts/Musa.Tests.Contracts/Ejemplos/OrderCreated.integracion.v1.json'))
 conf=dict(l.strip().split(' = ',1) for l in open(f'{raiz}/tools/rabbitmq/rabbitmq.conf') if ' = ' in l and not l.startswith('#'))
 pascal=lambda x: {k[0].upper()+k[1:]: pascal(v) for k,v in x.items()} if isinstance(x,dict) else [pascal(i) for i in x] if isinstance(x,list) else x
 ctx=ssl.create_default_context(); ctx.check_hostname=False; ctx.verify_mode=ssl.CERT_NONE

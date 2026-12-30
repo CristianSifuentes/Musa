@@ -10,13 +10,13 @@ source "$(dirname "$0")/servicios.sh"
 cd "$RAIZ"
 set -a; . ./.env; set +a   # contraseñas de los usuarios (se pasan al contenedor por entorno, nunca en la línea de comandos)
 
-docker exec -e SCATTERED_SQL_CATALOG_PASSWORD -e SCATTERED_SQL_SALES_PASSWORD -e SCATTERED_SQL_CUSTOMERS_PASSWORD \
-            -e SCATTERED_SQL_ORGANIZATION_PASSWORD -e SCATTERED_SQL_REPORTES_PASSWORD scattered-sqlserver bash -c '
+docker exec -e MUSA_SQL_CATALOG_PASSWORD -e MUSA_SQL_SALES_PASSWORD -e MUSA_SQL_CUSTOMERS_PASSWORD \
+            -e MUSA_SQL_ORGANIZATION_PASSWORD -e MUSA_SQL_REPORTES_PASSWORD musa-v2-sqlserver bash -c '
 TABLA_catalog=Products; TABLA_sales=Orders; TABLA_customers=Customers; TABLA_organization=Countries; TABLA_reportes=Pedidos
 CONTEXTOS="catalog sales customers organization reportes"
 ok=0; mal=0
 probar() {   # $1 contexto, $2 base, $3 descripción, $4 esperado (si|no), $5 SQL
-  local var="SCATTERED_SQL_$(echo "$1" | tr a-z A-Z)_PASSWORD"
+  local var="MUSA_SQL_$(echo "$1" | tr a-z A-Z)_PASSWORD"
   if /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U "musa_$1_app" -P "${!var}" -d "$2" -b -Q "SET NOCOUNT ON; $5" >/dev/null 2>&1
   then pudo=si; else pudo=no; fi
   if [ "$pudo" = "$4" ]; then ok=$((ok+1)); else mal=$((mal+1)); printf "  VIOLACIÓN  musa_%s_app · %s: %s (esperado %s, obtuvo %s)\n" "$1" "$2" "$3" "$4" "$pudo"; fi

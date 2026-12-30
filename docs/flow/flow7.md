@@ -23,7 +23,7 @@ Progreso: [1](flow1.md) · [2](flow2.md) · [3–4](flow3.md) · [5](flow4.md) �
 | Artículo | [CQRS explicado en 10 minutos](https://www.netmentor.es/entrada/patron-cqrs-explicado-10-minutos) |
 | Cambios propios | `MongoDB.Driver` 2.15.0 → 2.19.0 (vulnerabilidad), referencia a `DependencyInjection.Abstractions` como paquete en vez de una DLL de Windows, y `tools/consul/config.sh` adaptado (ver [Particularidades](#particularidades)) |
 
-Para ver el diff completo en Scattered: `git diff -M features/flow6 -- src tools docker-compose.yaml Scattered.sln`.
+Para ver el diff completo en Musa: `git diff -M features/flow6 -- src tools docker-compose.yaml Musa.sln`.
 
 ## Resumen
 
@@ -54,24 +54,24 @@ tools/mongodb/mongo-init.js                  NUEVO: usuario, colección Products
 tools/vault/config.sh                        + secretos KV secret/mongodb y secret/mysql
 tools/consul/config.sh                       + MySql, MongoDb, ProductsApiWrite (:50320), ProductsApiRead (:50321)
 tools/rabbitmq/definitions.json              + products.exchange → product-domain-queue ("internal") y product-queue ("external")
-Scattered.sln                                + 7 proyectos (Products ×5, Shared.Databases ×2) + 1 de tests
+Musa.sln                                + 7 proyectos (Products ×5, Shared.Databases ×2) + 1 de tests
 src/
 ├── Services/Products/
-│   ├── Scattered.Services.Products          ELIMINADO: pasa a ser Products.Api.Write
-│   ├── Scattered.Services.Products.Api.Write   :50320  POST /product (201) · PUT /product/updateproductdetails/{id}
-│   ├── Scattered.Services.Products.Api.Read    :50321  GET /product/{id} (minimal API sobre MongoDB)
-│   ├── Scattered.Services.Products.Consumer    :50322  product-domain-queue → MongoDB + mensaje de integración
-│   ├── Scattered.Services.Products.BusinessLogic        casos de uso + ProductsWriteStore (EF Core) + ProductsReadStore (Mongo)
-│   └── Scattered.Services.Products.Dtos     (antes .Dto) CreateProductRequest, ProductDetails, FullProductResponse, ProductUpdated, ProductCreated
+│   ├── Musa.Services.Products          ELIMINADO: pasa a ser Products.Api.Write
+│   ├── Musa.Services.Products.Api.Write   :50320  POST /product (201) · PUT /product/updateproductdetails/{id}
+│   ├── Musa.Services.Products.Api.Read    :50321  GET /product/{id} (minimal API sobre MongoDB)
+│   ├── Musa.Services.Products.Consumer    :50322  product-domain-queue → MongoDB + mensaje de integración
+│   ├── Musa.Services.Products.BusinessLogic        casos de uso + ProductsWriteStore (EF Core) + ProductsReadStore (Mongo)
+│   └── Musa.Services.Products.Dtos     (antes .Dto) CreateProductRequest, ProductDetails, FullProductResponse, ProductUpdated, ProductCreated
 ├── Shared/
 │   ├── Shared.Databases/…MySql              NUEVO: AddMySqlDbContext<T>() con EF Core + MySql.EntityFrameworkCore
 │   ├── Shared.Databases/…MongoDb            NUEVO: IMongoDbConnectionProvider
-│   ├── Scattered.Shared.Setup
+│   ├── Musa.Shared.Setup
 │   │   ├── Databases/MySql.cs · MongoDb.cs  NUEVO: cadenas de conexión con Consul (host:puerto) + Vault (usuario)
 │   │   ├── Services/ServiceBus.cs           AddHandlers(lista) → AddHandlersInAssembly<T>() con Scrutor; el gateway pasa a credenciales KV
-│   │   ├── API/DefaultScatteredWebApplication.cs   Create(args, …)
+│   │   ├── API/DefaultMusaWebApplication.cs   Create(args, …)
 │   │   └── GlobalUsings.cs                  + usings de ASP.NET Core, DI, logging y Setup.Databases
-│   └── Scattered.Shared.Discovery           + GetDiscoveryData() → DiscoveryData(Server, Port); caché de DiscoveryData
+│   └── Musa.Shared.Discovery           + GetDiscoveryData() → DiscoveryData(Server, Port); caché de DiscoveryData
 ├── Services/Subscriptions/
 │   ├── …Subscriptions                       POST /subscription publica de verdad; public partial class Program (para tests)
 │   └── …Subscriptions.Consumer              handlers por ensamblado + IDependenciaTest de ejemplo
@@ -84,8 +84,8 @@ src/
 
 | Servicio (contenedor) | Imagen | Puerto | Usuario | Inicialización |
 |---|---|---|---|---|
-| `mysql` (`MySql`) | `mysql:8.0` | **`3307`** → 3306 | `scatteredUser` / `scatteredPassword` (root: `scatteredRootPassword`) | `tools/mysql/init.sql`: tabla `Products(Id, Name, Description)` + 3 filas |
-| `mongodb` (`MongoDb`) | `mongo:latest` | `27017` | `scatteredUser` / `scatteredPassword` (root y usuario de `scattered`) | `tools/mongodb/mongo-init.js`: colección `Products` + 3 documentos con `Stock` y `Price` |
+| `mysql` (`MySql`) | `mysql:8.0` | **`3307`** → 3306 | `musaUser` / `musaPassword` (root: `musaRootPassword`) | `tools/mysql/init.sql`: tabla `Products(Id, Name, Description)` + 3 filas |
+| `mongodb` (`MongoDb`) | `mongo:latest` | `27017` | `musaUser` / `musaPassword` (root y usuario de `musa`) | `tools/mongodb/mongo-init.js`: colección `Products` + 3 documentos con `Stock` y `Price` |
 
 - El puerto de MySQL es `3307` porque, según el comentario del original, el autor tenía el 3306 ocupado.
 - Los scripts de `docker-entrypoint-initdb.d` **solo se ejecutan la primera vez**, con el volumen de datos vacío. Si el contenedor ya existía, se conservan sus datos.
@@ -113,7 +113,7 @@ private static async Task<string> GetConnectionString(IServiceProvider servicePr
 
 ### 3. Products en tres procesos
 
-**`Products.Api.Write`** (`:50320`, antes `Scattered.Services.Products`) — los comandos:
+**`Products.Api.Write`** (`:50320`, antes `Musa.Services.Products`) — los comandos:
 
 | Endpoint | Caso de uso | Qué hace |
 |---|---|---|
@@ -169,10 +169,10 @@ Así `ProductUpdatedHandler` recibe `IProductsReadStore` e `IIntegrationMessageP
 
 ### 5. Primer test de API
 
-`Scattered.Tests.Services.Subscriptions.ApiTests` levanta la API de Subscriptions en memoria con `WebApplicationFactory<Program>`, sustituye `IIntegrationMessagePublisher` por un `FakeIntegrationPublisher` y comprueba que `POST /subscription` publica el DTO recibido. Para que funcione:
+`Musa.Tests.Services.Subscriptions.ApiTests` levanta la API de Subscriptions en memoria con `WebApplicationFactory<Program>`, sustituye `IIntegrationMessagePublisher` por un `FakeIntegrationPublisher` y comprueba que `POST /subscription` publica el DTO recibido. Para que funcione:
 
 - `Program.cs` de Subscriptions declara `public partial class Program { }`, porque las *top-level statements* generan una clase `Program` interna.
-- `DefaultScatteredWebApplication.Create` recibe `args` y llama a `WebApplication.CreateBuilder(args)`: es el *"issue with the api tests"* del segundo commit. Todos los `Program.cs` pasan a `Create(args, …)`.
+- `DefaultMusaWebApplication.Create` recibe `args` y llama a `WebApplication.CreateBuilder(args)`: es el *"issue with the api tests"* del segundo commit. Todos los `Program.cs` pasan a `Create(args, …)`.
 
 `SubscriptionController` deja de ser un `return true` y publica de verdad en `subscription.exchange`; el `record SubscriptionDto` duplicado del controller desaparece en favor del de `Subscriptions.Dtos`.
 
@@ -195,14 +195,14 @@ Así `ProductUpdatedHandler` recibe `IProductsReadStore` e `IIntegrationMessageP
 
 ```bash
 ./tools/local-development/up.sh          # contenedores + Vault (incluye secret/mysql y secret/mongodb) + Consul
-dotnet build Scattered.sln
+dotnet build Musa.sln
 P=src/Services/Products
-DOTNET_ROLL_FORWARD=Major dotnet run --project $P/Scattered.Services.Products.Api.Write/Scattered.Services.Products.Api.Write.csproj
-DOTNET_ROLL_FORWARD=Major dotnet run --project $P/Scattered.Services.Products.Api.Read
-DOTNET_ROLL_FORWARD=Major dotnet run --project $P/Scattered.Services.Products.Consumer
+DOTNET_ROLL_FORWARD=Major dotnet run --project $P/Musa.Services.Products.Api.Write/Musa.Services.Products.Api.Write.csproj
+DOTNET_ROLL_FORWARD=Major dotnet run --project $P/Musa.Services.Products.Api.Read
+DOTNET_ROLL_FORWARD=Major dotnet run --project $P/Musa.Services.Products.Consumer
 ```
 
-`Api.Write` necesita la ruta del `.csproj`: la carpeta conserva el `Scattered - Backup.Services.Products.csproj` heredado del capítulo 1. Si RabbitMQ ya estaba corriendo, reinícialo (`docker restart rabbitmq`) para que cree `products.exchange` y sus colas.
+`Api.Write` necesita la ruta del `.csproj`: la carpeta conserva el `Musa - Backup.Services.Products.csproj` heredado del capítulo 1. Si RabbitMQ ya estaba corriendo, reinícialo (`docker restart rabbitmq`) para que cree `products.exchange` y sus colas.
 
 ```bash
 # Leer (MongoDB)
@@ -218,12 +218,12 @@ curl -k https://localhost:50321/product/2
 
 | Qué | Dónde |
 |---|---|
-| MySQL | `docker exec -it MySql mysql -uscatteredUser -pscatteredPassword scattered -e 'select * from Products'` |
-| MongoDB | `docker exec -it MongoDb mongosh -u scatteredUser -p scatteredPassword --eval 'db.getSiblingDB("scattered").Products.find()'` |
+| MySQL | `docker exec -it MySql mysql -umusaUser -pmusaPassword musa -e 'select * from Products'` |
+| MongoDB | `docker exec -it MongoDb mongosh -u musaUser -p musaPassword --eval 'db.getSiblingDB("musa").Products.find()'` |
 | Colas de Products | http://localhost:15672 → *Queues* → `product-domain-queue`, `product-queue` |
-| Test de API | `dotnet test src/Tests/Services/Subscriptions/Scattered.Tests.Services.Subscriptions.ApiTests` (necesita Consul; ver [Particularidades](#particularidades)) |
+| Test de API | `dotnet test src/Tests/Services/Subscriptions/Musa.Tests.Services.Subscriptions.ApiTests` (necesita Consul; ver [Particularidades](#particularidades)) |
 
-Para detener todo: `pkill -f 'Scattered\.(API|Services)'` y `docker compose stop`.
+Para detener todo: `pkill -f 'Musa\.(API|Services)'` y `docker compose stop`.
 
 ## Flujo end to end (`features/flow7`)
 
@@ -255,7 +255,7 @@ curl -k -X POST https://localhost:7283/subscribe -H 'Content-Type: application/j
 curl -k -X POST https://localhost:50420/subscription -H 'Content-Type: application/json' -d '{"email":"directo@example.com"}'
 curl -k -X POST https://localhost:7283/order-ms/order -H 'Content-Type: application/json' -d '{…}'
 # 13. Test de API
-dotnet test src/Tests/Services/Subscriptions/Scattered.Tests.Services.Subscriptions.ApiTests
+dotnet test src/Tests/Services/Subscriptions/Musa.Tests.Services.Subscriptions.ApiTests
 ```
 
 ### Qué ocurre en cada parte
@@ -271,7 +271,7 @@ dotnet test src/Tests/Services/Subscriptions/Scattered.Tests.Services.Subscripti
 | 7 | Reiniciar Products.Consumer | — | — | El mensaje del 10 vuelve a `ready` y se reentrega | **Falla otra vez** → otra vez `unacked`. Nunca llega a `product-domain-queue.dead-letter` | — |
 | 8 | `GET :7283/product-ms/product/1` · `POST :7283/product-ms/product` | **`404`** · `201` | Inserta | — | — | El gateway apunta a la API de **escritura**: crear funciona, leer no |
 | 9 | `GET :50321/product/999` | **`500`** `NullReferenceException` | — | — | — | Un producto inexistente no da 404 |
-| 10 | `POST :7283/subscribe` | `200` | — | Igual que antes, pero **con `ScatteredAdmin`**: no se crean usuarios `token-…` (6 → 6) | — | Subscriptions.Consumer: `… successfully subscribed. y la dependencia es 1` |
+| 10 | `POST :7283/subscribe` | `200` | — | Igual que antes, pero **con `MusaAdmin`**: no se crean usuarios `token-…` (6 → 6) | — | Subscriptions.Consumer: `… successfully subscribed. y la dependencia es 1` |
 | 11 | `POST :50420/subscription` (API de Subscriptions) | **`500`** sin token (`please specify the VAULT-TOKEN env_var`); `200 true` con `VAULT-TOKEN` | — | Con token: llega a `subscription.exchange` **sin clave de enrutado** → ninguna cola lo recibe | — | El consumer no procesa nada |
 | 12 | `POST /order-ms/order` + `GET` | `202` · `200` | — | `order-queue` | — | Orders.Consumer: `Order 86f2a60e-… created` |
 | 13 | `dotnet test` de Subscriptions | **Falla**: la API responde 500 (`PipeWriter.UnflushedBytes`, ver [Particularidades](#particularidades)). Con Consul parado falla antes: `Connection refused (localhost:8500)` | — | — | — | — |
@@ -322,7 +322,7 @@ dotnet test src/Tests/Services/Subscriptions/Scattered.Tests.Services.Subscripti
 - **Más `BuildServiceProvider()` y `.Result`**: en `AddHandlersInAssembly`, en `AddMySqlDbContext` (en cada petición) y en `MongoDbConnectionProvider`.
 - **`AddMongoDbConnectionProvider<T>()`** de `Shared.Databases.MongoDb` lanza `NotImplementedException("#20")`; la implementación real vive en `Setup`.
 - **`IStockApi` / `IWarehouseApi`** son interfaces con implementación por defecto y una clase vacía, `ProductsDependencyFakeType`, para el contenedor.
-- **`Products.Api.Read`** deja un `ProductController` comentado entero, y **`Products.Api.Write`** hereda el `Scattered - Backup.Services.Products.csproj` del capítulo 1.
+- **`Products.Api.Read`** deja un `ProductController` comentado entero, y **`Products.Api.Write`** hereda el `Musa - Backup.Services.Products.csproj` del capítulo 1.
 - **`product-queue`** acumula mensajes de integración que nadie consume.
 - **Vulnerabilidades transitivas**: `MySql.EntityFrameworkCore` 6.0.0 arrastra `System.Drawing.Common` 4.7.0 (crítica) y `Microsoft.Extensions.Caching.Memory` 6.0.1; `MongoDB.Driver` arrastra `SharpCompress` 0.30.1 y `Snappier` 1.0.0. No rompen la compilación (en `net6.0` NuGet solo audita las dependencias directas).
 - Siguen los problemas de los capítulos anteriores. La fuga de conexiones crece con un consumer más: más de 460 conexiones en unos minutos.
@@ -331,7 +331,7 @@ dotnet test src/Tests/Services/Subscriptions/Scattered.Tests.Services.Subscripti
 
 - **`MongoDB.Driver` 2.15.0 → 2.19.0 (cambio propio).** La 2.15.0 tiene una vulnerabilidad alta ([GHSA-7j9m-j397-g4wx](https://github.com/advisories/GHSA-7j9m-j397-g4wx), CVE-2022-48282, deserialización de datos no confiables) y, con `TreatWarningsAsErrors`, el aviso `NU1903` rompe la compilación. La 2.19.0 es la primera versión corregida y la que usa el `main` del original. Funciona con el MongoDB 9 de `mongo:latest`.
 - **`DependencyInjection.Abstractions` como paquete (cambio propio).** Los dos `.csproj` de `Shared.Databases` referencian la DLL por ruta: `..\..\..\..\..\..\Program Files\dotnet\shared\Microsoft.AspNetCore.App\6.0.3\…`, que solo existe en el Windows del autor. En macOS, `Shared.Databases.MongoDb` no compila (`IServiceCollection` no existe) y `MySql` da el aviso `MSB3245`. Se sustituye por `PackageReference Microsoft.Extensions.DependencyInjection.Abstractions 6.0.0`, que es como lo corrige el propio original en el capítulo 9 (`66a0e62`).
-- **`tools/consul/config.sh` adaptado (cambio propio).** El script de Scattered usa la API HTTP desde el [capítulo 6](flow5.md#particularidades); se le añaden los mismos registros que el original (`MySql`, `MongoDb`, `ProductsApiWrite`, `ProductsApiRead`). El original corrige en este commit los puertos cruzados de Orders y Products, que Scattered ya tenía bien. `ProductsApi` queda registrado de capítulos anteriores en un Consul que no se recrea.
+- **`tools/consul/config.sh` adaptado (cambio propio).** El script de Musa usa la API HTTP desde el [capítulo 6](flow5.md#particularidades); se le añaden los mismos registros que el original (`MySql`, `MongoDb`, `ProductsApiWrite`, `ProductsApiRead`). El original corrige en este commit los puertos cruzados de Orders y Products, que Musa ya tenía bien. `ProductsApi` queda registrado de capítulos anteriores en un Consul que no se recrea.
 - **El test de API no pasa en este equipo.** Solo está instalado el runtime de .NET 10 y los proyectos `net6.0` se ejecutan con `DOTNET_ROLL_FORWARD=Major`. ASP.NET Core 10 escribe el JSON con `PipeWriter.UnflushedBytes`, que el `TestServer` de `Microsoft.AspNetCore.Mvc.Testing` 6.0.2 no implementa, y la API responde 500 (*"The PipeWriter 'ResponseBodyPipeWriter' does not implement PipeWriter.UnflushedBytes"*). Con el runtime de .NET 6 instalado debería pasar. El código del test se mantiene como en el original.
 - **`MySql` y `MongoDb` compartidos con `main`.** Tienen la misma configuración (imagen, usuario, base, scripts montados), así que `docker compose up -d` los reutiliza con sus datos. Por eso no se volvieron a ejecutar `init.sql` ni `mongo-init.js`, y había productos de pruebas anteriores. Para partir de la semilla: `docker compose rm -sfv mysql mongodb && docker compose up -d mysql mongodb` (borra sus datos).
 - **`definitions.json` inválido pero aceptado.** Se mantiene la coma sobrante del original porque RabbitMQ 3.9 lo carga sin error (8 colas, `products.exchange` y sus dos enlaces).

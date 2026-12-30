@@ -23,7 +23,7 @@ correr() {   # $1 nombre, resto: comando
   if [ $codigo -eq 0 ]; then resumen="$resumen  OK     $nombre: $linea\n"; else resumen="$resumen  FALLA  $nombre: $linea\n"; fallas=$((fallas+1)); fi
 }
 correr "No disrupción (100 flujos)"         "$DIR/flujos.sh"
-correr "Pruebas unitarias"                  dotnet test Scattered.sln --no-build -nologo
+correr "Pruebas unitarias"                  dotnet test Musa.sln --no-build -nologo
 correr "Memoria (núcleo ≤ 3 GB)"            "$DIR/memoria.sh"
 correr "Datos fieles por tabla"             "$DIR/datos.sh"
 correr "Datos fieles: 89 ejercicios"        "$DIR/ejercicios.sh"

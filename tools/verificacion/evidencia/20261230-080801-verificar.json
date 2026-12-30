@@ -1,0 +1,46 @@
+{
+ "herramienta": "verificar",
+ "fecha_utc": "2026-12-30T08:08:01Z",
+ "commit": "611059f",
+ "rama": "features/musa-v2",
+ "arbol_limpio": false,
+ "dotnet_sdk": "11.0.101",
+ "resultado": "OK",
+ "funciones": [
+  {
+   "nombre": "No disrupción (100 flujos)",
+   "ok": true,
+   "resultado": "Resultado: 100/100 OK"
+  },
+  {
+   "nombre": "Pruebas unitarias",
+   "ok": true,
+   "resultado": "146/146 pruebas en 8 proyectos"
+  },
+  {
+   "nombre": "Memoria (núcleo ≤ 3 GB)",
+   "ok": true,
+   "resultado": "Resultado: OK, el núcleo usa 2854.8 de 3072 MiB; los procesos .NET, 2010 de 2560"
+  },
+  {
+   "nombre": "Datos fieles por tabla",
+   "ok": true,
+   "resultado": "Resultado: 16/16 tablas iguales a la referencia"
+  },
+  {
+   "nombre": "Datos fieles: 89 ejercicios",
+   "ok": true,
+   "resultado": "Resultado: 89/89 iguales (musa_referencia contra musa_reportes)"
+  },
+  {
+   "nombre": "Fronteras de contexto",
+   "ok": true,
+   "resultado": "Resultado: 41/41 comprobaciones como se esperaba"
+  },
+  {
+   "nombre": "Cada regla con su prueba",
+   "ok": true,
+   "resultado": "Resultado: 29/29 reglas activas con prueba"
+  }
+ ]
+}

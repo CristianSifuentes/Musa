@@ -1,6 +1,6 @@
 <Project>
   <!--
-    Versiones de TODOS los paquetes en un solo lugar (gestión central de NuGet, paso 1.2 de Scattered v2). Cada .csproj dice QUÉ
+    Versiones de TODOS los paquetes en un solo lugar (gestión central de NuGet, paso 1.2 de Musa v2). Cada .csproj dice QUÉ
     paquete usa; este archivo dice CON QUÉ VERSIÓN. Donde dos proyectos pedían versiones distintas se tomó la más alta que ya
     existía (no se sube nada todavía: eso es el paso 1.4). Las que están en preview, alpha o beta vienen así del original.
   -->

@@ -23,7 +23,7 @@ Progreso: [1](flow1.md) · [2](flow2.md) · **3–4** · [5](flow4.md) · [6](fl
 | Artículos | [Patrón productor-consumidor](https://www.netmentor.es/entrada/patron-productor-consumidor) · [RabbitMQ](https://www.netmentor.es/entrada/rabbitmq-comunicacion-asincrona) |
 | Cambios propios | Usuario de RabbitMQ declarado en `tools/rabbitmq/definitions.json` (ver [Particularidades](#particularidades)) |
 
-Para ver el diff completo en Scattered: `git diff features/flow2 features/flow3 -- src tools docker-compose.yaml`.
+Para ver el diff completo en Musa: `git diff features/flow2 features/flow3 -- src tools docker-compose.yaml`.
 
 ## Resumen
 
@@ -52,24 +52,24 @@ El cliente recibe `200` en cuanto el mensaje está en RabbitMQ, **no** cuando se
 docker-compose.yaml                              RabbitMQ 3.9 con usuario, config y topología
 tools/rabbitmq/                                  NUEVO: rabbitmq.config + definitions.json
 docs/communication/Readme.md                     NUEVO: documentación de Shared.Communication (del original)
-Scattered.sln                                    + 5 proyectos
+Musa.sln                                    + 5 proyectos
 src/
-├── Api/Public/Scattered.API.Public
+├── Api/Public/Musa.API.Public
 │   ├── Program.cs                               + publisher + endpoint POST /subscribe
 │   ├── appsettings.json                         + sección Bus:RabbitMQ (exchange de publicación)
 │   └── .csproj                                  + referencia a Subscriptions.Dtos
 ├── Services/
 │   ├── Orders/…/Controllers/OrderController.cs  GetOrder publica un mensaje (⚠ roto, ver abajo)
 │   └── Subscriptions/
-│       ├── Scattered.Services.Subscriptions.Dtos       NUEVO: contrato SubscriptionDto / UnSubscriptionDto
-│       └── Scattered.Services.Subscriptions.Consumer   NUEVO: proceso que consume la cola
+│       ├── Musa.Services.Subscriptions.Dtos       NUEVO: contrato SubscriptionDto / UnSubscriptionDto
+│       └── Musa.Services.Subscriptions.Consumer   NUEVO: proceso que consume la cola
 └── Shared/
-    ├── Scattered.Shared.Serialization           NUEVO: ISerializer (Newtonsoft + System.Text.Json)
+    ├── Musa.Shared.Serialization           NUEVO: ISerializer (Newtonsoft + System.Text.Json)
     ├── Shared.Communication/
-    │   ├── Scattered.Shared.Communication          NUEVO: abstracciones (mensajes, publisher, consumer, handlers)
-    │   └── Scattered.Shared.Communication.RabbitMQ NUEVO: implementación con RabbitMQ.Client
-    ├── Scattered.Shared.Setup                   + ServiceBus.cs, referencias, GlobalUsings
-    └── Scattered.Shared.Api                     + AddSerializer() en el arranque común
+    │   ├── Musa.Shared.Communication          NUEVO: abstracciones (mensajes, publisher, consumer, handlers)
+    │   └── Musa.Shared.Communication.RabbitMQ NUEVO: implementación con RabbitMQ.Client
+    ├── Musa.Shared.Setup                   + ServiceBus.cs, referencias, GlobalUsings
+    └── Musa.Shared.Api                     + AddSerializer() en el arranque común
 ```
 
 ### 1. Infraestructura: RabbitMQ con topología predefinida
@@ -81,8 +81,8 @@ src/
 +    image: rabbitmq:3.9-management-alpine
      container_name: rabbitmq
 +    environment:
-+        - RABBITMQ_DEFAULT_USER=ScatteredAdmin
-+        - RABBITMQ_DEFAULT_PASS=ScatteredPass
++        - RABBITMQ_DEFAULT_USER=MusaAdmin
++        - RABBITMQ_DEFAULT_PASS=MusaPass
      ports:
          - 5672:5672      # AMQP: lo usan las aplicaciones
          - 15672:15672    # UI de administración
@@ -109,9 +109,9 @@ src/
 
 El gateway no conoce la cola de Subscriptions: publica en **su** exchange (`api.public.exchange`) y es RabbitMQ quien enruta. Si mañana otro servicio quiere enterarse de las suscripciones, basta con añadir un binding, sin tocar el gateway.
 
-### 2. `Scattered.Shared.Communication`: la abstracción (sin RabbitMQ)
+### 2. `Musa.Shared.Communication`: la abstracción (sin RabbitMQ)
 
-Proyecto nuevo que define *qué* es publicar y consumir, sin saber *con qué*. Es lo que hace a Scattered *vendor free*.
+Proyecto nuevo que define *qué* es publicar y consumir, sin saber *con qué*. Es lo que hace a Musa *vendor free*.
 
 | Archivo | Qué define |
 |---|---|
@@ -134,7 +134,7 @@ Proyecto nuevo que define *qué* es publicar y consumir, sin saber *con qué*. E
 
 Un servicio que quiera publicar solo ve `IIntegrationMessagePublisher.Publish(objeto)`. No sabe que existe RabbitMQ.
 
-### 3. `Scattered.Shared.Communication.RabbitMQ`: la implementación
+### 3. `Musa.Shared.Communication.RabbitMQ`: la implementación
 
 | Archivo | Qué hace |
 |---|---|
@@ -146,7 +146,7 @@ Un servicio que quiera publicar solo ve `IIntegrationMessagePublisher.Publish(ob
 
 Dependencia: `RabbitMQ.Client` 6.2.2.
 
-### 4. `Scattered.Shared.Serialization`
+### 4. `Musa.Shared.Serialization`
 
 `ISerializer` con dos motores: **Newtonsoft.Json** (con `TypeNameHandling.Auto`) para los bytes que viajan por RabbitMQ, y **System.Text.Json** para strings. Se registra en el arranque común:
 
@@ -155,9 +155,9 @@ Dependencia: `RabbitMQ.Client` 6.2.2.
 +builder.Services.AddSerializer();
 ```
 
-Así, todos los proyectos que usan `DefaultScatteredWebApplication` tienen `ISerializer` disponible.
+Así, todos los proyectos que usan `DefaultMusaWebApplication` tienen `ISerializer` disponible.
 
-### 5. `Scattered.Shared.Setup/ServiceBus.cs`: la fachada
+### 5. `Musa.Shared.Setup/ServiceBus.cs`: la fachada
 
 Lo único que los servicios llaman. Esconde que la implementación es RabbitMQ:
 
@@ -169,12 +169,12 @@ services.AddServiceBusDomainConsumer(configuration);
 services.AddHandlers(handlers);                            // registrar los handlers
 ```
 
-Además `Shared.Setup` pasa a referenciar `Serialization` y `Communication.RabbitMQ`, y `GlobalUsings.cs` añade `Scattered.Shared.Setup` y `Scattered.Shared.Serialization`.
+Además `Shared.Setup` pasa a referenciar `Serialization` y `Communication.RabbitMQ`, y `GlobalUsings.cs` añade `Musa.Shared.Setup` y `Musa.Shared.Serialization`.
 
 ### 6. El productor: `POST /subscribe` en el gateway público
 
 ```diff
- WebApplication app = DefaultScatteredWebApplication.Create(webappBuilder =>
+ WebApplication app = DefaultMusaWebApplication.Create(webappBuilder =>
  {
      webappBuilder.Services.AddReverseProxy()
          .LoadFromConfig(webappBuilder.Configuration.GetSection("ReverseProxy"));
@@ -196,8 +196,8 @@ Además `Shared.Setup` pasa a referenciar `Serialization` y `Communication.Rabbi
 "Bus": {
   "RabbitMQ": {
     "Hostname": "localhost",
-    "Username": "ScatteredAdmin",
-    "Password": "ScatteredPass",
+    "Username": "MusaAdmin",
+    "Password": "MusaPass",
     "Publisher": { "IntegrationExchange": "api.public.exchange" }
   }
 }
@@ -206,12 +206,12 @@ Además `Shared.Setup` pasa a referenciar `Serialization` y `Communication.Rabbi
 - La suscripción **no** pasa por YARP hacia el microservicio Subscriptions: el gateway la convierte en un mensaje. Por eso en el capítulo 2 Subscriptions no tenía ruta.
 - El gateway referencia `Subscriptions.Dtos` para conocer el contrato `SubscriptionDto(string Email)`.
 
-### 7. El consumidor: `Scattered.Services.Subscriptions.Consumer`
+### 7. El consumidor: `Musa.Services.Subscriptions.Consumer`
 
 Proyecto web nuevo (`:7073` HTTPS / `:5073` HTTP) cuyo trabajo real ocurre en segundo plano.
 
 ```csharp
-WebApplication app = DefaultScatteredWebApplication.Create(x =>
+WebApplication app = DefaultMusaWebApplication.Create(x =>
 {
     x.Services.AddHandlers(new List<IMessageHandler>()
     {
@@ -231,7 +231,7 @@ WebApplication app = DefaultScatteredWebApplication.Create(x =>
 
 Los handlers se crean con `new` y se pasan como lista: no reciben dependencias por inyección (el original lo marca como pendiente, `#8`).
 
-### 8. `Scattered.Services.Subscriptions.Dtos`
+### 8. `Musa.Services.Subscriptions.Dtos`
 
 Proyecto de contratos compartido entre productor (gateway) y consumidor:
 
@@ -260,7 +260,7 @@ Es un ejemplo a medias del original: `Program.cs` de Orders **no** registra el p
 
 ### 10. Solución
 
-`Scattered.sln` incorpora 5 proyectos: `Subscriptions.Consumer`, `Subscriptions.Dtos`, `Shared.Serialization`, `Shared.Communication` y `Shared.Communication.RabbitMQ`.
+`Musa.sln` incorpora 5 proyectos: `Subscriptions.Consumer`, `Subscriptions.Dtos`, `Shared.Serialization`, `Shared.Communication` y `Shared.Communication.RabbitMQ`.
 
 ## Lo que no cambia
 
@@ -274,16 +274,16 @@ Ahora hace falta Docker para RabbitMQ:
 
 ```bash
 docker compose up -d rabbitmq
-dotnet build Scattered.sln
-DOTNET_ROLL_FORWARD=Major dotnet run --project src/Api/Public/Scattered.API.Public
-DOTNET_ROLL_FORWARD=Major dotnet run --project src/Services/Subscriptions/Scattered.Services.Subscriptions.Consumer
+dotnet build Musa.sln
+DOTNET_ROLL_FORWARD=Major dotnet run --project src/Api/Public/Musa.API.Public
+DOTNET_ROLL_FORWARD=Major dotnet run --project src/Services/Subscriptions/Musa.Services.Subscriptions.Consumer
 ```
 
-Los demás servicios se arrancan igual que en el [capítulo 2](flow2.md#cómo-ejecutarla). Para detenerlos: `pkill -f 'Scattered\.(API|Services)'`; para RabbitMQ: `docker compose stop rabbitmq`.
+Los demás servicios se arrancan igual que en el [capítulo 2](flow2.md#cómo-ejecutarla). Para detenerlos: `pkill -f 'Musa\.(API|Services)'`; para RabbitMQ: `docker compose stop rabbitmq`.
 
 | Qué | Dónde |
 |---|---|
-| UI de RabbitMQ | http://localhost:15672 (usuario `ScatteredAdmin`, contraseña `ScatteredPass`) |
+| UI de RabbitMQ | http://localhost:15672 (usuario `MusaAdmin`, contraseña `MusaPass`) |
 | AMQP | `localhost:5672` |
 | Subscriptions.Consumer | https://localhost:7073/swagger |
 
@@ -293,7 +293,7 @@ En la UI, *Queues → subscription-queue* muestra los mensajes pendientes y los 
 
 > **Rama:** `features/flow3`, equivalente a [`03-04-Producers-consumers-RabbitMQ`](https://github.com/ElectNewt/Distribt/tree/03-04-Producers-consumers-RabbitMQ) del original (`0da6850`). Las respuestas y los casos límite de esta sección son los de esta rama.
 
-Ejecutado el 2026-11-18 con los 7 procesos arrancados (logs detallados como en el [capítulo 2](flow2.md#arrancar-con-logs-detallados), añadiendo `Scattered.Services.Subscriptions.Consumer`) y RabbitMQ en Docker.
+Ejecutado el 2026-11-18 con los 7 procesos arrancados (logs detallados como en el [capítulo 2](flow2.md#arrancar-con-logs-detallados), añadiendo `Musa.Services.Subscriptions.Consumer`) y RabbitMQ en Docker.
 
 ### Las llamadas
 
@@ -302,12 +302,12 @@ Ejecutado el 2026-11-18 con los 7 procesos arrancados (logs detallados como en e
 curl -k -X POST https://localhost:7283/subscribe -H 'Content-Type: application/json' -d '{"email":"cliente@example.com"}'
 
 # 2–3. Con el consumer parado, los mensajes esperan en la cola; al arrancarlo se procesan
-pkill -f 'Scattered\.Services\.Subscriptions\.Consumer'
+pkill -f 'Musa\.Services\.Subscriptions\.Consumer'
 curl -k -X POST https://localhost:7283/subscribe -H 'Content-Type: application/json' -d '{"email":"ana@example.com"}'
 curl -k -X POST https://localhost:7283/subscribe -H 'Content-Type: application/json' -d '{"email":"luis@example.com"}'
-curl -s -u ScatteredAdmin:ScatteredPass -H 'content-type: application/json' -X POST \
+curl -s -u MusaAdmin:MusaPass -H 'content-type: application/json' -X POST \
   http://localhost:15672/api/queues/%2F/subscription-queue/get -d '{"count":1,"ackmode":"ack_requeue_true","encoding":"auto"}'
-DOTNET_ROLL_FORWARD=Major dotnet run --project src/Services/Subscriptions/Scattered.Services.Subscriptions.Consumer
+DOTNET_ROLL_FORWARD=Major dotnet run --project src/Services/Subscriptions/Musa.Services.Subscriptions.Consumer
 
 # 4. Baja: publicar a mano un UnSubscriptionDto (properties.type = IntegrationMessage`1[[...UnSubscriptionDto...]])
 #    desde la UI (Exchanges → subscription.exchange → Publish message) o con POST /api/exchanges/%2F/subscription.exchange/publish
@@ -387,7 +387,7 @@ Visto desde la UI de RabbitMQ (*Get messages*, sin consumirlo):
 ```text
 exchange        = api.public.exchange
 routing_key     = subscription
-properties.type = Scattered.Shared.Communication.Messages.IntegrationMessage`1[[Scattered.Services.Subscriptions.Dtos.SubscriptionDto, Scattered.Services.Subscriptions.Dtos]], Scattered.Shared.Communication
+properties.type = Musa.Shared.Communication.Messages.IntegrationMessage`1[[Musa.Services.Subscriptions.Dtos.SubscriptionDto, Musa.Services.Subscriptions.Dtos]], Musa.Shared.Communication
 delivery_mode   = 2   (persistente: sobrevive a un reinicio de RabbitMQ)
 payload         = {"Content":{"Email":"ana@example.com"},
                    "Metadata":{"CorrelationId":"060c68a7-…","CreatedUtc":"2026-11-18T21:00:34.96Z"},
@@ -414,8 +414,8 @@ Se replican tal cual para ser fieles al curso. Ninguno impide seguir el capítul
 
 ```text
 System.InvalidOperationException: Unable to resolve service for type
-'Scattered.Shared.Communication.Publisher.Integration.IIntegrationMessagePublisher'
-while attempting to activate 'Scattered.Services.Orders.Controllers.OrderController'.
+'Musa.Shared.Communication.Publisher.Integration.IIntegrationMessagePublisher'
+while attempting to activate 'Musa.Services.Orders.Controllers.OrderController'.
 ```
 
 En el original sigue así al menos hasta el capítulo 6. Arreglarlo exige registrar el publisher en Orders **y** un exchange donde publicar, que `definitions.json` todavía no tiene.
@@ -431,7 +431,7 @@ En el original sigue así al menos hasta el capítulo 6. Arreglarlo exige regist
 | +10 s | 32 | 31 |
 | +15 s | 37 | 36 |
 
-Funciona porque RabbitMQ reparte cada mensaje a uno de esos consumidores, todos del mismo proceso, pero las conexiones crecen sin límite mientras el proceso vive. El código lo marca con `#5` y `#6`. Sigue igual en el `main` del original y en el de Scattered.
+Funciona porque RabbitMQ reparte cada mensaje a uno de esos consumidores, todos del mismo proceso, pero las conexiones crecen sin límite mientras el proceso vive. El código lo marca con `#5` y `#6`. Sigue igual en el `main` del original y en el de Musa.
 
 ### 3. Si RabbitMQ no está al arrancar, el consumer muere en silencio
 
@@ -454,7 +454,7 @@ Si RabbitMQ se cae **después** de arrancar, las conexiones que ya existían se 
 
 ## Particularidades
 
-- **Usuario declarado en `definitions.json` (cambio propio).** Con la imagen `rabbitmq:3.9-management-alpine` actual, cuando hay definiciones que cargar RabbitMQ no crea el usuario por defecto (*"Will not seed default virtual host and user: have definitions to load"*), y como el `definitions.json` original tenía `"users": []`, el broker arrancaba **sin usuarios**: ni la UI ni las aplicaciones podían conectarse (`Login failed`). Se añade `ScatteredAdmin` (hash SHA-256 con sal, `administrator`) y sus permisos sobre `/`. Las variables `RABBITMQ_DEFAULT_*` se mantienen por fidelidad, aunque no tienen efecto. El original lo resolvió más tarde (junio de 2022) pasando a `rabbitmq.conf` con `default_user` y a la imagen 3.8.34, que es lo que usa `main`.
+- **Usuario declarado en `definitions.json` (cambio propio).** Con la imagen `rabbitmq:3.9-management-alpine` actual, cuando hay definiciones que cargar RabbitMQ no crea el usuario por defecto (*"Will not seed default virtual host and user: have definitions to load"*), y como el `definitions.json` original tenía `"users": []`, el broker arrancaba **sin usuarios**: ni la UI ni las aplicaciones podían conectarse (`Login failed`). Se añade `MusaAdmin` (hash SHA-256 con sal, `administrator`) y sus permisos sobre `/`. Las variables `RABBITMQ_DEFAULT_*` se mantienen por fidelidad, aunque no tienen efecto. El original lo resolvió más tarde (junio de 2022) pasando a `rabbitmq.conf` con `default_user` y a la imagen 3.8.34, que es lo que usa `main`.
 - **RabbitMQ 3.9 está fuera de soporte.** Su log lo avisa (*"This release series has reached end of life"*). Se mantiene por fidelidad al capítulo.
 - **El contenedor `rabbitmq` es el mismo que el de `main`.** Ambos usan `container_name: rabbitmq` con configuraciones distintas. Al cambiar de rama, `docker compose up -d --force-recreate rabbitmq` lo recrea con la configuración de la rama actual. El aviso *"Found orphan containers (graylog, vault, …)"* viene de los contenedores de `main` y se puede ignorar.
 - **Paquetes de 2022 con vulnerabilidades transitivas.** `dotnet list package --vulnerable --include-transitive` señala `System.Text.Json` 6.0.0, `System.Net.Http` 4.3.0, `Newtonsoft.Json` 11.0.2 (arrastrado por `Microsoft.AspNetCore.Mvc` 2.2.0 en `Shared.Communication`) y `Swashbuckle.AspNetCore.SwaggerUI` 6.1.5, entre otros. No rompen la compilación porque en `net6.0` NuGet solo audita las dependencias directas. `main` los actualiza; aquí se mantienen por fidelidad.

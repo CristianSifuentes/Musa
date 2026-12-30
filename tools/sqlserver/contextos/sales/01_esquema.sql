@@ -4,8 +4,8 @@
 --   D8   OrderId is an integer assigned by Sales, keeping 1–200 from the history. Not IDENTITY: the id travels in the
 --        event and the projection copies it (rebuilding from the events gives the same ids). New ids come from the
 --        sequences, which start after the history. Same for OrderLineId.
---   D14  Status uses Scattered's states, in English, Cancelled included. Reportes keeps Musa's text (Pedidos.Estado).
---   D15  Counter and online: BranchId and EmployeeId both or neither. Delivery address (Scattered's DeliveryDetails:
+--   D14  Status uses Musa's states, in English, Cancelled included. Reportes keeps Musa's text (Pedidos.Estado).
+--   D15  Counter and online: BranchId and EmployeeId both or neither. Delivery address (Musa's DeliveryDetails:
 --        Street, City, Country) in three columns at the end: all three or none, and required online.
 --   D3   No FKs to other contexts (CustomerId, BranchId, EmployeeId, ProductId); validated with local copies (D4).
 --   D16  A NEW order's total comes from its lines: Sales enforces it when creating the order (a rule across rows does not

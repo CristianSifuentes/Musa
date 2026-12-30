@@ -1,6 +1,6 @@
 # Verificación de no disrupción
 
-La **línea base** de Scattered v2 (paso 1.1 del [plan](../../docs/musa-v2/README.md)): **100 comprobaciones** de punta a punta sobre los flujos que hoy funcionan en `integration-flow`. Cada paso de la migración al dominio Musa tiene que dejarlas en verde, hasta que un flujo se retire a propósito y su comprobación se quite en el mismo commit.
+La **línea base** de Musa v2 (paso 1.1 del [plan](../../docs/musa-v2/README.md)): **100 comprobaciones** de punta a punta sobre los flujos que hoy funcionan en `integration-flow`. Cada paso de la migración al dominio Musa tiene que dejarlas en verde, hasta que un flujo se retire a propósito y su comprobación se quite en el mismo commit.
 
 ```bash
 tools/verificacion/levantar.sh   # infraestructura núcleo + Vault/Consul + compila + los 10 servicios con su log

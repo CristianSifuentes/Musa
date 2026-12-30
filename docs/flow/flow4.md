@@ -23,21 +23,21 @@ Progreso: [1](flow1.md) · [2](flow2.md) · [3–4](flow3.md) · **5** · [6](fl
 | Artículo | [Gestión de credenciales con Vault](https://www.netmentor.es/entrada/gestion-credenciales-vault) |
 | Cambios propios | Imagen `hashicorp/vault`, carpeta `tools/local-development` bien escrita y scripts ejecutables (ver [Particularidades](#particularidades)) |
 
-Para ver el diff completo en Scattered: `git diff features/flow3 -- src tools docker-compose.yaml Scattered.sln`.
+Para ver el diff completo en Musa: `git diff features/flow3 -- src tools docker-compose.yaml Musa.sln`.
 
 ## Resumen
 
 ```text
                          ┌──────────── Vault (:8200, modo dev) ────────────┐
-                         │ secret/rabbitmq      KV: ScatteredAdmin / …       │
+                         │ secret/rabbitmq      KV: MusaAdmin / …       │
                          │ rabbitmq/ engine     crea usuarios bajo demanda   │
-                         │   └─ roles/scattered-role  (write + read)        │
+                         │   └─ roles/musa-role  (write + read)        │
                          └────────▲───────────────────────────▲────────────┘
             VAULT-TOKEN + GetRabbitMQCredentials   VAULT-TOKEN + Get<RabbitMQCredentials>("rabbitmq")
                  (credenciales dinámicas)                (secreto estático)
                                   │                           │
 Cliente ──POST /subscribe──▶ API Public (:7283)        Subscriptions.Consumer (:7073)
-                                  │ usuario token-xxxx         │ usuario ScatteredAdmin
+                                  │ usuario token-xxxx         │ usuario MusaAdmin
                                   ▼                           ▲
                          ┌──────────── RabbitMQ (:5672) ───────┴─────────┐
                          │ api.public.exchange → … → subscription-queue  │
@@ -52,9 +52,9 @@ El flujo de mensajes es el mismo del capítulo 3–4. Lo que cambia es **de dón
 docker-compose.yaml                         + servicio vault (modo dev, token raíz fijo)
 tools/vault/config.sh                       NUEVO: carga el secreto KV y configura el motor rabbitmq
 tools/local-development/up.sh               NUEVO: docker-compose up + config.sh
-Scattered.sln                               + Scattered.Shared.Secrets
+Musa.sln                               + Musa.Shared.Secrets
 src/
-├── Api/Public/Scattered.API.Public
+├── Api/Public/Musa.API.Public
 │   ├── appsettings.json                    − Username/Password  + SecretManager:VaultUrl
 │   ├── Properties/launchSettings.json      + VAULT-TOKEN
 │   └── Program.cs                          − un using (pasa a GlobalUsings)
@@ -65,9 +65,9 @@ src/
 │   ├── .csproj                             + enlaza GlobalUsings.cs de Setup
 │   └── Program.cs, Handler/*, Controllers/* − using que pasan a GlobalUsings
 └── Shared/
-    ├── Scattered.Shared.Secrets            NUEVO: ISecretManager + VaultSecretManager (VaultSharp)
-    ├── Scattered.Shared.Api                + AddVaultService() en el arranque común
-    ├── Scattered.Shared.Setup              ServiceBus.cs pide credenciales a Vault; + SecretManager.cs (sin uso)
+    ├── Musa.Shared.Secrets            NUEVO: ISecretManager + VaultSecretManager (VaultSharp)
+    ├── Musa.Shared.Api                + AddVaultService() en el arranque común
+    ├── Musa.Shared.Setup              ServiceBus.cs pide credenciales a Vault; + SecretManager.cs (sin uso)
     └── Shared.Communication/…RabbitMQ      RabbitMQSettings.Credentials + AddRabbitMQ(factory, …)
 ```
 
@@ -83,8 +83,8 @@ src/
       - 8200:8200
     environment:
       VAULT_ADDR: "http://127.0.0.1:8200"
-      VAULT_TOKEN: "vault-scattered-token"            # para usar la CLI dentro del contenedor
-      VAULT_DEV_ROOT_TOKEN_ID: "vault-scattered-token" # token raíz del modo dev
+      VAULT_TOKEN: "vault-musa-token"            # para usar la CLI dentro del contenedor
+      VAULT_DEV_ROOT_TOKEN_ID: "vault-musa-token" # token raíz del modo dev
     cap_add:
       - IPC_LOCK
     depends_on:
@@ -97,21 +97,21 @@ Sin `command`, la imagen arranca `vault server -dev`: un solo nodo, **almacenami
 
 ```bash
 # 1. Secreto estático (motor KV v2, montado por defecto en secret/)
-docker exec -it vault vault kv put secret/rabbitmq username=ScatteredAdmin password=ScatteredPass
+docker exec -it vault vault kv put secret/rabbitmq username=MusaAdmin password=MusaPass
 
 # 2. Credenciales dinámicas (motor rabbitmq)
 docker exec -it vault vault secrets enable rabbitmq
 docker exec -it vault vault write rabbitmq/config/connection \
-    connection_uri="http://rabbitmq:15672" username="ScatteredAdmin" password="ScatteredPass"
-docker exec -it vault vault write rabbitmq/roles/scattered-role \
+    connection_uri="http://rabbitmq:15672" username="MusaAdmin" password="MusaPass"
+docker exec -it vault vault write rabbitmq/roles/musa-role \
     vhosts='{"/":{"write": ".*", "read": ".*"}}'
 ```
 
-En la parte 2, Vault usa la **API de gestión** de RabbitMQ (`rabbitmq:15672`, por la red de Docker Compose) con el usuario administrador para crear y borrar usuarios. El rol `scattered-role` define qué permisos tendrá cada usuario creado: `write` y `read` sobre todo el vhost `/`, sin `configure`. Basta para publicar en exchanges que ya existen, pero no para declarar exchanges ni colas.
+En la parte 2, Vault usa la **API de gestión** de RabbitMQ (`rabbitmq:15672`, por la red de Docker Compose) con el usuario administrador para crear y borrar usuarios. El rol `musa-role` define qué permisos tendrá cada usuario creado: `write` y `read` sobre todo el vhost `/`, sin `configure`. Basta para publicar en exchanges que ya existen, pero no para declarar exchanges ni colas.
 
 **`tools/local-development/up.sh`** (nuevo) junta los dos pasos: `docker-compose up -d`, espera 10 segundos y ejecuta `config.sh`.
 
-### 2. `Scattered.Shared.Secrets`: el cliente de Vault
+### 2. `Musa.Shared.Secrets`: el cliente de Vault
 
 Proyecto nuevo con `VaultSharp` 1.7.0.4 y `Microsoft.Extensions.Options.ConfigurationExtensions` 6.0.0.
 
@@ -180,7 +180,7 @@ public static void AddRabbitMQ(this IServiceCollection serviceCollection,
 ```csharp
 // Gateway (publicador de integración): credenciales dinámicas del motor rabbitmq
 serviceCollection.AddRabbitMQ(GetRabbitMqSecretCredentialsfromRabbitMQEngine, configuration);
-    // → secretManager.GetRabbitMQCredentials("scattered-role")
+    // → secretManager.GetRabbitMQCredentials("musa-role")
 
 // Consumer de integración y publicador/consumer de dominio: secreto estático KV
 serviceCollection.AddRabbitMQ(GetRabbitMqSecretCredentials, configuration);
@@ -192,13 +192,13 @@ El comentario del original lo explica: KV es la opción por defecto, y el motor 
 | Proceso | Motor | Usuario en RabbitMQ | Cuándo lo pide |
 |---|---|---|---|
 | API Public (publica) | `rabbitmq` (dinámico) | `token-<uuid>`, creado por Vault, caduca a las 768 h | En la **primera publicación** |
-| Subscriptions.Consumer | `secret` (KV) | `ScatteredAdmin` | Al **arrancar** (el `HostedService` lo necesita enseguida) |
+| Subscriptions.Consumer | `secret` (KV) | `MusaAdmin` | Al **arrancar** (el `HostedService` lo necesita enseguida) |
 
 ### 5. Arranque común y `GlobalUsings`
 
-- **`DefaultScatteredWebApplication`** añade `builder.Services.AddVaultService(builder.Configuration)`, así que **los 7 procesos** registran el cliente de Vault. Solo lo usan los que se conectan a RabbitMQ; los demás no lo resuelven nunca y no necesitan token.
+- **`DefaultMusaWebApplication`** añade `builder.Services.AddVaultService(builder.Configuration)`, así que **los 7 procesos** registran el cliente de Vault. Solo lo usan los que se conectan a RabbitMQ; los demás no lo resuelven nunca y no necesitan token.
 - **`GlobalUsings.cs`** de Setup suma `Shared.Secrets` y los namespaces de `Shared.Communication` (`Consumer.Handler`, `Messages`, `Publisher.Integration`, `Publisher.Domain`). El consumer pasa a enlazarlo en su `.csproj`, y por eso desaparecen `using` de `Program.cs`, de los handlers y del controller.
-- **`SecretManager.cs`** (nuevo, en Setup): `AddSecretManager()`. Su propio comentario dice que **no se usa**, porque el registro ya está en `DefaultScatteredWebApplication`.
+- **`SecretManager.cs`** (nuevo, en Setup): `AddSecretManager()`. Su propio comentario dice que **no se usa**, porque el registro ya está en `DefaultMusaWebApplication`.
 
 ### 6. Configuración de los servicios
 
@@ -208,8 +208,8 @@ En **API Public** y **Subscriptions.Consumer**:
    "Bus": {
      "RabbitMQ": {
        "Hostname": "localhost",
--      "Username": "ScatteredAdmin",
--      "Password": "ScatteredPass",
+-      "Username": "MusaAdmin",
+-      "Password": "MusaPass",
        …
      }
    },
@@ -218,12 +218,12 @@ En **API Public** y **Subscriptions.Consumer**:
 +  },
 ```
 
-`launchSettings.json` (perfil HTTPS de cada uno) añade `"VAULT-TOKEN": "vault-scattered-token"`. Las credenciales salen de `appsettings`, pero el token raíz de Vault queda en el repositorio; el comentario del `docker-compose.yaml` avisa de que en producción ese mecanismo estaría prohibido.
+`launchSettings.json` (perfil HTTPS de cada uno) añade `"VAULT-TOKEN": "vault-musa-token"`. Las credenciales salen de `appsettings`, pero el token raíz de Vault queda en el repositorio; el comentario del `docker-compose.yaml` avisa de que en producción ese mecanismo estaría prohibido.
 
 ### 7. Otros
 
 - **API Private** suma dos `using` (`Shared.Communication.RabbitMQ`, `Shared.Secrets`) que no usa: no publica nada.
-- **`Scattered.sln`** incorpora `Scattered.Shared.Secrets`.
+- **`Musa.sln`** incorpora `Musa.Shared.Secrets`.
 
 ## Lo que no cambia
 
@@ -238,12 +238,12 @@ Ahora hacen falta RabbitMQ **y** Vault, y configurar Vault cada vez que arranca 
 
 ```bash
 ./tools/local-development/up.sh          # docker-compose up -d + tools/vault/config.sh
-dotnet build Scattered.sln
-DOTNET_ROLL_FORWARD=Major dotnet run --project src/Api/Public/Scattered.API.Public
-DOTNET_ROLL_FORWARD=Major dotnet run --project src/Services/Subscriptions/Scattered.Services.Subscriptions.Consumer
+dotnet build Musa.sln
+DOTNET_ROLL_FORWARD=Major dotnet run --project src/Api/Public/Musa.API.Public
+DOTNET_ROLL_FORWARD=Major dotnet run --project src/Services/Subscriptions/Musa.Services.Subscriptions.Consumer
 ```
 
-`dotnet run` aplica el perfil de `launchSettings.json`, que ya trae `VAULT-TOKEN`. Si se arranca de otra forma (por ejemplo, `--no-launch-profile`), hay que pasarlo con `env 'VAULT-TOKEN=vault-scattered-token' …`, porque el guion impide hacer `export VAULT-TOKEN=…` en bash o zsh.
+`dotnet run` aplica el perfil de `launchSettings.json`, que ya trae `VAULT-TOKEN`. Si se arranca de otra forma (por ejemplo, `--no-launch-profile`), hay que pasarlo con `env 'VAULT-TOKEN=vault-musa-token' …`, porque el guion impide hacer `export VAULT-TOKEN=…` en bash o zsh.
 
 `config.sh` usa `docker exec -it` y necesita una terminal interactiva (ver [Problemas heredados](#problemas-heredados-del-original)). Desde un script o una CI, ejecuta los mismos comandos sin `-it`:
 
@@ -253,12 +253,12 @@ sed 's/docker exec -it /docker exec /' tools/vault/config.sh | bash
 
 | Qué | Dónde |
 |---|---|
-| UI de Vault | http://localhost:8200 (método *Token*, `vault-scattered-token`) |
-| UI de RabbitMQ | http://localhost:15672 (`ScatteredAdmin` / `ScatteredPass`); en *Admin → Users* aparecen los usuarios `token-…` que crea Vault |
+| UI de Vault | http://localhost:8200 (método *Token*, `vault-musa-token`) |
+| UI de RabbitMQ | http://localhost:15672 (`MusaAdmin` / `MusaPass`); en *Admin → Users* aparecen los usuarios `token-…` que crea Vault |
 | Secreto KV | `docker exec vault vault kv get secret/rabbitmq` |
-| Credenciales emitidas | `docker exec vault vault list sys/leases/lookup/rabbitmq/creds/scattered-role` |
+| Credenciales emitidas | `docker exec vault vault list sys/leases/lookup/rabbitmq/creds/musa-role` |
 
-Para detener todo: `pkill -f 'Scattered\.(API|Services)'` y `docker compose stop`.
+Para detener todo: `pkill -f 'Musa\.(API|Services)'` y `docker compose stop`.
 
 ## Flujo end to end (`features/flow4`)
 
@@ -279,14 +279,14 @@ docker exec rabbitmq rabbitmqctl list_users
 docker exec rabbitmq rabbitmqctl list_permissions
 
 # 5–6. Revocar las credenciales dinámicas y volver a publicar
-docker exec vault vault list sys/leases/lookup/rabbitmq/creds/scattered-role
-docker exec vault vault lease revoke rabbitmq/creds/scattered-role/<lease-id>
+docker exec vault vault list sys/leases/lookup/rabbitmq/creds/musa-role
+docker exec vault vault lease revoke rabbitmq/creds/musa-role/<lease-id>
 curl -k -X POST https://localhost:7283/subscribe -H 'Content-Type: application/json' -d '{"email":"tras-revocar@example.com"}'
 
 # 7. Reiniciar el gateway y volver a publicar
 # 8. Gateway sin VAULT-TOKEN
 env DOTNET_ROLL_FORWARD=Major ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=https://localhost:7299 \
-  dotnet run --no-build --no-launch-profile --project src/Api/Public/Scattered.API.Public
+  dotnet run --no-build --no-launch-profile --project src/Api/Public/Musa.API.Public
 curl -k -X POST https://localhost:7299/subscribe -H 'Content-Type: application/json' -d '{"email":"x@example.com"}'
 
 # 9–12. Vault parado, consumer reiniciado sin Vault, Vault reiniciado (vacío) y reconfigurado
@@ -298,8 +298,8 @@ docker start vault
 
 | # | Acción | Respuesta | Gateway (API Public) | Consumer | Vault | RabbitMQ |
 |---|---|---|---|---|---|---|
-| 1 | `config.sh` (sin `-it`) | 4 × `Success!` | — | — | KV `secret/rabbitmq` + motor `rabbitmq` + rol `scattered-role` | — |
-| 2 | Arrancar los 7 procesos | — | Arranca sin pedir nada a Vault | Pide `secret/rabbitmq` **al arrancar** y conecta como `ScatteredAdmin` | Lee el KV | 10 consumidores en la cola (la fuga del cap. 3–4 sigue) |
+| 1 | `config.sh` (sin `-it`) | 4 × `Success!` | — | — | KV `secret/rabbitmq` + motor `rabbitmq` + rol `musa-role` | — |
+| 2 | Arrancar los 7 procesos | — | Arranca sin pedir nada a Vault | Pide `secret/rabbitmq` **al arrancar** y conecta como `MusaAdmin` | Lee el KV | 10 consumidores en la cola (la fuga del cap. 3–4 sigue) |
 | 3 | `POST :7283/subscribe` | `200` (150 ms) | **Primera publicación:** pide credenciales al motor `rabbitmq` | `Email cliente@… successfully subscribed.` | Crea el lease (TTL 768 h, renovable) | Aparece el usuario **`token-ca417db8-…`**: `write .*`, `read .*`, sin `configure` |
 | 4 | Segundo `/subscribe` | `200` | **Reutiliza** las credenciales en memoria | Procesa | Nada nuevo | Sigue habiendo un solo usuario `token-…` |
 | 5 | `vault lease revoke …` | `All revocation operations queued` | — | — | Revoca el lease | **Borra** el usuario `token-ca417db8-…` |

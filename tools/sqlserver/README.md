@@ -1,4 +1,4 @@
-# SQL Server de Scattered (núcleo)
+# SQL Server de Musa (núcleo)
 
 | Archivo | Qué es |
 |---|---|

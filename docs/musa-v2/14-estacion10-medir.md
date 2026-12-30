@@ -1,6 +1,6 @@
 # Estación 10 · Medir y cerrar: el criterio de éxito contra la evidencia
 
-[← Scattered v2](README.md) · [Estación 9](13-estacion9-desplegar.md) · Plan FDE v4, anexo M
+[← Musa v2](README.md) · [Estación 9](13-estacion9-desplegar.md) · Plan FDE v4, anexo M
 
 La v1 se cierra con el mismo criterio con el que empezó: las [cinco condiciones firmadas](01-intencion.md#criterio-de-éxito-firmado) el 28/12/2026. Cada una se mide con una función de aptitud que deja [archivo de evidencia](12-estacion8-evaluar.md#evidencia); lo que no tiene evidencia se dice que falta.
 

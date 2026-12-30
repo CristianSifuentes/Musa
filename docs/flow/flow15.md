@@ -23,14 +23,14 @@ Progreso: [1](flow1.md) · [2](flow2.md) · [3–4](flow3.md) · [5](flow4.md) �
 | Artículo | [Rate limiting en ASP.NET Core](https://www.netmentor.es/entrada/rate-limiting) |
 | Cambios propios | `AddRateLimiter(_ => { })` en el gateway privado, necesario con el runtime de .NET 8 o superior; `OpenTelemetry.Instrumentation.AspNetCore` sigue en 1.8.1 (ver [Particularidades](#particularidades)) |
 
-Para ver el diff completo en Scattered: `git diff -M features/flow14 -- src GlobalSettings.msbuild`.
+Para ver el diff completo en Musa: `git diff -M features/flow14 -- src GlobalSettings.msbuild`.
 
 ## Resumen
 
 ```text
 Cliente ──GET /rate-limiting-test──▶ API Private (:7022)
           apiKey: b92b0bdf-…          │ 1. ApiKeyMiddleware      (capítulo 15: ¿clave válida?)
-                                      │ 2. UseRateLimiter         ScatteredRateLimiterPolicy
+                                      │ 2. UseRateLimiter         MusaRateLimiterPolicy
                                       │      partición = valor de la cabecera apiKey
                                       │      ventana fija: 2 permisos cada 60 minutos
                                       ├─ llamadas 1 y 2 → 200 "Hello World!"
@@ -40,18 +40,18 @@ Cliente ──GET /rate-limiting-test──▶ API Private (:7022)
 | Parte | Qué hace |
 |---|---|
 | .NET 7 | `TargetFramework` `net6.0` → `net7.0` en `GlobalSettings.msbuild` y en los 18 `.csproj` que no lo importan |
-| Rate limiting | Política propia (`ScatteredRateLimiterPolicy`) aplicada a un endpoint de ejemplo del gateway privado |
+| Rate limiting | Política propia (`MusaRateLimiterPolicy`) aplicada a un endpoint de ejemplo del gateway privado |
 
 ## Qué cambió
 
 ```text
 GlobalSettings.msbuild                       net6.0 → net7.0 (librerías de Shared)
 src/**/*.csproj (servicios, APIs, tests)     net6.0 → net7.0
-src/Shared/Scattered.Shared.Setup
-├── Scattered.Shared.Setup.csproj            − referencia a Scattered.Shared.Api · + Swashbuckle.AspNetCore 6.4.0
-├── API/RateLimiting/ScatteredRateLimiterPolicy.cs   NUEVO: IRateLimiterPolicy<string>, ventana fija por apiKey
+src/Shared/Musa.Shared.Setup
+├── Musa.Shared.Setup.csproj            − referencia a Musa.Shared.Api · + Swashbuckle.AspNetCore 6.4.0
+├── API/RateLimiting/MusaRateLimiterPolicy.cs   NUEVO: IRateLimiterPolicy<string>, ventana fija por apiKey
 └── API/HealthCheckHelper.cs                 Dictionary<string, string?> (anotaciones de nulabilidad de .NET 7)
-src/Api/Private/Scattered.API.Private/Program.cs     + UseRateLimiter + GET /rate-limiting-test con RequireRateLimiting
+src/Api/Private/Musa.API.Private/Program.cs     + UseRateLimiter + GET /rate-limiting-test con RequireRateLimiting
 src/Services/Orders/…/ProductNameService.cs  string? value (GetStringAsync puede devolver null)
 src/Services/*/…Consumer.csproj              − Swashbuckle 6.1.5 (llega por Setup)
 ```
@@ -60,13 +60,13 @@ src/Services/*/…Consumer.csproj              − Swashbuckle 6.1.5 (llega por 
 
 - Las 10 librerías de `Shared` cambian de versión con **una línea** en `GlobalSettings.msbuild` (capítulo 12). Los servicios, APIs y tests no lo importan y cambian uno a uno.
 - Swashbuckle sube de 6.1.5 a 6.4.0 y se centraliza en `Shared.Setup`; los consumers dejan de referenciarlo.
-- `Shared.Setup` deja de referenciar `Scattered.Shared.Api`, que queda sin uso (ya estaba fuera del `.sln` desde el capítulo 6).
+- `Shared.Setup` deja de referenciar `Musa.Shared.Api`, que queda sin uso (ya estaba fuera del `.sln` desde el capítulo 6).
 - .NET 7 anota mejor la nulabilidad: `IDistributedCache.GetStringAsync` devuelve `string?`, y con `TreatWarningsAsErrors` hay que reflejarlo en el código (`ProductNameService`, `HealthCheckHelper`).
 
 ### 2. La política de rate limiting
 
 ```csharp
-public class ScatteredRateLimiterPolicy : IRateLimiterPolicy<string>
+public class MusaRateLimiterPolicy : IRateLimiterPolicy<string>
 {
     public RateLimitPartition<string> GetPartition(HttpContext httpContext)
         => RateLimitPartition.GetFixedWindowLimiter(
@@ -92,7 +92,7 @@ public class ScatteredRateLimiterPolicy : IRateLimiterPolicy<string>
 app.UseApiTokenMiddleware();          // capítulo 15
 app.UseRateLimiter();
 app.MapGet("/rate-limiting-test", () => "Hello World!")
-   .RequireRateLimiting(new ScatteredRateLimiterPolicy());
+   .RequireRateLimiting(new MusaRateLimiterPolicy());
 ```
 
 | Algoritmo de .NET 7 | Cómo cuenta |
@@ -112,7 +112,7 @@ Particionar por la API key significa que **cada cliente tiene su propio contador
 ## Cómo ejecutarla
 
 ```bash
-dotnet build Scattered.sln                # compila para net7.0 (avisa NETSDK1138: .NET 7 sin soporte)
+dotnet build Musa.sln                # compila para net7.0 (avisa NETSDK1138: .NET 7 sin soporte)
 # Arranca los servicios como en los capítulos anteriores (DOTNET_ROLL_FORWARD=Major si solo tienes runtimes más nuevos)
 KEY=b92b0bdf-da95-42a8-a2b1-780ca461aaf3
 for i in 1 2 3; do curl -k -H "apiKey: $KEY" https://localhost:7022/rate-limiting-test; echo; done
@@ -151,7 +151,7 @@ Ejecutado el 2026-11-20 con los 12 contenedores y los 10 procesos, compilados pa
 
 ### 1. `UseRateLimiter` sin `AddRateLimiter`
 
-El original solo llama a `app.UseRateLimiter()`. Con el runtime de .NET 7 funcionaba; desde ASP.NET Core 8, el middleware comprueba que sus servicios estén registrados y la aplicación no arranca (paso 4). Scattered añade `AddRateLimiter(_ => { })`, igual que su `main`.
+El original solo llama a `app.UseRateLimiter()`. Con el runtime de .NET 7 funcionaba; desde ASP.NET Core 8, el middleware comprueba que sus servicios estén registrados y la aplicación no arranca (paso 4). Musa añade `AddRateLimiter(_ => { })`, igual que su `main`.
 
 ### 2. Ejemplo mínimo
 
@@ -164,12 +164,12 @@ El original solo llama a `app.UseRateLimiter()`. Con el runtime de .NET 7 funcio
 ### 3. Otros detalles
 
 - **.NET 7 tampoco tiene soporte** (terminó en mayo de 2024): el aviso `NETSDK1138` pasa de `net6.0` a `net7.0`.
-- **`Scattered.Shared.Api`** queda en disco sin ninguna referencia.
+- **`Musa.Shared.Api`** queda en disco sin ninguna referencia.
 - Siguen los problemas de los capítulos anteriores.
 
 ## Particularidades
 
-- **`AddRateLimiter(_ => { })` (cambio propio).** Ver [problema 1](#1-useratelimiter-sin-addratelimiter). Es la misma línea que tiene el `main` de Scattered; el `main` del original no la tiene.
+- **`AddRateLimiter(_ => { })` (cambio propio).** Ver [problema 1](#1-useratelimiter-sin-addratelimiter). Es la misma línea que tiene el `main` de Musa; el `main` del original no la tiene.
 - **Runtime.** Los proyectos compilan para `net7.0`, pero solo está instalado el runtime de .NET 10, así que se ejecutan con `DOTNET_ROLL_FORWARD=Major`. Es la causa de los pasos 3 y 4.
-- **`Shared.Setup.csproj` portado a mano.** El original quita la referencia a `Shared.Api` y añade Swashbuckle 6.4.0; Scattered hace lo mismo conservando `OpenTelemetry.Instrumentation.AspNetCore` 1.8.1 (ver [capítulo 14](flow13.md#particularidades)).
+- **`Shared.Setup.csproj` portado a mano.** El original quita la referencia a `Shared.Api` y añade Swashbuckle 6.4.0; Musa hace lo mismo conservando `OpenTelemetry.Instrumentation.AspNetCore` 1.8.1 (ver [capítulo 14](flow13.md#particularidades)).
 - Siguen vigentes las particularidades de los capítulos anteriores.

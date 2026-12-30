@@ -21,7 +21,7 @@ AUTOPRUEBA=0; [ "${1:-}" = "--autoprueba" ] && { AUTOPRUEBA=1; shift; }
 N="${1:-6}"
 ESPERA_MAXIMA=180   # segundos para que todo llegue después de restablecer
 [ "${AUTOPRUEBA:-0}" = 1 ] && ESPERA_MAXIMA=45   # lo saboteado no llegará nunca: no hace falta esperar 3 min
-LOG_ORDERS="$LOGS/Scattered.Services.Orders.Consumer.log"
+LOG_ORDERS="$LOGS/Musa.Services.Orders.Consumer.log"
 marca="caos-$(date +%s)"
 productos=(); pedidos=(); catalogo=(); clientes=(); ventas=(); copias_prod=(); copias_cli=()
 fallas=0
@@ -56,8 +56,8 @@ venta() {   # crea un pedido de Sales: la reserva es HTTP (Catalog vivo); su Ord
   id=$(echo "$r" | python3 -I -c 'import json,sys;print(json.load(sys.stdin)["orderId"])' 2>/dev/null)
   [ -n "$id" ] && ventas+=("$id") || { echo "  FALLA  no se pudo crear el pedido de Sales $1: ${r:0:120}"; fallas=$((fallas+1)); }
 }
-sql_base() { docker exec scattered-sqlserver bash -c "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"\$MSSQL_SA_PASSWORD\" -d $1 -h -1 -W -Q \"SET NOCOUNT ON; $2\"" 2>/dev/null | head -1 | tr -d ' \r'; }
-sql_catalogo() { docker exec scattered-sqlserver bash -c "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"\$MSSQL_SA_PASSWORD\" -d musa_catalog -h -1 -W -Q \"SET NOCOUNT ON; $1\"" 2>/dev/null | head -1 | tr -d ' \r'; }
+sql_base() { docker exec musa-v2-sqlserver bash -c "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"\$MSSQL_SA_PASSWORD\" -d $1 -h -1 -W -Q \"SET NOCOUNT ON; $2\"" 2>/dev/null | head -1 | tr -d ' \r'; }
+sql_catalogo() { docker exec musa-v2-sqlserver bash -c "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"\$MSSQL_SA_PASSWORD\" -d musa_catalog -h -1 -W -Q \"SET NOCOUNT ON; $1\"" 2>/dev/null | head -1 | tr -d ' \r'; }
 sano() { [ "$(curl -sk -o /dev/null -w '%{http_code}' --max-time 5 "$1/health")" = "200" ]; }
 
 # Un producto propio con stock para los pedidos de Sales (el stock de SQLDeep es historia), ya en la copia de Sales.
@@ -73,7 +73,7 @@ for i in $(seq 1 "$N"); do
   producto "A$i"; pedido "A$i"; producto_catalogo "A$i"; cliente "A$i"; venta "A$i"
 done
 if [ "$AUTOPRUEBA" = 1 ]; then   # sabotaje: la pérdida que el outbox evita
-  docker exec MySql mysql -uscatteredUser -pscatteredPassword scattered -e \
+  docker exec MySql mysql -umusaUser -pmusaPassword musa -e \
     "DELETE FROM Outbox WHERE PublishedUtc IS NULL ORDER BY CreatedUtc DESC LIMIT 1" 2>/dev/null
   echo "  AUTOPRUEBA: borrado a propósito el mensaje pendiente del último producto"
 fi
@@ -82,7 +82,7 @@ docker start rabbitmq >/dev/null && echo "  RabbitMQ prendido"
 
 echo "== Fase B · Orders.Consumer caído"
 until sano https://localhost:60220; do sleep 2; done   # Orders vuelve a responder (health incluye RabbitMQ)
-pkill -f 'net10.0/Scattered.Services.Orders.Consumer$'; pkill -f 'Scattered.Services.Orders.Consumer --launch-profile'
+pkill -f 'net10.0/Musa.Services.Orders.Consumer$'; pkill -f 'Musa.Services.Orders.Consumer --launch-profile'
 echo "  Orders.Consumer detenido"
 for i in $(seq 1 "$N"); do pedido "B$i"; done
 cp "$LOG_ORDERS" "$LOG_ORDERS.antes-caos" 2>/dev/null   # levantar.sh reescribe el log al arrancarlo
@@ -93,7 +93,7 @@ echo "  Orders.Consumer arrancado de nuevo"
 # Fase C (criterio 2: «aunque se apague RabbitMQ o CUALQUIER servicio»). Hasta aquí solo caían RabbitMQ y Orders.Consumer.
 echo "== Fase C · Sales y Catalog caídos"
 # C.1 Sales caído: Catalog y Customers siguen escribiendo; sus eventos esperan en sales-copies hasta que Sales vuelva.
-pkill -f 'net10.0/Scattered.Services.Sales$'; pkill -f 'Scattered.Services.Sales --launch-profile'
+pkill -f 'net10.0/Musa.Services.Sales$'; pkill -f 'Musa.Services.Sales --launch-profile'
 echo "  Sales detenido"
 for i in $(seq 1 "$N"); do
   producto_catalogo "C$i"; [ -n "$id" ] && copias_prod+=("$id")
@@ -103,7 +103,7 @@ tools/verificacion/levantar.sh > /dev/null 2>&1
 sano https://localhost:60350 && echo "  Sales arrancado de nuevo" || { echo "  FALLA  Sales no volvió"; fallas=$((fallas+1)); }
 # C.2 Catalog caído al vender: Sales no puede reservar y responde 503, sin pedido ni reserva. Con Catalog de vuelta, el
 # MISMO pedido con la MISMA clave de idempotencia se vende una sola vez (la comprobación de stock lo exige al final).
-pkill -f 'net10.0/Scattered.Services.Catalog$'; pkill -f 'Scattered.Services.Catalog --launch-profile'
+pkill -f 'net10.0/Musa.Services.Catalog$'; pkill -f 'Musa.Services.Catalog --launch-profile'
 echo "  Catalog detenido"
 rechazados=0
 for i in $(seq 1 "$N"); do
@@ -119,12 +119,12 @@ for i in $(seq 1 "$N"); do venta "C$i"; done   # el reintento del cliente, con l
 echo "== Esperando a que todo llegue (hasta $ESPERA_MAXIMA s)"
 pendientes_outbox() {
   local mysql mongo catalogo_pendientes clientes_pendientes ventas_pendientes
-  mysql=$(docker exec MySql mysql -uscatteredUser -pscatteredPassword scattered -N -e "SELECT COUNT(*) FROM Outbox WHERE PublishedUtc IS NULL" 2>/dev/null)
-  mongo=$(docker exec MongoDb mongosh -u scatteredUser -p scatteredPassword --authenticationDatabase admin --quiet scattered \
+  mysql=$(docker exec MySql mysql -umusaUser -pmusaPassword musa -N -e "SELECT COUNT(*) FROM Outbox WHERE PublishedUtc IS NULL" 2>/dev/null)
+  mongo=$(docker exec MongoDb mongosh -u musaUser -p musaPassword --authenticationDatabase admin --quiet musa \
     --eval "print(db.EventsOrders.countDocuments({'Outbox':{\$exists:true},'Outbox.PublishedUtc':null}))" 2>/dev/null)
   catalogo_pendientes=$(sql_catalogo "SELECT COUNT(*) FROM dbo.Outbox WHERE PublishedUtc IS NULL")
   clientes_pendientes=$(sql_base musa_customers "SELECT COUNT(*) FROM dbo.Outbox WHERE PublishedUtc IS NULL")
-  ventas_pendientes=$(docker exec MongoDb mongosh -u scatteredUser -p scatteredPassword --authenticationDatabase admin --quiet scattered \
+  ventas_pendientes=$(docker exec MongoDb mongosh -u musaUser -p musaPassword --authenticationDatabase admin --quiet musa \
     --eval "print(db.EventsSales.countDocuments({'Outbox':{\$exists:true},'Outbox.PublishedUtc':null}))" 2>/dev/null)
   echo "$((${mysql:-99} + ${mongo:-99} + ${catalogo_pendientes:-99} + ${clientes_pendientes:-99} + ${ventas_pendientes:-99}))"
 }

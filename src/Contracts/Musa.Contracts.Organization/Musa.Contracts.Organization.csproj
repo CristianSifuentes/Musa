@@ -7,6 +7,6 @@
     </PropertyGroup>
     <ItemGroup>
         <!-- Solo para [ContractVersion]: un contrato no depende de nada más. -->
-        <ProjectReference Include="..\..\Shared\Shared.Communication\Scattered.Shared.Communication\Scattered.Shared.Communication.csproj" />
+        <ProjectReference Include="..\..\Shared\Shared.Communication\Musa.Shared.Communication\Musa.Shared.Communication.csproj" />
     </ItemGroup>
 </Project>

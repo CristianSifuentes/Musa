@@ -1,7 +1,7 @@
 namespace Musa.Contracts.Sales;
 
 // Eventos de integración del contexto Sales (anexo de contratos). Exchange «musa.sales», clave «<Name>.v<Version>».
-// Sin datos de pago (D13). Status viaja con los estados de Scattered (D14).
+// Sin datos de pago (D13). Status viaja con los estados de Musa (D14).
 
 public record DeliveryAddress(string Street, string City, string Country);
 public record OrderLine(int OrderLineId, int ProductId, int Quantity, decimal UnitPrice);

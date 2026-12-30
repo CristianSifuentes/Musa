@@ -1,7 +1,7 @@
 -- Catalog context (D3): Categories and Products, with the SQLDeep rules (01_crear_tablas.sql): unique code, price >= 0
 -- and stock >= 0. The internal FK stays (Products → Categories).
 -- Names in English (spec point 3); same column order and types as SQLDeep's Categorias and Productos.
--- Lives alongside Scattered's Products (MySQL + Mongo view), untouched: the Catalog step will move its routes over
+-- Lives alongside Musa's Products (MySQL + Mongo view), untouched: the Catalog step will move its routes over
 -- (expand → migrate → contract). Idempotent and NON-destructive: creates only what is missing; never drops.
 USE musa_catalog;
 GO

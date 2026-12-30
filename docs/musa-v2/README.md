@@ -1,6 +1,8 @@
-# Scattered v2 · el dominio Musa sobre la plataforma distribuida
+# Musa v2 · el dominio Musa sobre la plataforma distribuida
 
-Scattered evoluciona **en su lugar** (rama `features/musa-v2`, nacida de `features/integration-flow`) para dejar el dominio de ejemplo (Products, Orders) y adoptar el dominio real de [SQLDeep](https://github.com/CristianSifuentes/SQLDeep): las 9 tablas de Musa, una tienda online de arte en 12 países. Solo se usan dos fuentes: **SQLDeep** (dominio, datos, scripts y los 100 ejercicios) y **Scattered** (la plataforma distribuida). El objetivo es un sistema evolutivo y no disruptivo, que pueda crecer en la nube sin atarse a un proveedor.
+> El proyecto se llamó **Scattered** hasta el 30/12/2026; desde entonces todo se llama Musa, como su dominio.
+
+El proyecto evoluciona **en su lugar** (rama `features/musa-v2`, nacida de `features/integration-flow`) para dejar el dominio de ejemplo (Products, Orders) y adoptar el dominio real de [SQLDeep](https://github.com/CristianSifuentes/SQLDeep): las 9 tablas de Musa, una tienda online de arte en 12 países. Solo se usan dos fuentes: **SQLDeep** (dominio, datos, scripts y los 100 ejercicios) y **Musa** (la plataforma distribuida). El objetivo es un sistema evolutivo y no disruptivo, que pueda crecer en la nube sin atarse a un proveedor.
 
 El trabajo sigue el *Plan estratégico FDE* (v4 desde el 29/12/2026, `Plan-estrategico-FDE-v4.pdf`; las estaciones 1 a 6 se firmaron con la v2, que tiene el mismo recorrido): diez estaciones, cada una con su entregable y su puerta. La v4 añade los anexos que usan las estaciones que faltan: **P** evaluación y archivo de evidencia, **O** operación y despliegue por escalones, **M** medición contra la línea base. No se pasa a la siguiente sin cruzar la puerta.
 
@@ -92,7 +94,7 @@ Ninguna imagen usa `latest` ni una etiqueta flotante: la misma etiqueta da siemp
 
 **RabbitMQ 3.8 → 4.4.** De 3.8 no se puede saltar a 4 conservando los datos del nodo (exige pasar por 3.9 … 3.13 con *feature flags*), así que el contenedor se recreó **con un volumen nuevo**: las colas, exchanges, enlaces y la política de mensajes muertos vienen de `definitions.json`. Lo único que había en el nodo eran 61 mensajes de `product-queue`, una cola de integración **sin ningún consumidor**; se respaldaron en `tools/local-development/logs/` (fuera de git). El resto conserva sus volúmenes: Mongo y MySQL tienen los mismos datos que antes.
 
-Un cambio de comportamiento: RabbitMQ 4 **no crea el usuario por defecto** cuando hay definiciones que cargar al arrancar («Will not seed default virtual host and user»), y los servicios fallaban con «invalid credentials». `ScatteredAdmin` y sus permisos pasan a `definitions.json`, con el hash de la misma contraseña de desarrollo de `rabbitmq.conf`. Es lo que Scattered ya había hecho con la 3.9 ([capítulo 3](../flow/flow3.md)) antes de bajar a 3.8 ([capítulo 12](../flow/flow12.md)). `RabbitMQ.Client` 6.8.1 habla AMQP 0-9-1, que la 4 sigue soportando. Queda un aviso de función obsoleta (`management_metrics_collection`), que no afecta.
+Un cambio de comportamiento: RabbitMQ 4 **no crea el usuario por defecto** cuando hay definiciones que cargar al arrancar («Will not seed default virtual host and user»), y los servicios fallaban con «invalid credentials». `MusaAdmin` y sus permisos pasan a `definitions.json`, con el hash de la misma contraseña de desarrollo de `rabbitmq.conf`. Es lo que Musa ya había hecho con la 3.9 ([capítulo 3](../flow/flow3.md)) antes de bajar a 3.8 ([capítulo 12](../flow/flow12.md)). `RabbitMQ.Client` 6.8.1 habla AMQP 0-9-1, que la 4 sigue soportando. Queda un aviso de función obsoleta (`management_metrics_collection`), que no afecta.
 
 Verificado: 35/35 en tres corridas seguidas; 13 conexiones de los servicios, las mismas que con 3.8.
 
@@ -112,17 +114,17 @@ Los servicios funcionan igual sin los perfiles: la línea base dio 35/35 con el 
 **Encontrado al medir:** con el perfil `observabilidad` encendido, Zipkin no recibía ninguna traza. No era por los perfiles: desde el [capítulo 16](../flow/flow16.md) la telemetría vive en los `ServiceDefaults` de Aspire, que solo exportan si existe `OTEL_EXPORTER_OTLP_ENDPOINT`, y esa variable solo la define el AppHost. Con `dotnet run` (como en `levantar.sh`) los servicios no mandaban nada. Ahora `levantar.sh` la define cuando el collector corre, con un `OTEL_SERVICE_NAME` por servicio. Resultado: los 10 servicios aparecen en Zipkin, una petición por el gateway público forma una sola traza `api.public` → `services.orders`, y Prometheus recibe las métricas HTTP. También aparece un servicio `dotnet-cli`: es el propio `dotnet run`, que hereda la variable; no afecta.
 
 ## SQL Server en el núcleo (paso 1.7)
-La instancia única de D2 ya es parte del núcleo: `scattered-sqlserver`, con la misma imagen que SQLDeep pero con versión fija (`2022-CU28-GDR1-ubuntu-22.04`, SQL Server 16.0.4335.5; el mismo ID de imagen que el `2022-latest` de SQLDeep).
+La instancia única de D2 ya es parte del núcleo: `musa-v2-sqlserver`, con la misma imagen que SQLDeep pero con versión fija (`2022-CU28-GDR1-ubuntu-22.04`, SQL Server 16.0.4335.5; el mismo ID de imagen que el `2022-latest` de SQLDeep).
 
 | | |
 |---|---|
-| Puerto | **1434** en el Mac (1433 dentro de la red). El 1433 queda para `musa-sqlserver`, el de SQLDeep, que sigue siendo la fuente de los datos y de los ejercicios |
-| Datos | Volumen propio `scattered_sqlserver-data`: nada se comparte con SQLDeep |
+| Puerto | **1434** en el Mac (1433 dentro de la red). El 1433 queda para `musa-v2-sqlserver`, el de SQLDeep, que sigue siendo la fuente de los datos y de los ejercicios |
+| Datos | Volumen propio `musa_sqlserver-data`: nada se comparte con SQLDeep |
 | Bases | `musa_catalogo`, `musa_ventas`, `musa_clientes`, `musa_organizacion` y `musa_reportes` (D3; las 4 de contexto pasaron a inglés con D19: `musa_catalog`, `musa_sales`, `musa_customers`, `musa_organization`), **vacías**: tablas, usuarios por contexto y datos llegan con el paso 2. `levantar.sh` corre `tools/sqlserver/crear-bases.sql` en cada arranque (idempotente) |
-| Contraseña de `sa` | En el `.env` de la raíz, **ignorado por git** y con permisos `600`. `tools/sqlserver/preparar.sh` lo crea con una contraseña aleatoria si no existe, y nunca la imprime. Sin `.env`, `docker compose` se niega a arrancar y dice cómo crearlo. Para conectarte desde VS Code: `localhost,1434`, usuario `sa`, contraseña con `grep SCATTERED_SQL_SA_PASSWORD .env` |
+| Contraseña de `sa` | En el `.env` de la raíz, **ignorado por git** y con permisos `600`. `tools/sqlserver/preparar.sh` lo crea con una contraseña aleatoria si no existe, y nunca la imprime. Sin `.env`, `docker compose` se niega a arrancar y dice cómo crearlo. Para conectarte desde VS Code: `localhost,1434`, usuario `sa`, contraseña con `grep MUSA_SQL_SA_PASSWORD .env` |
 | Salud | Un `healthcheck` con `sqlcmd`; `levantar.sh` espera a que esté sano antes de crear las bases |
 
-**Medido:** SQL Server usa **1,14 GiB** recién arrancado y vacío, casi el doble de los 637 MiB anotados en D2 (aquel era el de SQLDeep, medido en otro momento). Con él, el núcleo mide 1 990 MiB: dentro de los 3 GB, pero con 1 GB de margen, no 2. **Los dos SQL Server a la vez no caben**: detén `musa-sqlserver` mientras trabajas en Scattered (`levantar.sh` lo lista en su aviso de memoria). Verificado: línea base 35/35; `memoria.sh` OK.
+**Medido:** SQL Server usa **1,14 GiB** recién arrancado y vacío, casi el doble de los 637 MiB anotados en D2 (aquel era el de SQLDeep, medido en otro momento). Con él, el núcleo mide 1 990 MiB: dentro de los 3 GB, pero con 1 GB de margen, no 2. **Los dos SQL Server a la vez no caben**: detén `musa-v2-sqlserver` mientras trabajas en Musa (`levantar.sh` lo lista en su aviso de memoria). Verificado: línea base 35/35; `memoria.sh` OK.
 
 ## Tarjetas: Orders deja de guardarlas (29/12/2026)
 Hasta hoy cada pedido nuevo guardaba en Mongo el número de tarjeta y el CVV en claro (`OrderCreated` v1), los publicaba en RabbitMQ dentro del mensaje de dominio y los devolvía en `GET /order/{id}`. Guardar el CVV está prohibido por PCI DSS en cualquier caso. Desde este cambio (D13, regla `R-sin-datos-de-pago`):
@@ -132,7 +134,7 @@ Hasta hoy cada pedido nuevo guardaba en Mongo el número de tarjeta y el CVV en 
 Verificado: 3 pruebas unitarias (que fallan si la tarjeta vuelve al evento, probado), y 2 comprobaciones nuevas en `flujos.sh`, que crece a **37/37**. **Purgados el mismo día:** los **68** eventos viejos que la tenían (no 61: un primer conteo buscaba solo el número de prueba `4111…`, y 7 eventos tenían otras tarjetas). `tools/operacion/purgar-tarjetas.sh` es un script del operador: por defecto solo muestra qué encontraría, con `--aplicar` pide escribir `PURGAR`, y es idempotente. Verificado: 0 eventos con número o CVV, los 243 eventos siguen ahí y el pedido viejo `a32dfd7f…` se lee igual. Al probarlo apareció un error del propio script (`docker exec -i` se comía la confirmación); se corrigió antes de aplicar.
 
 ## Lo que el paso 1.4 dejó fuera a propósito
-Sin vulnerabilidades conocidas, pero sin la última versión. Cada uno cambia la API de Scattered y merece su propio paso:
+Sin vulnerabilidades conocidas, pero sin la última versión. Cada uno cambia la API de Musa y merece su propio paso:
 
 | Paquete | Versión | Disponible | Por qué no ahora |
 |---|---|---|---|

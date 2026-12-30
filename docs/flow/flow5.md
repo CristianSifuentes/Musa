@@ -23,7 +23,7 @@ Progreso: [1](flow1.md) · [2](flow2.md) · [3–4](flow3.md) · [5](flow4.md) �
 | Artículo | [Service registry / discovery con Consul](https://www.netmentor.es/entrada/service-registry-discovery-consul) |
 | Cambios propios | Imagen `hashicorp/consul`, `tools/consul/config.sh` registra por la API HTTP (la CLI actual rechaza el original) y corrige los puertos de Orders y Products (ver [Particularidades](#particularidades)) |
 
-Para ver el diff completo en Scattered: `git diff -M features/flow4 -- src tools docker-compose.yaml Scattered.sln`.
+Para ver el diff completo en Musa: `git diff -M features/flow4 -- src tools docker-compose.yaml Musa.sln`.
 
 ## Resumen
 
@@ -53,7 +53,7 @@ El flujo de mensajes y las credenciales son los mismos del capítulo 5. Lo que c
 docker-compose.yaml                          + servicio consul (agente en modo dev); vault depende de consul
 tools/consul/config.sh                       NUEVO: registra 6 servicios en Consul
 tools/local-development/up.sh                + ejecuta tools/consul/config.sh
-Scattered.sln                                + Scattered.Shared.Discovery  − Scattered.Shared.Api (el .csproj sigue en disco)
+Musa.sln                                + Musa.Shared.Discovery  − Musa.Shared.Api (el .csproj sigue en disco)
 src/
 ├── Api/Public/…/appsettings.json            − SecretManager:VaultUrl  + Discovery:Address
 ├── Api/Public/…/Program.cs                  − una línea en blanco
@@ -63,15 +63,15 @@ src/
 ├── Services/Subscriptions/…Consumer/appsettings.json                 − SecretManager:VaultUrl  + Discovery:Address
 ├── Services/Orders/…/OrderController.cs     − un using (ya llega por GlobalUsings)
 └── Shared/
-    ├── Scattered.Shared.Discovery           NUEVO: IServiceDiscovery + ConsulServiceDiscovery (paquete Consul)
-    ├── Scattered.Shared.Api                 queda vacío: DefaultScatteredWebApplication se muda a Setup/API
-    ├── Scattered.Shared.Setup
-    │   ├── API/DefaultScatteredWebApplication.cs   MOVIDO; + AddServiceDiscovery() + AddSecretManager()
+    ├── Musa.Shared.Discovery           NUEVO: IServiceDiscovery + ConsulServiceDiscovery (paquete Consul)
+    ├── Musa.Shared.Api                 queda vacío: DefaultMusaWebApplication se muda a Setup/API
+    ├── Musa.Shared.Setup
+    │   ├── API/DefaultMusaWebApplication.cs   MOVIDO; + AddServiceDiscovery() + AddSecretManager()
     │   ├── Services/ServiceBus.cs                  MOVIDO; + GetRabbitMQHostName() desde Consul
     │   ├── Services/SecretManager.cs               MOVIDO; ahora sí se usa: URL de Vault desde Consul
     │   ├── Services/ServiceDiscovery.cs            NUEVO: AddServiceDiscovery()
     │   └── GlobalUsings.cs                         + Setup.Services, Setup.API, Shared.Discovery
-    ├── Scattered.Shared.Secrets             VaultSettings.UpdateUrl() + AddVaultService(…, discoveredUrl)
+    ├── Musa.Shared.Secrets             VaultSettings.UpdateUrl() + AddVaultService(…, discoveredUrl)
     └── Shared.Communication/…RabbitMQ       RabbitMQSettings.SetHostName/SetCredentials + AddRabbitMQ(…, hostNameFactory, …)
 ```
 
@@ -99,8 +99,8 @@ Sin `command`, la imagen arranca `consul agent -dev -client 0.0.0.0`: un único 
 
 | Puerto | Para qué |
 |---|---|
-| `8500` | API HTTP y web. Es el único que usa Scattered (`Discovery:Address`) |
-| `8600` TCP/UDP | DNS: `dig @127.0.0.1 -p 8600 secretmanager.service.consul SRV` devuelve `8200 http://localhost.`. Consul también sirve para resolver servicios por DNS, aunque Scattered no lo usa |
+| `8500` | API HTTP y web. Es el único que usa Musa (`Discovery:Address`) |
+| `8600` TCP/UDP | DNS: `dig @127.0.0.1 -p 8600 secretmanager.service.consul SRV` devuelve `8200 http://localhost.`. Consul también sirve para resolver servicios por DNS, aunque Musa no lo usa |
 | `8400` | Puerto RPC de las versiones antiguas de Consul. Consul 2.1 no escucha en él; se mantiene por fidelidad |
 
 **`tools/consul/config.sh`** (nuevo) registra seis servicios: dos de infraestructura, que el código ya consulta, y los cuatro microservicios, que todavía no consulta nadie.
@@ -119,7 +119,7 @@ Dos detalles importantes:
 - **La dirección lleva el esquema** (`http://`) excepto la de RabbitMQ. El código concatena dirección y puerto tal cual, así que `SecretManager` resuelve a `http://localhost:8200`, que es una URL válida para VaultSharp, y `RabbitMQ` resuelve a `localhost`, que es lo que espera `ConnectionFactory.HostName`.
 - **Es un registro manual, hecho desde fuera.** Los servicios no se registran a sí mismos al arrancar ni hay *health checks*: Consul sabe de ellos solo porque el script los dio de alta.
 
-El original lo hace con la CLI (`consul services register -name=… -address=http://localhost -port=8200`); en Scattered se hace con la API HTTP del agente (ver [Particularidades](#particularidades)):
+El original lo hace con la CLI (`consul services register -name=… -address=http://localhost -port=8200`); en Musa se hace con la API HTTP del agente (ver [Particularidades](#particularidades)):
 
 ```bash
 register() {
@@ -133,7 +133,7 @@ register '{"Name":"SecretManager","Address":"http://localhost","Port":8200}'
 
 **`tools/local-development/up.sh`** suma `./tools/consul/config.sh` después del de Vault.
 
-### 2. `Scattered.Shared.Discovery`: el cliente de Consul
+### 2. `Musa.Shared.Discovery`: el cliente de Consul
 
 Proyecto nuevo con el paquete `Consul` 1.6.10.3 y `Microsoft.Extensions.Caching.Memory` 2.2.0.
 
@@ -168,7 +168,7 @@ public async Task<string> GetFullAddress(string serviceKey, CancellationToken ca
 
 ### 3. El arranque común pasa a `Shared.Setup`
 
-`DefaultScatteredWebApplication` se mueve de `Scattered.Shared.Api` a `Scattered.Shared.Setup/API/` (namespace `Scattered.Shared.Setup.API`) y cambia sus dos últimas líneas:
+`DefaultMusaWebApplication` se mueve de `Musa.Shared.Api` a `Musa.Shared.Setup/API/` (namespace `Musa.Shared.Setup.API`) y cambia sus dos últimas líneas:
 
 ```diff
  builder.Services.AddSerializer();
@@ -178,9 +178,9 @@ public async Task<string> GetFullAddress(string serviceKey, CancellationToken ca
 +builder.Services.AddSecretManager(builder.Configuration);      // pregunta YA a Consul por SecretManager
 ```
 
-El motivo de la mudanza es la dependencia: para resolver la URL de Vault, el arranque común necesita Discovery y Secrets a la vez, y `Setup` es el proyecto que ya junta todo. `Scattered.Shared.Api` se queda sin código y sale del `.sln`, pero su `.csproj` sigue en disco porque `Setup` lo referencia: a través de él llegan `Microsoft.AspNetCore.App` y Swashbuckle.
+El motivo de la mudanza es la dependencia: para resolver la URL de Vault, el arranque común necesita Discovery y Secrets a la vez, y `Setup` es el proyecto que ya junta todo. `Musa.Shared.Api` se queda sin código y sale del `.sln`, pero su `.csproj` sigue en disco porque `Setup` lo referencia: a través de él llegan `Microsoft.AspNetCore.App` y Swashbuckle.
 
-`ServiceBus.cs` y `SecretManager.cs` también se mueven, a `Setup/Services/` (namespace `Scattered.Shared.Setup.Services`), junto al nuevo `ServiceDiscovery.cs`. `GlobalUsings.cs` deja de importar `Scattered.Shared.Api` y suma `Setup.Services`, `Setup.API` y `Shared.Discovery`.
+`ServiceBus.cs` y `SecretManager.cs` también se mueven, a `Setup/Services/` (namespace `Musa.Shared.Setup.Services`), junto al nuevo `ServiceDiscovery.cs`. `GlobalUsings.cs` deja de importar `Musa.Shared.Api` y suma `Setup.Services`, `Setup.API` y `Shared.Discovery`.
 
 ### 4. La URL de Vault sale de Consul
 
@@ -292,24 +292,24 @@ Ahora hacen falta RabbitMQ, Vault **y** Consul, y configurar Vault y Consul:
 
 ```bash
 ./tools/local-development/up.sh          # docker-compose up -d + tools/vault/config.sh + tools/consul/config.sh
-dotnet build Scattered.sln
-DOTNET_ROLL_FORWARD=Major dotnet run --project src/Api/Public/Scattered.API.Public
-DOTNET_ROLL_FORWARD=Major dotnet run --project src/Services/Subscriptions/Scattered.Services.Subscriptions.Consumer
+dotnet build Musa.sln
+DOTNET_ROLL_FORWARD=Major dotnet run --project src/Api/Public/Musa.API.Public
+DOTNET_ROLL_FORWARD=Major dotnet run --project src/Services/Subscriptions/Musa.Services.Subscriptions.Consumer
 ```
 
 `tools/consul/config.sh` ya no usa `docker exec -it` y funciona desde cualquier sitio. `tools/vault/config.sh` sigue necesitando una terminal interactiva; desde un script, usa `sed 's/docker exec -it /docker exec /' tools/vault/config.sh | bash` (ver [capítulo 5](flow4.md#3-configsh-usa-docker-exec--it)).
 
-Products tiene dos `.csproj` en su carpeta (problema del [capítulo 1](flow1.md#particularidades)), así que hay que indicar cuál: `dotnet run --project src/Services/Products/Scattered.Services.Products/Scattered.Services.Products.csproj`.
+Products tiene dos `.csproj` en su carpeta (problema del [capítulo 1](flow1.md#particularidades)), así que hay que indicar cuál: `dotnet run --project src/Services/Products/Musa.Services.Products/Musa.Services.Products.csproj`.
 
 | Qué | Dónde |
 |---|---|
 | UI de Consul | http://localhost:8500 → *Services*: los 6 registrados más `consul` |
 | Catálogo por API | `curl localhost:8500/v1/catalog/services` · `curl localhost:8500/v1/catalog/service/SecretManager` |
 | Por DNS | `dig @127.0.0.1 -p 8600 secretmanager.service.consul SRV` |
-| UI de Vault | http://localhost:8200 (token `vault-scattered-token`) |
-| UI de RabbitMQ | http://localhost:15672 (`ScatteredAdmin` / `ScatteredPass`) |
+| UI de Vault | http://localhost:8200 (token `vault-musa-token`) |
+| UI de RabbitMQ | http://localhost:15672 (`MusaAdmin` / `MusaPass`) |
 
-Para detener todo: `pkill -f 'Scattered\.(API|Services)'` y `docker compose stop`.
+Para detener todo: `pkill -f 'Musa\.(API|Services)'` y `docker compose stop`.
 
 ## Flujo end to end (`features/flow5`)
 
@@ -353,7 +353,7 @@ docker start consul
 | # | Acción | Respuesta | Gateway (API Public) | Consumer | Consul | Vault / RabbitMQ |
 |---|---|---|---|---|---|---|
 | 1 | `config.sh` | 6 × `Registered service` | — | — | `RabbitMQ → localhost`, `SecretManager → http://localhost:8200` y los 4 microservicios | — |
-| 2 | Arrancar los 7 procesos | 7/7 escuchando | Pide `SecretManager` a Consul al arrancar | Pide `SecretManager` y `RabbitMQ` al arrancar; lee el KV de Vault y conecta | Responde a cada proceso (`SecretManager`) y al consumer (`RabbitMQ`) | El consumer conecta como `ScatteredAdmin` |
+| 2 | Arrancar los 7 procesos | 7/7 escuchando | Pide `SecretManager` a Consul al arrancar | Pide `SecretManager` y `RabbitMQ` al arrancar; lee el KV de Vault y conecta | Responde a cada proceso (`SecretManager`) y al consumer (`RabbitMQ`) | El consumer conecta como `MusaAdmin` |
 | 3 | `GET /` en los dos gateways | `200` `Hello World!` | — | — | — | — |
 | 4 | `POST /subscribe` × 2 | `200` (415 ms y 37 ms) | 1.ª publicación: `RabbitMQ` a Consul + credenciales dinámicas a Vault. La 2.ª lo reutiliza todo | `Email cliente@… / ana@… successfully subscribed.` | — | Nuevo usuario `token-d6b6561f-…` |
 | 5 | Products, Emails, Subscriptions (directos o por gateway) | `200` | Igual que en el capítulo 5 | — | — | — |
@@ -383,7 +383,7 @@ docker start consul
 
 ### 1. Consul es un punto único de fallo al arrancar
 
-`AddSecretManager()` llama a Consul con `.Result` dentro de `DefaultScatteredWebApplication.Create()`, así que ningún proceso arranca si Consul no responde, aunque no use Vault. No hay reintentos ni valor por defecto, y la excepción es un `AggregateException` envuelto en `Unhandled exception`.
+`AddSecretManager()` llama a Consul con `.Result` dentro de `DefaultMusaWebApplication.Create()`, así que ningún proceso arranca si Consul no responde, aunque no use Vault. No hay reintentos ni valor por defecto, y la excepción es un `AggregateException` envuelto en `Unhandled exception`.
 
 ### 2. Las direcciones se resuelven una sola vez
 
@@ -395,14 +395,14 @@ Los servicios no se registran a sí mismos, no hay comprobaciones de salud y se 
 
 ### 4. `config.sh` del original no funciona con Consul actual
 
-`consul services register -address=http://localhost -port=8200` falla con *"Invalid Service address when using CLI flags. Use -port flag instead: address should not contain port"*: la CLI actual interpreta `http://localhost` como `host:puerto`. Solo se registraría `RabbitMQ`, y el script terminaría con código `0`. Además usa `docker exec -it`, con el mismo problema fuera de una terminal que el de Vault. Scattered lo reescribe con la API HTTP (ver [Particularidades](#particularidades)).
+`consul services register -address=http://localhost -port=8200` falla con *"Invalid Service address when using CLI flags. Use -port flag instead: address should not contain port"*: la CLI actual interpreta `http://localhost` como `host:puerto`. Solo se registraría `RabbitMQ`, y el script terminaría con código `0`. Además usa `docker exec -it`, con el mismo problema fuera de una terminal que el de Vault. Musa lo reescribe con la API HTTP (ver [Particularidades](#particularidades)).
 
 ### 5. Otros detalles
 
-- **Puertos de Orders y Products cruzados** en el `config.sh` original: `ProductsApi → 50220` (que es Orders) y `OrdersApi → 50320` (que es Products). No tiene efecto todavía porque nadie consulta esos nombres. Corregido en Scattered.
+- **Puertos de Orders y Products cruzados** en el `config.sh` original: `ProductsApi → 50220` (que es Orders) y `OrdersApi → 50320` (que es Products). No tiene efecto todavía porque nadie consulta esos nombres. Corregido en Musa.
 - **Mayúsculas inconsistentes** en `DiscoveryServices.Microservices`: `OrdersAPi`, `ProductsAPi`, `SubscriptionsAPi`, frente a `OrdersApi` en el registro. Funciona porque Consul compara nombres sin distinguir mayúsculas; se mantiene como en el original.
 - **Más `BuildServiceProvider()` y `.Result`.** Ahora hay uno en `AddSecretManager()` y otro en cada `PostConfigure` de RabbitMQ. Cada uno crea su propio `ConsulServiceDiscovery` con su propia caché, así que la caché casi nunca se reutiliza. El propio código lo reconoce: `//TODO: create an awaiter project instead of .result everywhere in the config`.
-- **`Scattered.Shared.Api` queda vacío**, fuera del `.sln` pero referenciado por `Setup` (de él vienen Swashbuckle y el *framework* de ASP.NET Core) y con una referencia nueva a `Discovery` que no usa.
+- **`Musa.Shared.Api` queda vacío**, fuera del `.sln` pero referenciado por `Setup` (de él vienen Swashbuckle y el *framework* de ASP.NET Core) y con una referencia nueva a `Discovery` que no usa.
 - **Paquetes de 2022 con vulnerabilidades transitivas.** `Consul` 1.6.10.3 arrastra `Newtonsoft.Json` 10.0.3, `System.Net.Http` 4.3.0 y `System.Text.RegularExpressions` 4.3.0, todos con avisos de gravedad alta (`dotnet list package --vulnerable --include-transitive`). No rompen la compilación porque en `net6.0` NuGet solo audita las dependencias directas.
 - Siguen los problemas de los capítulos [3–4](flow3.md#problemas-heredados-del-original) y [5](flow4.md#problemas-heredados-del-original).
 

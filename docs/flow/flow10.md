@@ -23,7 +23,7 @@ Progreso: [1](flow1.md) · [2](flow2.md) · [3–4](flow3.md) · [5](flow4.md) �
 | Artículos | [Unificar respuestas de API](https://www.netmentor.es/entrada/unificar-respuestas-api) · [Railway Oriented Programming](https://www.netmentor.es/entrada/railway-oriented-programming) |
 | Cambios propios | `tools/consul/config.sh` (Graylog y Products por HTTPS, con la API HTTP), `ObjectSerializer` trasladado a `Shared.Databases`, `MongoDB.Driver` 2.19.0 y `up.sh` en su ruta correcta (ver [Particularidades](#particularidades)) |
 
-Para ver el diff completo en Scattered: `git diff -M features/flow9 -- src tools docker-compose.yaml Scattered.sln LICENSE`.
+Para ver el diff completo en Musa: `git diff -M features/flow9 -- src tools docker-compose.yaml Musa.sln LICENSE`.
 
 ## Resumen
 
@@ -53,7 +53,7 @@ Tres ideas en una rama:
 
 ```text
 LICENSE                                      + cláusula: prohibido usarlo en software que dañe a personas
-Scattered.sln                                + Orders.BusinessLogic, Tests.Services.Orders.BusinessLogicTests
+Musa.sln                                + Orders.BusinessLogic, Tests.Services.Orders.BusinessLogicTests
 tools/consul/config.sh                       + Graylog (localhost:12201); ProductsApiWrite/Read pasan a https
 tools/local-development/up.sh                sleep 10 → 15
 tools/mongodb/mongo-init.js                  + colección ProductName
@@ -61,21 +61,21 @@ tools/rabbitmq/definitions.json              + order-domain-queue; order.exchang
                                                products.exchange → order.exchange ("external")
 src/
 ├── Shared/
-│   ├── Scattered.Shared.Setup               + Netmentor.ROP.ApiExtensions 1.0.10; GlobalUsings: ROP, ROP.APIExtensions
-│   │   ├── API/DefaultScatteredWebApplication.cs   ConfigureSerilog(discovery): Graylog desde Consul
+│   ├── Musa.Shared.Setup               + Netmentor.ROP.ApiExtensions 1.0.10; GlobalUsings: ROP, ROP.APIExtensions
+│   │   ├── API/DefaultMusaWebApplication.cs   ConfigureSerilog(discovery): Graylog desde Consul
 │   │   ├── Databases/MongoDb.cs             solo delega en Shared.Databases (+ configuración)
 │   │   └── Extensions/LinqExtensions.cs     NUEVO: SelectAsync con concurrencia limitada
 │   ├── Shared.Databases/…MongoDb            + MongoDbConnectionProvider (movido desde Setup), DatabaseConfiguration,
 │   │                                          MongoEventStoreConfiguration (antes EventStoreOptions)
-│   ├── Scattered.Shared.Logging             ConfigureSerilog recibe IServiceDiscovery y pide "Graylog"
-│   ├── Scattered.Shared.EventSourcing       usa MongoEventStoreConfiguration; TODOs #27 y #29
-│   └── Scattered.Shared.Discovery           + DiscoveryServices.Graylog
+│   ├── Musa.Shared.Logging             ConfigureSerilog recibe IServiceDiscovery y pide "Graylog"
+│   ├── Musa.Shared.EventSourcing       usa MongoEventStoreConfiguration; TODOs #27 y #29
+│   └── Musa.Shared.Discovery           + DiscoveryServices.Graylog
 ├── Services/Orders/
-│   ├── Scattered.Services.Orders.BusinessLogic   NUEVO: ProductNameService (caché → Mongo → HTTP), ProductRepository
-│   ├── Scattered.Services.Orders            Result<T> en Create/Get; controller con ResultDto y ProducesResponseType;
+│   ├── Musa.Services.Orders.BusinessLogic   NUEVO: ProductNameService (caché → Mongo → HTTP), ProductRepository
+│   ├── Musa.Services.Orders            Result<T> en Create/Get; controller con ResultDto y ProducesResponseType;
 │   │                                        nombres reales de producto; Database:MongoDb en appsettings
-│   ├── Scattered.Services.Orders.Consumer   + ProductModifierHandler (integración); consume order-domain-queue y order-queue
-│   └── Scattered.Services.Orders.Dto        + CreateOrderResponse(OrderId, Location)
+│   ├── Musa.Services.Orders.Consumer   + ProductModifierHandler (integración); consume order-domain-queue y order-queue
+│   └── Musa.Services.Orders.Dto        + CreateOrderResponse(OrderId, Location)
 ├── Services/Products/
 │   ├── …Api.Read                            − ProductController comentado; Database:MongoDb
 │   ├── …Api.Write                           respuestas con ResultDto (201 con la URL de lectura, 200 al actualizar)
@@ -143,12 +143,12 @@ Orders.Consumer pasa a tener **dos consumidores**: el de dominio (`order-domain-
 
 ### 3. Graylog y MongoDB fuera del código
 
-- **Graylog desde Consul.** `ConfigureSerilog` recibe `IServiceDiscovery` y pide `Graylog` al arrancar; `Logging:Graylog:Host/Port` desaparecen de Orders. Se llama en `DefaultScatteredWebApplication`, así que **todos** los servicios lo piden, aunque no envíen logs.
+- **Graylog desde Consul.** `ConfigureSerilog` recibe `IServiceDiscovery` y pide `Graylog` al arrancar; `Logging:Graylog:Host/Port` desaparecen de Orders. Se llama en `DefaultMusaWebApplication`, así que **todos** los servicios lo piden, aunque no envíen logs.
 - **MongoDB.** `MongoDbConnectionProvider` se mueve de `Setup` a `Shared.Databases.MongoDb` (cerrando el `#20`), y el nombre de la base sale de `Database:MongoDb:DatabaseName` en lugar de estar escrito en el código.
 
 ### 4. Tests unitarios
 
-`Scattered.Tests.Services.Orders.BusinessLogicTests` prueba `ProductNameService` con Moq (caché, base de datos, llamada HTTP simulada con un `HttpMessageHandler` falso). Son tests unitarios de verdad: no arrancan la API ni necesitan Consul. **Pasan los 4** en este equipo.
+`Musa.Tests.Services.Orders.BusinessLogicTests` prueba `ProductNameService` con Moq (caché, base de datos, llamada HTTP simulada con un `HttpMessageHandler` falso). Son tests unitarios de verdad: no arrancan la API ni necesitan Consul. **Pasan los 4** en este equipo.
 
 ### 5. Otros
 
@@ -168,8 +168,8 @@ Orders.Consumer pasa a tener **dos consumidores**: el de dominio (`order-domain-
 ```bash
 ./tools/local-development/up.sh          # incluye el registro de Graylog en Consul
 docker restart rabbitmq                  # si ya estaba corriendo: carga order-domain-queue y los enlaces nuevos
-dotnet build Scattered.sln
-dotnet test src/Tests/Services/Orders/Scattered.Tests.Services.Orders.BusinessLogicTests
+dotnet build Musa.sln
+dotnet test src/Tests/Services/Orders/Musa.Tests.Services.Orders.BusinessLogicTests
 # Arrancar Products (Write, Read, Consumer), Orders, Orders.Consumer y API Public (ver capítulos 8 y 9)
 ```
 
@@ -248,7 +248,7 @@ Ejecutado el 2026-11-20 con los 8 contenedores y los 10 procesos arrancados.
 
 ### 4. Otros detalles
 
-- **Graylog obligatorio al arrancar**: `ConfigureSerilog` llama a `GetDiscoveryData(Graylog).Result` en todos los servicios, incluso con `Logging:Graylog:Enabled` desactivado o ausente. Y otro `BuildServiceProvider()` en `DefaultScatteredWebApplication`.
+- **Graylog obligatorio al arrancar**: `ConfigureSerilog` llama a `GetDiscoveryData(Graylog).Result` en todos los servicios, incluso con `Logging:Graylog:Enabled` desactivado o ausente. Y otro `BuildServiceProvider()` en `DefaultMusaWebApplication`.
 - **`AddDistributedMemoryCache`** como "caché distribuida": cada proceso tiene la suya (*"in prod I recommend redis"*).
 - **`ProductsApiRead` pasa a `https`** en Consul; Orders confía en el certificado de desarrollo de ASP.NET Core.
 - **`UpdateProductStock` / `UpdateProductPrice`** hacen `FirstOrDefault` sin comprobar `null`.
@@ -260,7 +260,7 @@ Ejecutado el 2026-11-20 con los 8 contenedores y los 10 procesos arrancados.
 ## Particularidades
 
 - **`tools/consul/config.sh` (cambio propio).** Se añaden los mismos registros que el original (`Graylog → localhost:12201`, `ProductsApiWrite`/`Read` con `https`), con la API HTTP como desde el [capítulo 6](flow5.md#particularidades).
-- **`ObjectSerializer` en `Shared.Databases` (cambio propio).** El original mueve la configuración de MongoDB de `Setup` a `Shared.Databases.MongoDb`; el registro del `ObjectSerializer` que Scattered necesita desde el [capítulo 9](flow8.md#particularidades) se mueve con ella, igual que en el `main` de Scattered.
+- **`ObjectSerializer` en `Shared.Databases` (cambio propio).** El original mueve la configuración de MongoDB de `Setup` a `Shared.Databases.MongoDb`; el registro del `ObjectSerializer` que Musa necesita desde el [capítulo 9](flow8.md#particularidades) se mueve con ella, igual que en el `main` de Musa.
 - **`MongoDB.Driver` 2.19.0** en `Shared.Databases.MongoDb.csproj`, que el original deja en 2.15.0 (ver [capítulo 8](flow7.md#particularidades)).
 - **`up.sh`**: el cambio del original (`sleep 15`) va en `tools/local-development/up.sh`; el original sigue usando la carpeta con errata.
 - **Enlace antiguo en RabbitMQ.** RabbitMQ aplica `definitions.json` sumando, sin borrar lo que ya existía. El broker conservaba `order.exchange → order-queue` con clave `order` del capítulo 7, con el que cada pedido habría llegado también a la cola de integración de Orders. Se eliminó con la API de gestión (`DELETE /api/bindings/%2F/e/order.exchange/q/order-queue/order`) para que el broker coincida con el `definitions.json` del capítulo. Con un contenedor nuevo no ocurre.

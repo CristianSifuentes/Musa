@@ -1,14 +1,14 @@
 # Estación 2 · Descubrimiento: bitácora, glosario y alcance
 
-[← Scattered v2](README.md) · [Estación 1](01-intencion.md)
+[← Musa v2](README.md) · [Estación 1](01-intencion.md)
 
 ## El problema, en palabras del cliente
-> Scattered es distribuido pero con un dominio de juguete. Hay que usar las nuevas tablas y la organización de las 9 tablas, tomar lo mejor de los dos mundos y que el nuevo sistema pueda crecer en la nube.
+> Musa es distribuido pero con un dominio de juguete. Hay que usar las nuevas tablas y la organización de las 9 tablas, tomar lo mejor de los dos mundos y que el nuevo sistema pueda crecer en la nube.
 
 ## Quién hace el proceso y quién decide
 Una persona: diseña, construye, opera y decide. Revisa cada cambio en VS Code antes del commit.
 
-## Hallazgos (con datos de SQLDeep y del código de Scattered)
+## Hallazgos (con datos de SQLDeep y del código de Musa)
 | # | Hallazgo | Fuente |
 |---|---|---|
 | H1 | Musa son 9 tablas en 4 capas con **1 020 filas**: 12 países, 8 categorías, 4 tipos de cliente, 20 sucursales, 40 empleados, 100 clientes, 39 productos, 200 pedidos y 597 líneas | `SQLDeep/cvs/`, `sqlserver/01_crear_tablas.sql` |
@@ -16,9 +16,9 @@ Una persona: diseña, construye, opera y decide. Revisa cada cambio en VS Code a
 | H3 | **En 190 de los 200 pedidos, el empleado que atendió pertenece a otra sucursal** (es el tema del ejercicio 89) | cruce `Pedidos` × `Empleados` |
 | H4 | Los 39 productos están activos; el stock máximo es 484; un óleo «original» firmado tiene 399 unidades | `07_Productos.csv` |
 | H5 | Ningún pedido tiene notas, y todos los clientes tienen teléfono | CSV |
-| H6 | El pedido de Musa **no tiene dirección de envío ni datos de pago**: es una venta de mostrador (sucursal + empleado). El de Scattered lleva dirección y **tarjeta con CVV en claro** | `Pedidos` frente a `OrderCreated` |
-| H7 | Los estados no coinciden: Scattered usa Created → Paid → Dispatched → Completed y no tiene cancelación; Musa usa En proceso → Enviado → Completado y Cancelado, sin un estado «pagado» | `OrderStatus`, `Pedidos.Estado` |
-| H8 | El producto de Scattered es nombre + descripción + stock + precio, partido entre MySQL y Mongo. El de Musa agrega código único, categoría, `CHECK` sobre precio y stock, y `Activo` | `Products` frente a `Productos` |
+| H6 | El pedido de Musa **no tiene dirección de envío ni datos de pago**: es una venta de mostrador (sucursal + empleado). El de Musa lleva dirección y **tarjeta con CVV en claro** | `Pedidos` frente a `OrderCreated` |
+| H7 | Los estados no coinciden: Musa usa Created → Paid → Dispatched → Completed y no tiene cancelación; Musa usa En proceso → Enviado → Completado y Cancelado, sin un estado «pagado» | `OrderStatus`, `Pedidos.Estado` |
+| H8 | El producto de Musa es nombre + descripción + stock + precio, partido entre MySQL y Mongo. El de Musa agrega código único, categoría, `CHECK` sobre precio y stock, y `Activo` | `Products` frente a `Productos` |
 
 ## Requisitos funcionales (v1)
 | Quién lo necesita | Qué resultado espera | Cómo se evalúa | Fallo aceptable |
@@ -46,11 +46,11 @@ Una persona: diseña, construye, opera y decide. Revisa cada cambio en VS Code a
 | Order | **Pedido** | Una venta: cliente + sucursal + empleado + líneas + estado + total | El «carrito» (no existe) |
 | OrderLine | **Detalle del pedido** | Producto × cantidad × **precio unitario al momento de la venta** | `Productos.Precio`, que es el precio de hoy |
 | Created | **En proceso** | Recién creado | — |
-| Paid | **Pagado** | Pagado y pendiente de despacho. Musa no lo tenía; se conserva de Scattered (A2) | El pago en sí (no se guardan datos de tarjeta) |
+| Paid | **Pagado** | Pagado y pendiente de despacho. Musa no lo tenía; se conserva de Musa (A2) | El pago en sí (no se guardan datos de tarjeta) |
 | Dispatched | **Enviado** | Salió de la sucursal o del almacén | — |
 | Completed | **Completado** | Entregado | — |
 | Cancelled *(nuevo)* | **Cancelado** | Anulado **antes de despacharse** (desde En proceso o Pagado); devuelve el stock. Después del despacho no es cancelación sino devolución, fuera de la v1. Se agrega porque el historial tiene 25 | Un pedido borrado (nunca se borra) |
-| Failed | **Fallido** | Estado técnico de Scattered: el pedido no pudo completarse | Cancelado (decisión de negocio) |
+| Failed | **Fallido** | Estado técnico de Musa: el pedido no pudo completarse | Cancelado (decisión de negocio) |
 | DeliveryDetails | **Dirección de envío** | Calle, ciudad y país de un pedido en línea (A3) | La sucursal (pedido de mostrador) |
 | Local copy (hoy `ProductName` en Orders) | **Copia local** o **foto de referencia** | Lo que un contexto guarda de otro para no depender de él en cada operación | Una caché (la copia es parte del modelo) |
 | Customer | **Cliente** | Quien compra: nombre, email único, país, ciudad y tipo | Un suscriptor (puede no ser cliente) |
@@ -76,8 +76,8 @@ Respondidas por el cliente el 28/12/2026.
 | # | Ambigüedad | Decisión del cliente | Consecuencia en el diseño |
 |---|---|---|---|
 | A1 | En 190 de los 200 pedidos el empleado es de otra sucursal (H3) | **No se valida**; Reportes lo muestra | El historial se importa tal cual; los pedidos nuevos tampoco exigen la regla. El ejercicio 89 sigue mostrando el caso |
-| A2 | Scattered tiene «Pagado» y Musa no (H7) | **Se conservan los estados de Scattered** | Ventas usa Created → Paid → Dispatched → Completed, más `Failed`, y **se agrega `Cancelled`**, porque el historial tiene 25 cancelados (D14). `markaspaid` sigue siendo una ruta válida |
-| A3 | El pedido de Musa no tiene dirección ni pago (H6) | **Mostrador y en línea** | Sucursal y empleado pasan a ser opcionales, **los dos o ninguno**; se reutiliza `DeliveryDetails` de Scattered como dirección de envío opcional. La tarjeta sigue sin guardarse (D13, D15) |
+| A2 | Musa tiene «Pagado» y Musa no (H7) | **Se conservan los estados de Musa** | Ventas usa Created → Paid → Dispatched → Completed, más `Failed`, y **se agrega `Cancelled`**, porque el historial tiene 25 cancelados (D14). `markaspaid` sigue siendo una ruta válida |
+| A3 | El pedido de Musa no tiene dirección ni pago (H6) | **Mostrador y en línea** | Sucursal y empleado pasan a ser opcionales, **los dos o ninguno**; se reutiliza `DeliveryDetails` de Musa como dirección de envío opcional. La tarjeta sigue sin guardarse (D13, D15) |
 | A4 | ¿El óleo «original» con 399 unidades es un original o una reproducción? (H4) | Se respeta el dato | Pregunta de negocio; ninguna regla en el código |
 | A5 | `Pedidos.Total` es un dato derivado de las líneas | **Pedidos nuevos: las líneas; historial: tal cual** | Un pedido nuevo calcula su total; el historial conserva el suyo, y el ejercicio 77 sigue detectando descuadres (D16) |
 

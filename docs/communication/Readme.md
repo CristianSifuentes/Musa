@@ -45,8 +45,8 @@ Ello lo debemos hacer en una seccion de `appsettings` llamada `Bus:RabbitMQ`:
 "Bus": {
     "RabbitMQ": {
       "Hostname" : "localhost",
-      "Username": "ScatteredAdmin",
-      "Password" : "ScatteredPass",
+      "Username": "MusaAdmin",
+      "Password" : "MusaPass",
     }
   }
 ````

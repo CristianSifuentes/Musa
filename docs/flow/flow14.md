@@ -23,7 +23,7 @@ Progreso: [1](flow1.md) · [2](flow2.md) · [3–4](flow3.md) · [5](flow4.md) �
 | Artículo | [Qué es una API key](https://www.netmentor.es/entrada/explicacion-api-key) |
 | Cambios propios | Ninguno en el código: el diff del original aplica limpio |
 
-Para ver el diff completo en Scattered: `git diff -M features/flow13 -- src docs/discovery docs/secrets`.
+Para ver el diff completo en Musa: `git diff -M features/flow13 -- src docs/discovery docs/secrets`.
 
 ## Resumen
 
@@ -44,13 +44,13 @@ Cliente ──GET /reports/order/{id}──────────────�
 ## Qué cambió
 
 ```text
-docs/discovery/Readme.md                     NUEVO: cómo usar Scattered.Shared.Discovery (AddDiscovery, IServiceDiscovery, Consul)
-docs/secrets/Readme.md                       NUEVO: cómo usar Scattered.Shared.Secrets (VAULT-TOKEN, ISecretManager, Vault)
-src/Shared/Scattered.Shared.Setup/API/Key/
+docs/discovery/Readme.md                     NUEVO: cómo usar Musa.Shared.Discovery (AddDiscovery, IServiceDiscovery, Consul)
+docs/secrets/Readme.md                       NUEVO: cómo usar Musa.Shared.Secrets (VAULT-TOKEN, ISecretManager, Vault)
+src/Shared/Musa.Shared.Setup/API/Key/
 ├── ApiKeyConfiguration.cs                   NUEVO: ClientId, Value
 ├── ApiKeyDependencyInjection.cs             NUEVO: AddApiToken(configuration) + UseApiTokenMiddleware()
 └── ApiKeyMiddleware.cs                      NUEVO: compara la cabecera "apiKey" con la configuración
-src/Api/Private/Scattered.API.Private
+src/Api/Private/Musa.API.Private
 ├── Program.cs                               + AddApiToken + UseApiTokenMiddleware
 └── appsettings.json                         + "ApiKey": { "clientId": "1", "value": "b92b0bdf-…" }
 ```
@@ -164,6 +164,6 @@ El middleware lanza `UnauthorizedAccessException` en vez de escribir una respues
 ## Particularidades
 
 - **Sin cambios propios en el código.** El diff del original, renombrado, aplica limpio sobre `features/flow13`.
-- **Documentación de `Shared`**: `docs/discovery` y `docs/secrets` se renombran a Scattered como el resto del código; el README los enlaza en la sección *Documentación*.
+- **Documentación de `Shared`**: `docs/discovery` y `docs/secrets` se renombran a Musa como el resto del código; el README los enlaza en la sección *Documentación*.
 - **El intento de .NET 7** (`068a024` + revert `21bbc57`) no deja rastro en el diff.
 - Siguen vigentes las particularidades de los capítulos anteriores.

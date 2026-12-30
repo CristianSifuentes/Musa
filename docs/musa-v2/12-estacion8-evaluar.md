@@ -1,6 +1,6 @@
 # Estación 8 · Evaluar y blindar: la suite, sus invariantes y su evidencia
 
-[← Scattered v2](README.md) · [Estación 6](06-arquitectura.md) · Plan FDE v4, anexo P
+[← Musa v2](README.md) · [Estación 6](06-arquitectura.md) · Plan FDE v4, anexo P
 
 Antes de retirar nada viejo (estación 9) se evalúa el camino, no solo la respuesta, y se deja **evidencia con fecha y commit** de cada corrida. Un resultado sin archivo no se presenta como resultado.
 

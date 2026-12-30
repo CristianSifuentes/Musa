@@ -72,7 +72,7 @@ def progress_block(chapters, branch):
 
 
 def chapters_block(chapters):
-    rows = ["| # | Guía | Rama de Scattered | Rama original | Qué cambia |", "|---|---|---|---|---|"]
+    rows = ["| # | Guía | Rama de Musa | Rama original | Qué cambia |", "|---|---|---|---|---|"]
     for c in chapters:
         if c["done"]:
             rows.append(f"| {c['chapter']} | [{c['short']}]({c['guide']}) | `{c['branch']}` | "

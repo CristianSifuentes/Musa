@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Levanta lo justo para los flujos de Scattered: la infraestructura NÚCLEO (sin Graylog ni Elasticsearch, que agotan
+# Levanta lo justo para los flujos de Musa: la infraestructura NÚCLEO (sin Graylog ni Elasticsearch, que agotan
 # los 4 GB de Docker) y los 10 servicios, cada uno con su log en tools/local-development/logs/<servicio>.log.
 # Se puede correr varias veces: lo que ya responde /health no se vuelve a arrancar.
 set -uo pipefail
@@ -18,7 +18,7 @@ sano() { [ "$(curl -sk -o /dev/null -w '%{http_code}' --max-time 10 "$1/health")
 libre_mb=$(sysctl -n vm.swapusage 2>/dev/null | sed -E 's/.*free = ([0-9.]+)M.*/\1/' | cut -d. -f1)
 if [ -n "${libre_mb:-}" ] && [ "$libre_mb" -lt 1500 ]; then
   echo "⚠ Memoria justa: quedan ${libre_mb} MB de swap libre. Contenedores fuera del núcleo en marcha:"
-  docker ps --format '{{.Names}}' | grep -v -x -E 'rabbitmq|consul|vault|MySql|MongoDb|scattered-sqlserver' | sed 's/^/    /'
+  docker ps --format '{{.Names}}' | grep -v -x -E 'rabbitmq|consul|vault|MySql|MongoDb|musa-v2-sqlserver' | sed 's/^/    /'
   echo "  Si la línea base falla con timeouts o «Out of memory», detén esos contenedores (docker stop <nombre>)."
 fi
 
@@ -27,7 +27,7 @@ bash tools/sqlserver/preparar.sh
 docker compose up -d 2>&1 | grep -v 'attribute `version` is obsolete'   # sin perfil = el núcleo, SQL Server incluido
 until curl -s -o /dev/null http://localhost:8500/v1/status/leader; do sleep 2; done
 until curl -s -o /dev/null http://localhost:8200/v1/sys/health; do sleep 2; done
-until curl -s -o /dev/null -u ScatteredAdmin:ScatteredPass http://localhost:15672/api/overview; do sleep 2; done
+until curl -s -o /dev/null -u MusaAdmin:MusaPass http://localhost:15672/api/overview; do sleep 2; done
 
 echo "== MySQL: espera y caché de autenticación"
 # Tras reiniciar el contenedor, MySQL 8 (caching_sha2_password) rechaza la primera conexión sin SSL de cada usuario con
@@ -40,14 +40,14 @@ for i in $(seq 1 60); do
 done 2>/dev/null
 
 echo "== SQL Server: las 5 bases de Musa (idempotente)"
-for i in $(seq 1 60); do [ "$(docker inspect -f '{{.State.Health.Status}}' scattered-sqlserver 2>/dev/null)" = healthy ] && break; sleep 3; done
-docker exec scattered-sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -b -h -1 -i /scripts/crear-bases.sql' \
+for i in $(seq 1 60); do [ "$(docker inspect -f '{{.State.Health.Status}}' musa-v2-sqlserver 2>/dev/null)" = healthy ] && break; sleep 3; done
+docker exec musa-v2-sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -b -h -1 -i /scripts/crear-bases.sql' \
   | tr -d ' \r' | grep . | tr '\n' ' ' | sed 's/^/  /'; echo
-docker exec scattered-sqlserver bash /scripts/referencia/cargar.sh | sed 's/^/  /'   # el Musa original, vara de los ejercicios
-docker exec scattered-sqlserver bash /scripts/contextos/cargar.sh | sed 's/^/  /'    # tablas y datos iniciales por contexto
+docker exec musa-v2-sqlserver bash /scripts/referencia/cargar.sh | sed 's/^/  /'   # el Musa original, vara de los ejercicios
+docker exec musa-v2-sqlserver bash /scripts/contextos/cargar.sh | sed 's/^/  /'    # tablas y datos iniciales por contexto
 ( set -a; . ./.env; set +a   # un usuario por contexto (paso 2.7); las contraseñas viajan por entorno, no en la línea de comandos
-  docker exec -e SCATTERED_SQL_CATALOG_PASSWORD -e SCATTERED_SQL_SALES_PASSWORD -e SCATTERED_SQL_CUSTOMERS_PASSWORD \
-    -e SCATTERED_SQL_ORGANIZATION_PASSWORD -e SCATTERED_SQL_REPORTES_PASSWORD scattered-sqlserver \
+  docker exec -e MUSA_SQL_CATALOG_PASSWORD -e MUSA_SQL_SALES_PASSWORD -e MUSA_SQL_CUSTOMERS_PASSWORD \
+    -e MUSA_SQL_ORGANIZATION_PASSWORD -e MUSA_SQL_REPORTES_PASSWORD musa-v2-sqlserver \
     bash -c '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -b -I -i /scripts/usuarios.sql' | sed 's/^/  /' )
 
 echo "== Vault y Consul (idempotente)"
@@ -55,13 +55,13 @@ sed 's/docker exec -it/docker exec/' tools/vault/config.sh | bash > "$LOGS/vault
 # Credenciales de los contextos de Musa en SQL Server (paso 4): de .env a Vault, para que el servicio las lea de Vault como
 # las demás. La contraseña viaja por entorno (docker exec -e), no en la línea de comandos del Mac.
 ( set -a; . ./.env; set +a
-  docker exec -e SCATTERED_SQL_CATALOG_PASSWORD vault sh -c \
-    'vault kv put secret/sqlserver-catalog username=musa_catalog_app password="$SCATTERED_SQL_CATALOG_PASSWORD"' >> "$LOGS/vault.log" 2>&1
-  docker exec -e SCATTERED_SQL_CUSTOMERS_PASSWORD -e SCATTERED_SQL_ORGANIZATION_PASSWORD vault sh -c \
-    'vault kv put secret/sqlserver-customers username=musa_customers_app password="$SCATTERED_SQL_CUSTOMERS_PASSWORD" &&
-     vault kv put secret/sqlserver-organization username=musa_organization_app password="$SCATTERED_SQL_ORGANIZATION_PASSWORD"' >> "$LOGS/vault.log" 2>&1
-  docker exec -e SCATTERED_SQL_SALES_PASSWORD vault sh -c \
-    'vault kv put secret/sqlserver-sales username=musa_sales_app password="$SCATTERED_SQL_SALES_PASSWORD"' >> "$LOGS/vault.log" 2>&1 )
+  docker exec -e MUSA_SQL_CATALOG_PASSWORD vault sh -c \
+    'vault kv put secret/sqlserver-catalog username=musa_catalog_app password="$MUSA_SQL_CATALOG_PASSWORD"' >> "$LOGS/vault.log" 2>&1
+  docker exec -e MUSA_SQL_CUSTOMERS_PASSWORD -e MUSA_SQL_ORGANIZATION_PASSWORD vault sh -c \
+    'vault kv put secret/sqlserver-customers username=musa_customers_app password="$MUSA_SQL_CUSTOMERS_PASSWORD" &&
+     vault kv put secret/sqlserver-organization username=musa_organization_app password="$MUSA_SQL_ORGANIZATION_PASSWORD"' >> "$LOGS/vault.log" 2>&1
+  docker exec -e MUSA_SQL_SALES_PASSWORD vault sh -c \
+    'vault kv put secret/sqlserver-sales username=musa_sales_app password="$MUSA_SQL_SALES_PASSWORD"' >> "$LOGS/vault.log" 2>&1 )
 bash tools/consul/config.sh > "$LOGS/consul.log" 2>&1
 
 echo "== Compilación"
@@ -70,7 +70,7 @@ en_marcha=0; for s in "${SERVICIOS[@]}"; do sano "${s##*|}" && en_marcha=$((en_m
 if [ "$en_marcha" -gt 0 ]; then
   echo "  $en_marcha servicio(s) ya en marcha: se usan los binarios actuales. Para recompilar: detener.sh y levantar.sh"
 else
-  dotnet build Scattered.sln -v q -nologo 2>&1 | grep -E ' error |Errores|errores' | grep -v ' 0 Errores' && exit 1
+  dotnet build Musa.sln -v q -nologo 2>&1 | grep -E ' error |Errores|errores' | grep -v ' 0 Errores' && exit 1
 fi
 
 echo "== Servicios"
@@ -93,7 +93,7 @@ for s in "${SERVICIOS[@]}"; do
   # «conservar memoria» en vez del GC de servidor de ASP.NET, que reserva montones por núcleo. Solo en desarrollo: en la
   # nube se decide con su propia medición.
   DOTNET_gcServer=0 DOTNET_GCConserveMemory=5 \
-  OTEL_SERVICE_NAME="${nombre#Scattered.}" nohup dotnet run --no-build --project "src/$proyecto" --launch-profile "$nombre" > "$LOGS/$nombre.log" 2>&1 &
+  OTEL_SERVICE_NAME="${nombre#Musa.}" nohup dotnet run --no-build --project "src/$proyecto" --launch-profile "$nombre" > "$LOGS/$nombre.log" 2>&1 &
   echo "  $nombre: arrancando (pid $!)"
 done
 

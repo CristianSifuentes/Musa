@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>body{margin:0}[hidden]{display:none!important}</style>
-<title>Mapa de Scattered</title>
+<title>Mapa de Musa</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -187,8 +187,8 @@ dl.kv dd{margin:0;font-family:var(--f-mono);font-size:.8rem;word-break:break-wor
 <div class="wrap">
   <header class="top">
     <div class="brand">
-      <h1>Mapa de Scattered</h1>
-      <p>Cómo viaja cada petición entre servicios, colas, bases de datos y contenedores · rama <code>features/integration-flow</code> · estado observado el 28/12/2026 · actualizado el 29/12/2026 con Scattered v2 (<code>v2.0.0-alpha.1</code>)</p>
+      <h1>Mapa de Musa</h1>
+      <p>Cómo viaja cada petición entre servicios, colas, bases de datos y contenedores · rama <code>features/integration-flow</code> · estado observado el 28/12/2026 · actualizado el 29/12/2026 con Musa v2 (<code>v2.0.0-alpha.1</code>)</p>
     </div>
     <div class="legend" id="legend"></div>
   </header>
@@ -208,7 +208,7 @@ dl.kv dd{margin:0;font-family:var(--f-mono);font-size:.8rem;word-break:break-wor
             <label><input type="checkbox" id="tgTrail" checked> Rastro del recorrido</label>
           </div>
         </div>
-        <div class="scroller"><svg id="map" viewBox="0 0 1520 1000" role="img" aria-label="Mapa de componentes de Scattered"></svg></div>
+        <div class="scroller"><svg id="map" viewBox="0 0 1520 1000" role="img" aria-label="Mapa de componentes de Musa"></svg></div>
       </div>
 
       <div class="card controls">
@@ -281,7 +281,7 @@ const N = {
   mongoProducts:{x:1375,y:375,w:196,h:40,cat:'mongo',m:'COL',l:'Products',s:'vista de lectura'},
   mongoProductName:{x:1375,y:445,w:196,h:40,cat:'mongo',m:'COL',l:'ProductName',s:'copia de Orders'},
   mongoEvents:{x:1375,y:515,w:196,h:40,cat:'mongo',m:'COL',l:'EventsOrders',s:'event store'},
-  sqlserver:{x:1375,y:600,w:196,h:32,cat:'sql',m:'SQL',l:'SQL Server',s:'scattered-sqlserver · :1434',hdr:1},
+  sqlserver:{x:1375,y:600,w:196,h:32,cat:'sql',m:'SQL',l:'SQL Server',s:'musa-v2-sqlserver · :1434',hdr:1},
   sqlCtx:{x:1375,y:655,w:196,h:40,cat:'sql',m:'DB',l:'4 bases de contexto',s:'catalog, sales, customers…'},
   sqlRep:{x:1375,y:720,w:196,h:40,cat:'sql',m:'DB',l:'musa_reportes',s:'las 9 tablas · 89/89'},
   es:{x:140,y:836,w:184,h:46,cat:'obs',m:'ES',l:'Elasticsearch',s:'elasticserach_graylog'},
@@ -313,58 +313,58 @@ const STATE = {up:['ok','En marcha'], off:['off','Apagado'], unhealthy:['warn','
 const INFO = {
   client:{st:'none',d:'Tú, desde curl, Postman o el navegador. Los servicios usan HTTPS con el certificado de desarrollo de .NET, por eso los ejemplos llevan <code>curl -k</code>.',kv:[['Entra por','Directo a cada API o por los gateways']]},
   gwPublic:{st:'up',d:'Gateway público con YARP. Reenvía rutas a los microservicios y expone <code>POST /subscribe</code>, que publica en RabbitMQ. Sus destinos están fijos en <code>appsettings.json</code>: no usa Consul.',
-    kv:[['Proceso','Scattered.API.Public'],['URL','https://localhost:7283'],['order-ms/…','→ Orders :60220'],['product-ms/…','→ Products.Api.Write :60320']],file:'src/Api/Public/Scattered.API.Public/Program.cs',
+    kv:[['Proceso','Musa.API.Public'],['URL','https://localhost:7283'],['order-ms/…','→ Orders :60220'],['product-ms/…','→ Products.Api.Write :60320']],file:'src/Api/Public/Musa.API.Public/Program.cs',
     cmd:'curl -k https://localhost:7283/order-ms/order/<id>'},
   gwPrivate:{st:'up',d:'Gateway privado. <code>ApiKeyMiddleware</code> exige la cabecera <code>apiKey</code>: sin ella o con una incorrecta responde 401 en formato ResultDto (antes 500). Reenvía <code>reports/…</code> a Orders y tiene <code>/rate-limiting-test</code>.',
-    kv:[['URL','https://localhost:7022'],['apiKey','b92b0bdf-da95-42a8-a2b1-780ca461aaf3'],['reports/…','→ Orders :60220']],file:'src/Shared/Scattered.Shared.Setup/API/Key/ApiKeyMiddleware.cs',
+    kv:[['URL','https://localhost:7022'],['apiKey','b92b0bdf-da95-42a8-a2b1-780ca461aaf3'],['reports/…','→ Orders :60220']],file:'src/Shared/Musa.Shared.Setup/API/Key/ApiKeyMiddleware.cs',
     cmd:"curl -k https://localhost:7022/rate-limiting-test \\\n  -H 'apiKey: b92b0bdf-da95-42a8-a2b1-780ca461aaf3'"},
   pWrite:{st:'up',d:'Escritura de productos. Guarda nombre y descripción en MySQL y publica un mensaje de dominio (<code>internal</code>) para que el consumer construya la vista de lectura. La URL que devuelve la arma con la dirección de Products.Api.Read que le da Consul.',
     kv:[['URL','https://localhost:60320'],['Endpoints','POST /product · PUT /product/updateproductdetails/{id}'],['Escribe en','MySQL · tabla Products'],['Publica en','products.exchange · internal']],
-    file:'src/Services/Products/Scattered.Services.Products.BusinessLogic/UseCases/CreateProductDetails.cs',
+    file:'src/Services/Products/Musa.Services.Products.BusinessLogic/UseCases/CreateProductDetails.cs',
     cmd:"curl -k -X POST https://localhost:60320/product -H 'Content-Type: application/json' \\\n  -d '{\"details\":{\"name\":\"Óleo Atardecer\",\"description\":\"Lienzo 50x70\"},\"stock\":5,\"price\":120.00}'"},
   pRead:{st:'up',d:'Lectura de productos (minimal API). Solo lee la colección <code>Products</code> de MongoDB, que es donde viven el stock y el precio.',
-    kv:[['URL','https://localhost:60321'],['Endpoint','GET /product/{id}'],['Lee de','Mongo · Products']],file:'src/Services/Products/Scattered.Services.Products.Api.Read/Program.cs',cmd:'curl -k https://localhost:60321/product/28'},
+    kv:[['URL','https://localhost:60321'],['Endpoint','GET /product/{id}'],['Lee de','Mongo · Products']],file:'src/Services/Products/Musa.Services.Products.Api.Read/Program.cs',cmd:'curl -k https://localhost:60321/product/28'},
   orders:{st:'up',d:'Pedidos con <b>event sourcing</b>: no hay tabla de pedidos, cada cambio es un evento en <code>EventsOrders</code> y el estado se reconstruye reproduciéndolos. Busca nombres de producto en caché, luego en <code>ProductName</code> y, si falta, por HTTP a Products. Es el único servicio que manda errores a Graylog.',
     kv:[['URL','https://localhost:60220'],['Endpoints','POST /order/create · GET /order/{id} · GET /order/getorderstatus/{id} · PUT markaspaid · markasdispatched · markasdelivered'],['Caché','En memoria del proceso (AddDistributedMemoryCache)'],['Publica en','order.exchange · order']],
-    file:'src/Services/Orders/Scattered.Services.Orders/Controllers/OrderController.cs',cmd:'curl -k https://localhost:60220/order/a32dfd7f-6d06-4eb7-92fc-8ec28f895db5'},
+    file:'src/Services/Orders/Musa.Services.Orders/Controllers/OrderController.cs',cmd:'curl -k https://localhost:60220/order/a32dfd7f-6d06-4eb7-92fc-8ec28f895db5'},
   subs:{st:'up',d:'Altas y bajas de suscripción. Publica directamente en <code>subscription.exchange</code> con la clave <code>subscription</code>. Le faltaba <code>VAULT-TOKEN</code> (todo daba 500), la clave de enrutado y publicar la baja: los tres arreglos están en esta rama.',
-    kv:[['URL','https://localhost:60420'],['Endpoints','POST /subscription · DELETE /subscription'],['Publica en','subscription.exchange · subscription']],file:'src/Services/Subscriptions/Scattered.Services.Subscriptions/Controllers/SubscriptionController.cs',
+    kv:[['URL','https://localhost:60420'],['Endpoints','POST /subscription · DELETE /subscription'],['Publica en','subscription.exchange · subscription']],file:'src/Services/Subscriptions/Musa.Services.Subscriptions/Controllers/SubscriptionController.cs',
     cmd:"curl -k -X POST https://localhost:60420/subscription -H 'Content-Type: application/json' -d '{\"email\":\"yo@ejemplo.com\"}'"},
   emails:{st:'up',d:'Stub: <code>POST /email</code> devuelve <code>true</code> sin enviar nada (<code>//TODO</code> en el código). No usa base de datos ni RabbitMQ.',
-    kv:[['URL','https://localhost:60120'],['Cuerpo','{from, to, subject, body}']],file:'src/Services/Emails/Scattered.Services.Emails/Controllers/EmailController.cs',
+    kv:[['URL','https://localhost:60120'],['Cuerpo','{from, to, subject, body}']],file:'src/Services/Emails/Musa.Services.Emails/Controllers/EmailController.cs',
     cmd:"curl -k -X POST https://localhost:60120/email -H 'Content-Type: application/json' \\\n  -d '{\"from\":\"a@x.com\",\"to\":\"b@x.com\",\"subject\":\"Hola\",\"body\":\"Prueba\"}'"},
   consul:{st:'up',d:'Directorio de direcciones (service discovery). Los servicios preguntan por nombre dónde está Vault, RabbitMQ, MySQL, Mongo, Graylog o Products.Api.Read. Si Consul cae, ningún servicio arranca bien.',
     kv:[['Contenedor','consul (hashicorp/consul)'],['UI / API','http://localhost:8500'],['Registros','12, con tools/consul/config.sh'],['Persistencia','Ninguna: tras reiniciar, vuelve a ejecutar el script'],['Health checks','No tiene']],
     note:'Las constantes OrdersAPi y SubscriptionsAPi (DiscoveryServices.cs) no coinciden con OrdersApi y SubscriptionsApi registrados. Hoy no afecta: nadie las consulta.',
     cmd:'curl -s http://localhost:8500/v1/catalog/services\nbash tools/consul/config.sh   # si se perdieron los registros'},
   vault:{st:'up',d:'Guarda las credenciales. Los servicios se autentican con la variable <code>VAULT-TOKEN</code> (con guion, por eso se pasa con <code>env</code>) y leen el KV.',
-    kv:[['Contenedor','vault'],['URL','http://localhost:8200'],['Token','vault-scattered-token'],['secret/rabbitmq','ScatteredAdmin / ScatteredPass'],['secret/mongodb','scatteredUser / scatteredPassword'],['secret/mysql','scatteredUser / scatteredPassword']],
+    kv:[['Contenedor','vault'],['URL','http://localhost:8200'],['Token','vault-musa-token'],['secret/rabbitmq','MusaAdmin / MusaPass'],['secret/mongodb','musaUser / musaPassword'],['secret/mysql','musaUser / musaPassword']],
     cmd:"sed 's/docker exec -it/docker exec/' tools/vault/config.sh | bash   # recargar secretos"},
   rabbit:{st:'up',d:'El bus de mensajes. Ningún servicio llama a otro para avisarle de algo: publica en un exchange y el exchange copia el mensaje a las colas cuyo enlace coincide con la clave. Cada cola tiene su <code>.dead-letter</code>.',
-    kv:[['Contenedor','rabbitmq (4.4.2-management)'],['AMQP','localhost:5672'],['UI','http://localhost:15672'],['Usuario','ScatteredAdmin / ScatteredPass'],['Métricas',':15692 (Prometheus)'],['Topología','tools/rabbitmq/definitions.json']],
-    cmd:"curl -s -u ScatteredAdmin:ScatteredPass http://localhost:15672/api/queues/%2F"},
+    kv:[['Contenedor','rabbitmq (4.4.2-management)'],['AMQP','localhost:5672'],['UI','http://localhost:15672'],['Usuario','MusaAdmin / MusaPass'],['Métricas',':15692 (Prometheus)'],['Topología','tools/rabbitmq/definitions.json']],
+    cmd:"curl -s -u MusaAdmin:MusaPass http://localhost:15672/api/queues/%2F"},
   exProducts:{st:'up',d:'Exchange <b>topic</b> de Productos. <code>internal</code> → product-domain-queue (dominio). <code>external</code> → order.exchange (integración). Hasta el paso 3.6 también iba a product-queue, que nadie consumía y se eliminó.',kv:[['Tipo','topic'],['internal','product-domain-queue'],['external','product-queue, order.exchange']]},
   exOrder:{st:'up',d:'Exchange <b>topic</b> de Pedidos. <code>order</code> → order-domain-queue. <code>external</code> (lo que llega desde products.exchange) → order-queue.',kv:[['Tipo','topic'],['order','order-domain-queue'],['external','order-queue']]},
   exApiPublic:{st:'up',d:'Exchange <b>direct</b> donde publica el gateway público. Reenvía la clave <code>subscription</code> a subscription.exchange.',kv:[['Tipo','direct'],['subscription','subscription.exchange']]},
   exSubs:{st:'up',d:'Exchange <b>topic</b> de suscripciones. Un mensaje sin la clave <code>subscription</code> no coincide con ningún enlace y RabbitMQ lo descarta en silencio (era el bug 2).',kv:[['Tipo','topic'],['subscription','subscription-queue']]},
   qProductDomain:{st:'up',d:'Mensajes de dominio de Productos (ProductCreated, ProductUpdated). La lee Products.Consumer.',kv:[['Consumidor','Products.Consumer'],['Dead letter','product-domain-queue.dead-letter']]},
-  qProduct:{st:'off',d:'<b>Eliminada en el paso 3.6 de Scattered v2.</b> Recibía cada mensaje <code>external</code> de Productos, pero ningún servicio la consumía: acumuló 75. Orders recibe los mismos mensajes por order-queue. Un consumidor futuro declarará su propia cola.',kv:[['Consumidor','Ninguno'],['Respaldo','tools/local-development/logs/product-queue-respaldo-paso-3.6.json']]},
+  qProduct:{st:'off',d:'<b>Eliminada en el paso 3.6 de Musa v2.</b> Recibía cada mensaje <code>external</code> de Productos, pero ningún servicio la consumía: acumuló 75. Orders recibe los mismos mensajes por order-queue. Un consumidor futuro declarará su propia cola.',kv:[['Consumidor','Ninguno'],['Respaldo','tools/local-development/logs/product-queue-respaldo-paso-3.6.json']]},
   qOrder:{st:'up',d:'Mensajes de integración que le interesan a Orders: hoy, ProductUpdated (para copiar el nombre).',kv:[['Consumidor','Orders.Consumer · ProductModifierHandler']]},
   qOrderDomain:{st:'up',d:'Mensajes de dominio de Pedidos (OrderResponse al crear). Cuando los consumers estuvieron caídos, el pedido esperó aquí hasta que volvieron: no se perdió.',kv:[['Consumidor','Orders.Consumer · OrderCreatedHandler']]},
   qSubs:{st:'up',d:'Altas y bajas. El consumer elige el handler por el tipo del mensaje (<code>BasicProperties.Type</code>), por eso las dos viajan por la misma cola.',kv:[['Consumidor','Subscriptions.Consumer']]},
   cProducts:{st:'up',d:'Construye la vista de lectura en Mongo y avisa a los demás servicios con un mensaje de integración (<code>external</code>).',kv:[['URL','https://localhost:60322'],['Lee','product-domain-queue'],['Handlers','ProductCreatedHandler · ProductUpdatedHandler'],['Escribe en','Mongo · Products'],['Publica','products.exchange · external']],
-    file:'src/Services/Products/Scattered.Services.Products.Consumer/Handlers/',cmd:'curl -k -X PUT https://localhost:60322/DomainConsumer/start   # reiniciar lectura'},
+    file:'src/Services/Products/Musa.Services.Products.Consumer/Handlers/',cmd:'curl -k -X PUT https://localhost:60322/DomainConsumer/start   # reiniciar lectura'},
   cOrders:{st:'up',d:'Lee dos colas: la de dominio (solo escribe «Order … created» en consola) y la de integración (guarda el nombre del producto en <code>ProductName</code> y en la caché).',kv:[['URL','https://localhost:7225'],['Lee','order-domain-queue · order-queue'],['Handlers','OrderCreatedHandler · ProductModifierHandler']],
-    file:'src/Services/Orders/Scattered.Services.Orders.Consumer/Handler/'},
-  cSubs:{st:'up',d:'SubscriptionHandler y UnSubscriptionHandler solo escriben en consola; ninguno guarda nada (<code>//TODO: Full use case</code>). «y la dependencia es 1» viene de IDependenciaTest.',kv:[['URL','https://localhost:7073'],['Lee','subscription-queue']],file:'src/Services/Subscriptions/Scattered.Services.Subscriptions.Consumer/Handler/'},
+    file:'src/Services/Orders/Musa.Services.Orders.Consumer/Handler/'},
+  cSubs:{st:'up',d:'SubscriptionHandler y UnSubscriptionHandler solo escriben en consola; ninguno guarda nada (<code>//TODO: Full use case</code>). «y la dependencia es 1» viene de IDependenciaTest.',kv:[['URL','https://localhost:7073'],['Lee','subscription-queue']],file:'src/Services/Subscriptions/Musa.Services.Subscriptions.Consumer/Handler/'},
   mysql:{st:'up',d:'Store de <b>escritura</b> de Productos. Solo lo usa Products.Api.Write. Guarda nombre y descripción; el stock y el precio no están aquí. Pedidos no toca MySQL.',
-    kv:[['Contenedor','MySql (mysql:8.0.46)'],['Host','127.0.0.1:3307 → 3306'],['Usuario','scatteredUser / scatteredPassword'],['Root','root / scatteredRootPassword'],['Base','scattered'],['Tabla','Products (Id, Name, Description)']],
-    cmd:"docker exec -it MySql mysql -uscatteredUser -pscatteredPassword \\\n  --default-character-set=utf8mb4 scattered -e 'SELECT * FROM Products;'"},
+    kv:[['Contenedor','MySql (mysql:8.0.46)'],['Host','127.0.0.1:3307 → 3306'],['Usuario','musaUser / musaPassword'],['Root','root / musaRootPassword'],['Base','musa'],['Tabla','Products (Id, Name, Description)']],
+    cmd:"docker exec -it MySql mysql -umusaUser -pmusaPassword \\\n  --default-character-set=utf8mb4 musa -e 'SELECT * FROM Products;'"},
   mongo:{st:'up',d:'Store de <b>lectura</b> de Productos y <b>event store</b> de Pedidos. Productos y Pedidos comparten contenedor y base; se separan por colección.',
-    kv:[['Contenedor','MongoDb (mongo:9.0.4)'],['Host','localhost:27017'],['Usuario','scatteredUser / scatteredPassword'],['Auth source','admin'],['Base','scattered'],['Cadena','mongodb://scatteredUser:scatteredPassword@localhost:27017/scattered?authSource=admin']],
-    cmd:"docker exec -it MongoDb mongosh -u scatteredUser -p scatteredPassword \\\n  --authenticationDatabase admin scattered"},
-  sqlserver:{st:'up',d:'El modelo relacional de <b>Musa</b> (Scattered v2, pasos 1.7 y 2): una sola instancia con una base por contexto (D2, D3). <b>Ningún servicio la usa todavía</b>: los datos ya están, y los servicios llegan en los pasos siguientes. Tiene también <code>musa_referencia</code>, el Musa original, contra el que se verifica todo.',
-    kv:[['Contenedor','scattered-sqlserver (2022-CU28-GDR1)'],['Host','localhost,1434 (el 1433 es el de SQLDeep)'],['Administrador','sa · contraseña en el .env (fuera de git)'],['Usuarios','musa_<contexto>_app, uno por base, solo en la suya'],['Ver contraseñas','grep SCATTERED_SQL_ .env']],
+    kv:[['Contenedor','MongoDb (mongo:9.0.4)'],['Host','localhost:27017'],['Usuario','musaUser / musaPassword'],['Auth source','admin'],['Base','musa'],['Cadena','mongodb://musaUser:musaPassword@localhost:27017/musa?authSource=admin']],
+    cmd:"docker exec -it MongoDb mongosh -u musaUser -p musaPassword \\\n  --authenticationDatabase admin musa"},
+  sqlserver:{st:'up',d:'El modelo relacional de <b>Musa</b> (Musa v2, pasos 1.7 y 2): una sola instancia con una base por contexto (D2, D3). <b>Ningún servicio la usa todavía</b>: los datos ya están, y los servicios llegan en los pasos siguientes. Tiene también <code>musa_referencia</code>, el Musa original, contra el que se verifica todo.',
+    kv:[['Contenedor','musa-v2-sqlserver (2022-CU28-GDR1)'],['Host','localhost,1434 (el 1433 es el de SQLDeep)'],['Administrador','sa · contraseña en el .env (fuera de git)'],['Usuarios','musa_<contexto>_app, uno por base, solo en la suya'],['Ver contraseñas','grep MUSA_SQL_ .env']],
     file:'tools/sqlserver/README.md',cmd:'tools/verificacion/verificar.sh'},
   sqlCtx:{st:'up',d:'Las tablas de cada contexto con las reglas de SQLDeep y sus mismos IDs. Sin FK entre bases: lo de otro contexto se valida con copias locales (D4). Ventas está vacía a propósito: sus 200 pedidos llegarán como eventos (D9, D18).',
     kv:[['musa_organization','Countries, Branches, Employees · 72 filas'],['musa_customers','CustomerTypes, Customers · 104 filas'],['musa_catalog','Categories, Products · 47 filas'],['musa_sales','Orders, OrderLines · vacía']],
@@ -377,11 +377,11 @@ const INFO = {
   mongoEvents:{st:'up',d:'Event store de Pedidos. Cada documento es un evento: <code>OrderCreated</code>, <code>OrderPaid</code>, <code>OrderDispatched</code>, <code>OrderCompleted</code>. <code>AggregateId</code> es binario (UUID subtipo 3); para buscar usa <code>TransactionId</code>.',
     kv:[['Campos','Content._t · AggregateId · AggregateVersion · TransactionId']],note:'Desde el 29/12/2026 la tarjeta ya no se guarda (D13), y los 68 eventos viejos que la tenían se purgaron con tools/operacion/purgar-tarjetas.sh.',cmd:"db.EventsOrders.find({TransactionId: /^a32dfd7f/})"},
   graylog:{st:'unhealthy',d:'Centraliza logs. Serilog envía por UDP en formato GELF; solo Orders lo tiene activado y solo para errores. Si está apagado, nada falla: el log se pierde.',
-    kv:[['Contenedor','graylog (4.2.5)'],['UI','http://localhost:9000'],['Usuario','admin / admin'],['Entrada','GELF UDP :12201 (crear el Input en System → Inputs)']],file:'src/Shared/Scattered.Shared.Logging/ConfigureLogger.cs',
+    kv:[['Contenedor','graylog (4.2.5)'],['UI','http://localhost:9000'],['Usuario','admin / admin'],['Entrada','GELF UDP :12201 (crear el Input en System → Inputs)']],file:'src/Shared/Musa.Shared.Logging/ConfigureLogger.cs',
     note:'Necesita Elasticsearch y mongo_graylog, que están apagados para ahorrar memoria.',cmd:'docker compose start mongo elasticsearch graylog'},
   es:{st:'off',d:'Donde Graylog guarda los logs, indexados para buscar texto. Es el contenedor más pesado del compose: fue el que agotó los 4 GB de Docker Desktop.',kv:[['Contenedor','elasticserach_graylog'],['Imagen','elasticsearch-oss:7.10.2'],['Puerto','9200, solo dentro de Docker'],['Memoria','heap 512 MB · límite 1 GB']],
     cmd:"docker exec -it elasticserach_graylog curl -s localhost:9200/_cat/indices?v"},
-  mongoGraylog:{st:'off',d:'MongoDB interno de Graylog: usuarios, inputs, streams, dashboards. Ningún servicio de Scattered lo usa. El servicio se llama <code>mongo</code> porque Graylog se conecta por defecto a <code>mongodb://mongo/graylog</code>.',kv:[['Contenedor','mongo_graylog (mongo:4.2)'],['Puerto','Ninguno publicado'],['Usuario','Sin autenticación']],
+  mongoGraylog:{st:'off',d:'MongoDB interno de Graylog: usuarios, inputs, streams, dashboards. Ningún servicio de Musa lo usa. El servicio se llama <code>mongo</code> porque Graylog se conecta por defecto a <code>mongodb://mongo/graylog</code>.',kv:[['Contenedor','mongo_graylog (mongo:4.2)'],['Puerto','Ninguno publicado'],['Usuario','Sin autenticación']],
     cmd:"docker exec -it mongo_graylog mongo graylog --eval 'db.getCollectionNames()'"},
   otel:{st:'off',d:'Recibe métricas, trazas y logs por OTLP y los reparte: métricas a Prometheus (:8889), trazas a Zipkin, logs a <code>tools/telemetry/logs/logs.json</code>. Los servicios solo le envían si tienen <code>OTEL_EXPORTER_OTLP_ENDPOINT</code>, que solo pone Aspire.',
     kv:[['Contenedor','open_telemetry_collector'],['OTLP gRPC',':4317'],['Métricas',':8888 propias · :8889 exportadas'],['Config','tools/telemetry/otel-collector-config.yaml']],cmd:'docker compose start opentelemetry-collector'},
@@ -395,29 +395,29 @@ const INFO = {
 const FLOWS = [
  {id:'arranque',g:'Plataforma',name:'Arranque de un servicio',sum:'Antes de atender peticiones, cada servicio pregunta a Consul dónde están las cosas y pide a Vault las credenciales. Ejemplo: Orders API.',
   steps:[
-   {f:'orders',t:'consul',k:'disc',e:'¿Graylog?',ti:'Configura los logs',x:'Serilog se configura primero: pregunta a Consul por «Graylog» y recibe localhost:12201. Solo Orders lo usa de verdad (Enabled: true, nivel Error).',code:'GET http://localhost:8500/v1/catalog/service/Graylog\n→ localhost:12201',file:'src/Shared/Scattered.Shared.Logging/ConfigureLogger.cs'},
-   {f:'orders',t:'consul',k:'disc',e:'¿SecretManager?',ti:'Busca Vault en Consul',x:'Ningún servicio tiene escrita la dirección de Vault: la pide a Consul por el nombre SecretManager.',code:'SecretManager → http://localhost:8200',file:'src/Shared/Scattered.Shared.Setup/Services/SecretManager.cs'},
-   {f:'orders',t:'vault',k:'secret',e:'VAULT-TOKEN',ti:'Pide credenciales a Vault',x:'Se autentica con la variable VAULT-TOKEN de su launchSettings.json y lee los secretos de RabbitMQ y MongoDB. Sin el token, el servicio da 500 en todo (era el bug 1 de Subscriptions).',code:'secret/rabbitmq → ScatteredAdmin / ScatteredPass\nsecret/mongodb  → scatteredUser / scatteredPassword'},
-   {f:'orders',t:'consul',k:'disc',e:'¿RabbitMQ? ¿MongoDb?',ti:'Busca el bus y la base',x:'Con las credenciales en mano, vuelve a Consul a por las direcciones.',code:'RabbitMQ → localhost\nMongoDb  → localhost:27017',file:'src/Shared/Scattered.Shared.Setup/Services/ServiceBus.cs'},
+   {f:'orders',t:'consul',k:'disc',e:'¿Graylog?',ti:'Configura los logs',x:'Serilog se configura primero: pregunta a Consul por «Graylog» y recibe localhost:12201. Solo Orders lo usa de verdad (Enabled: true, nivel Error).',code:'GET http://localhost:8500/v1/catalog/service/Graylog\n→ localhost:12201',file:'src/Shared/Musa.Shared.Logging/ConfigureLogger.cs'},
+   {f:'orders',t:'consul',k:'disc',e:'¿SecretManager?',ti:'Busca Vault en Consul',x:'Ningún servicio tiene escrita la dirección de Vault: la pide a Consul por el nombre SecretManager.',code:'SecretManager → http://localhost:8200',file:'src/Shared/Musa.Shared.Setup/Services/SecretManager.cs'},
+   {f:'orders',t:'vault',k:'secret',e:'VAULT-TOKEN',ti:'Pide credenciales a Vault',x:'Se autentica con la variable VAULT-TOKEN de su launchSettings.json y lee los secretos de RabbitMQ y MongoDB. Sin el token, el servicio da 500 en todo (era el bug 1 de Subscriptions).',code:'secret/rabbitmq → MusaAdmin / MusaPass\nsecret/mongodb  → musaUser / musaPassword'},
+   {f:'orders',t:'consul',k:'disc',e:'¿RabbitMQ? ¿MongoDb?',ti:'Busca el bus y la base',x:'Con las credenciales en mano, vuelve a Consul a por las direcciones.',code:'RabbitMQ → localhost\nMongoDb  → localhost:27017',file:'src/Shared/Musa.Shared.Setup/Services/ServiceBus.cs'},
    {f:'orders',t:'rabbit',k:'amqp',e:'conexión AMQP',ti:'Se conecta a RabbitMQ',x:'Abre la conexión con el usuario de Vault. Desde aquí puede publicar en order.exchange.'},
-   {f:'orders',t:'mongo',k:'mongo',e:'conexión',ti:'Se conecta a MongoDB',x:'MongoDbConnectionProvider arma la URL con lo que dieron Consul y Vault. Listo para atender peticiones: /health responde 200.',file:'src/Shared/Shared.Databases/Scattered.Shared.Databases.MongoDb/MongoDbConnectionProvider.cs',
+   {f:'orders',t:'mongo',k:'mongo',e:'conexión',ti:'Se conecta a MongoDB',x:'MongoDbConnectionProvider arma la URL con lo que dieron Consul y Vault. Listo para atender peticiones: /health responde 200.',file:'src/Shared/Shared.Databases/Musa.Shared.Databases.MongoDb/MongoDbConnectionProvider.cs',
     note:'Si reinicias el contenedor de Consul, los registros se pierden y los servicios no arrancan: ejecuta bash tools/consul/config.sh.'}
   ]},
  {id:'crear-producto',g:'Productos',name:'Crear producto',sum:'Pasa por las dos bases: MySQL guarda nombre y descripción; la vista con stock y precio se construye en Mongo por mensajes.',
   steps:[
    {f:'client',t:'pWrite',k:'http',e:'POST /product',ti:'El cliente envía el producto',x:'Llega a Products.Api.Write con detalles, stock y precio.',code:"curl -k -X POST https://localhost:60320/product \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"details\":{\"name\":\"Acuarela Mar del Norte\",\n       \"description\":\"Original sobre papel algodón, 30x40\"},\n       \"stock\":2,\"price\":385.50}'"},
-   {f:'pWrite',t:'mysql',k:'sql',e:'INSERT Products',b:-110,ti:'Guarda en MySQL',x:'Inserta nombre y descripción en la tabla Products. MySQL asigna el Id: 28. El stock y el precio no se guardan aquí.',code:'Id  Name                    Description\n28  Acuarela Mar del Norte  Original sobre papel algodón, 30x40',file:'src/Services/Products/Scattered.Services.Products.BusinessLogic/UseCases/CreateProductDetails.cs'},
+   {f:'pWrite',t:'mysql',k:'sql',e:'INSERT Products',b:-110,ti:'Guarda en MySQL',x:'Inserta nombre y descripción en la tabla Products. MySQL asigna el Id: 28. El stock y el precio no se guardan aquí.',code:'Id  Name                    Description\n28  Acuarela Mar del Norte  Original sobre papel algodón, 30x40',file:'src/Services/Products/Musa.Services.Products.BusinessLogic/UseCases/CreateProductDetails.cs'},
    {f:'pWrite',t:'exProducts',k:'amqp',e:'ProductCreated · internal',ti:'Publica el mensaje de dominio',x:'Publica ProductCreated (con stock y precio) en products.exchange con la clave internal: es un mensaje para su propio consumer.',code:'Publish(new ProductCreated(productId, productRequest), routingKey: "internal")',file:'CreateProductDetails.cs:40'},
    {f:'pWrite',t:'consul',k:'disc',e:'¿ProductsApiRead?',ti:'Pide a Consul la URL de lectura',x:'Para devolver dónde leer el producto, busca ProductsApiRead en Consul.',code:'ProductsApiRead → https://localhost:60321'},
    {f:'pWrite',t:'client',k:'http',e:'201 · url',ti:'Responde al cliente',x:'La API responde ya, sin esperar a que exista la vista de lectura. Lo que sigue ocurre en segundo plano.',code:'{"value":{"url":"https://localhost:60321/product/28"},"errors":[],"success":true}'},
    {f:'exProducts',t:'qProductDomain',k:'amqp',e:'internal',ti:'RabbitMQ enruta a la cola de dominio',x:'El enlace products.exchange → product-domain-queue con clave internal coincide.'},
-   {f:'qProductDomain',t:'cProducts',k:'amqp',e:'ProductCreatedHandler',ti:'Products.Consumer recibe el mensaje',x:'Lo procesa ProductCreatedHandler. Si fallara, el mensaje iría a product-domain-queue.dead-letter.',file:'src/Services/Products/Scattered.Services.Products.Consumer/Handlers/ProductCreatedHandler.cs'},
+   {f:'qProductDomain',t:'cProducts',k:'amqp',e:'ProductCreatedHandler',ti:'Products.Consumer recibe el mensaje',x:'Lo procesa ProductCreatedHandler. Si fallara, el mensaje iría a product-domain-queue.dead-letter.',file:'src/Services/Products/Musa.Services.Products.Consumer/Handlers/ProductCreatedHandler.cs'},
    {f:'cProducts',t:'mongoProducts',k:'mongo',e:'upsert + stock + price',ti:'Construye la vista de lectura',x:'Escribe los detalles y luego el stock y el precio. Entre una escritura y otra, una lectura podría ver stock 0 y precio 0 por un instante.',code:"{ Id: 28, Details: {...}, Stock: 2, Price: Decimal128('385.50') }"},
    {f:'cProducts',t:'exProducts',k:'amqp',e:'ProductUpdated · external',ti:'Avisa a los demás servicios',x:'Publica ProductUpdated con la clave external: un mensaje de integración para quien le interese el producto.',file:'ProductCreatedHandler.cs:27'},
    {f:'exProducts',t:'qProduct',k:'amqp',e:'external',ti:'(Ya no) una copia a product-queue',x:'Hasta el paso 3.6, una copia iba a product-queue, que ningún servicio leía. La cola se eliminó: el mensaje sigue solo hacia order.exchange.'},
    {f:'exProducts',t:'exOrder',k:'amqp',e:'external',ti:'Otra copia pasa a order.exchange',x:'Enlace de exchange a exchange: lo external de Productos le llega al dominio de Pedidos.'},
    {f:'exOrder',t:'qOrder',k:'amqp',e:'external',ti:'Llega a order-queue',x:'order.exchange lo enruta a la cola de integración de Pedidos.'},
-   {f:'qOrder',t:'cOrders',k:'amqp',e:'ProductModifierHandler',ti:'Orders.Consumer lo recibe',x:'ProductModifierHandler llama a SetProductName.',file:'src/Services/Orders/Scattered.Services.Orders.Consumer/Handler/ProductModifierHandler.cs'},
+   {f:'qOrder',t:'cOrders',k:'amqp',e:'ProductModifierHandler',ti:'Orders.Consumer lo recibe',x:'ProductModifierHandler llama a SetProductName.',file:'src/Services/Orders/Musa.Services.Orders.Consumer/Handler/ProductModifierHandler.cs'},
    {f:'cOrders',t:'mongoProductName',k:'mongo',e:'upsert Id → Name',ti:'Pedidos guarda su copia del nombre',x:'Upsert en ProductName y actualización de la caché en memoria. Ya se pueden crear pedidos con este producto sin llamar a Productos.',code:"{ Id: 28, Name: 'Acuarela Mar del Norte' }"}
   ]},
  {id:'leer-producto',g:'Productos',name:'Leer producto',sum:'La lectura solo toca Mongo: es el lado «query» de CQRS.',
@@ -430,11 +430,11 @@ const FLOWS = [
   steps:[
    {f:'client',t:'pWrite',k:'http',e:'PUT updateproductdetails/28',ti:'El cliente envía los detalles nuevos',x:'Solo nombre y descripción: no hay endpoint para cambiar stock o precio.',code:"curl -k -X PUT https://localhost:60320/product/updateproductdetails/28 \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"name\":\"Acuarela Mar del Norte (ed. 2)\",\"description\":\"Original, 30x40\"}'"},
    {f:'pWrite',t:'mysql',k:'sql',e:'UPDATE Products',b:-110,ti:'Actualiza MySQL',x:'Cambia Name y Description de la fila 28.'},
-   {f:'pWrite',t:'exProducts',k:'amqp',e:'ProductUpdated · internal',ti:'Publica el cambio',x:'Mensaje de dominio para su consumer.',file:'src/Services/Products/Scattered.Services.Products.BusinessLogic/UseCases/UpdateProductDetails.cs:27'},
+   {f:'pWrite',t:'exProducts',k:'amqp',e:'ProductUpdated · internal',ti:'Publica el cambio',x:'Mensaje de dominio para su consumer.',file:'src/Services/Products/Musa.Services.Products.BusinessLogic/UseCases/UpdateProductDetails.cs:27'},
    {f:'pWrite',t:'client',k:'http',e:'200 · true',ti:'Responde al cliente',x:'Igual que al crear, la vista se actualiza después.'},
    {f:'exProducts',t:'qProductDomain',k:'amqp',e:'internal',ti:'A la cola de dominio',x:'Mismo camino que al crear.'},
    {f:'qProductDomain',t:'cProducts',k:'amqp',e:'ProductUpdatedHandler',ti:'Products.Consumer lo recibe',x:'Lo procesa ProductUpdatedHandler.'},
-   {f:'cProducts',t:'mongoProducts',k:'mongo',e:'replace Details',ti:'Actualiza la vista sin perder stock ni precio',x:'Antes del arreglo 918b4ae, editar ponía stock y precio a 0. Ahora solo se reemplazan los detalles.',file:'src/Services/Products/Scattered.Services.Products.BusinessLogic/DataAccess/ProductsReadStore.cs'},
+   {f:'cProducts',t:'mongoProducts',k:'mongo',e:'replace Details',ti:'Actualiza la vista sin perder stock ni precio',x:'Antes del arreglo 918b4ae, editar ponía stock y precio a 0. Ahora solo se reemplazan los detalles.',file:'src/Services/Products/Musa.Services.Products.BusinessLogic/DataAccess/ProductsReadStore.cs'},
    {f:'cProducts',t:'exProducts',k:'amqp',e:'external',ti:'Avisa del cambio',x:'Publica ProductUpdated con la clave external.'},
    {f:'exProducts',t:'exOrder',k:'amqp',e:'external',ti:'Pasa a order.exchange',x:'Enlace de exchange a exchange: lo external de Productos le llega al dominio de Pedidos.'},
    {f:'exOrder',t:'qOrder',k:'amqp',e:'external',ti:'Llega a order-queue',x:''},
@@ -444,17 +444,17 @@ const FLOWS = [
  {id:'crear-pedido',g:'Pedidos',name:'Crear pedido',sum:'Solo usa MongoDB: guarda un evento, resuelve nombres de producto y avisa por RabbitMQ. MySQL no participa.',
   steps:[
    {f:'client',t:'orders',k:'http',e:'POST /order/create',ti:'El cliente envía el pedido',x:'Dirección, datos de pago y productos con cantidad. Los datos de pago se aceptan pero no se guardan ni viajan (D13).',code:"curl -k -X POST https://localhost:60220/order/create -H 'Content-Type: application/json' \\\n  -d '{\"deliveryDetails\":{\"street\":\"Calle Mayor 10\",\"city\":\"Madrid\",\"country\":\"España\"},\n       \"paymentInformation\":{\"cardNumber\":\"4111111111111111\",\"expireDate\":\"12/28\",\"security\":\"123\"},\n       \"products\":[{\"productId\":28,\"quantity\":1}]}'"},
-   {f:'orders',t:'mongoEvents',k:'mongo',e:'insert OrderCreated',b:40,ti:'Guarda el primer evento',x:'Crea el agregado OrderDetails con un Guid nuevo, le aplica OrderCreated y lo guarda en el event store. No existe una fila «pedido»: existe este evento.',code:"{ Content: { _t: 'OrderCreated', Products: [{ProductId: 28, Quantity: 1}], ... },\n  AggregateType: 'OrderDetails', AggregateVersion: 1,\n  TransactionId: 'a32dfd7f-6d06-4eb7-92fc-8ec28f895db5:1' }",file:'src/Services/Orders/Scattered.Services.Orders.BusinessLogic/Services/CreateOrderService.cs'},
+   {f:'orders',t:'mongoEvents',k:'mongo',e:'insert OrderCreated',b:40,ti:'Guarda el primer evento',x:'Crea el agregado OrderDetails con un Guid nuevo, le aplica OrderCreated y lo guarda en el event store. No existe una fila «pedido»: existe este evento.',code:"{ Content: { _t: 'OrderCreated', Products: [{ProductId: 28, Quantity: 1}], ... },\n  AggregateType: 'OrderDetails', AggregateVersion: 1,\n  TransactionId: 'a32dfd7f-6d06-4eb7-92fc-8ec28f895db5:1' }",file:'src/Services/Orders/Musa.Services.Orders.BusinessLogic/Services/CreateOrderService.cs'},
    {f:'orders',t:'orders',k:'local',e:'caché',ti:'Busca el nombre en la caché',x:'Clave ORDERS-PRODUCT::28 en la caché en memoria del proceso. Si el servicio se reinició, estará vacía.'},
    {f:'orders',t:'mongoProductName',k:'mongo',e:'find {Id:28}',b:60,ti:'Busca el nombre en ProductName',x:'Encuentra «Acuarela Mar del Norte», copiado cuando se creó el producto.'},
    {alt:1,f:'orders',t:'consul',k:'disc',e:'¿ProductsApiRead?',ti:'Si no lo tiene: busca Productos en Consul',x:'Solo ocurre si el nombre no está en la caché ni en ProductName.'},
-   {alt:1,f:'orders',t:'pRead',k:'http',e:'GET product/28',ti:'Si no lo tiene: lo pide por HTTP',x:'Es la única llamada síncrona entre microservicios del sistema.',file:'src/Services/Orders/Scattered.Services.Orders.BusinessLogic/Services/External/ProductNameService.cs'},
+   {alt:1,f:'orders',t:'pRead',k:'http',e:'GET product/28',ti:'Si no lo tiene: lo pide por HTTP',x:'Es la única llamada síncrona entre microservicios del sistema.',file:'src/Services/Orders/Musa.Services.Orders.BusinessLogic/Services/External/ProductNameService.cs'},
    {alt:1,f:'pRead',t:'mongoProducts',k:'mongo',e:'find',ti:'Productos lo lee de su vista',x:''},
    {alt:1,f:'orders',t:'mongoProductName',k:'mongo',e:'upsert',b:60,ti:'Y Orders se guarda la copia',x:'La próxima vez ya no tendrá que preguntar.'},
    {f:'orders',t:'exOrder',k:'amqp',e:'OrderResponse · order',ti:'Publica el pedido creado',x:'Mensaje de dominio con el pedido y los nombres de producto.',code:'Publish(orderResponse, routingKey: "order")',file:'CreateOrderService.cs:79'},
    {f:'orders',t:'client',k:'http',e:'201 · location',ti:'Responde al cliente',x:'Devuelve el id y la ruta para consultar el estado.',code:'{"value":{"orderId":"a32dfd7f-6d06-4eb7-92fc-8ec28f895db5",\n "location":"order/getorderstatus/a32dfd7f-6d06-4eb7-92fc-8ec28f895db5"}}'},
    {f:'exOrder',t:'qOrderDomain',k:'amqp',e:'order',ti:'RabbitMQ lo enruta',x:'A order-domain-queue. Si Orders.Consumer está caído, el mensaje espera aquí (pasó el 28/12 y no se perdió).'},
-   {f:'qOrderDomain',t:'cOrders',k:'amqp',e:'OrderCreatedHandler',ti:'Orders.Consumer lo recibe',x:'Solo escribe en su consola. No hay más lógica.',code:'Order a32dfd7f-6d06-4eb7-92fc-8ec28f895db5 created',file:'src/Services/Orders/Scattered.Services.Orders.Consumer/Handler/OrderCreatedHandler.cs'}
+   {f:'qOrderDomain',t:'cOrders',k:'amqp',e:'OrderCreatedHandler',ti:'Orders.Consumer lo recibe',x:'Solo escribe en su consola. No hay más lógica.',code:'Order a32dfd7f-6d06-4eb7-92fc-8ec28f895db5 created',file:'src/Services/Orders/Musa.Services.Orders.Consumer/Handler/OrderCreatedHandler.cs'}
   ]},
  {id:'ciclo-pedido',g:'Pedidos',name:'Ciclo del pedido',sum:'Pagado, enviado y entregado. Cada cambio reconstruye el pedido desde sus eventos y añade uno nuevo. No publica nada en RabbitMQ.',
   steps:[
@@ -472,7 +472,7 @@ const FLOWS = [
  {id:'suscripcion-publica',g:'Suscripciones',name:'Suscripción por la API pública',sum:'El gateway público publica directamente en RabbitMQ; el mensaje salta de exchange en exchange hasta el consumer.',
   steps:[
    {f:'client',t:'gwPublic',k:'gw',e:'POST /subscribe',ti:'El cliente se suscribe',x:'Lo atiende API.Public, no la Subscriptions API.',code:"curl -k -X POST https://localhost:7283/subscribe -H 'Content-Type: application/json' -d '{\"email\":\"yo@ejemplo.com\"}'"},
-   {f:'gwPublic',t:'exApiPublic',k:'amqp',e:'SubscriptionDto · subscription',ti:'Publica en api.public.exchange',x:'Exchange de tipo direct.',file:'src/Api/Public/Scattered.API.Public/Program.cs:15'},
+   {f:'gwPublic',t:'exApiPublic',k:'amqp',e:'SubscriptionDto · subscription',ti:'Publica en api.public.exchange',x:'Exchange de tipo direct.',file:'src/Api/Public/Musa.API.Public/Program.cs:15'},
    {f:'exApiPublic',t:'exSubs',k:'amqp',e:'subscription',ti:'Pasa a subscription.exchange',x:'Enlace de exchange a exchange.'},
    {f:'exSubs',t:'qSubs',k:'amqp',e:'subscription',ti:'Llega a subscription-queue',x:''},
    {f:'qSubs',t:'cSubs',k:'amqp',e:'SubscriptionHandler',ti:'El consumer lo procesa',x:'Elige SubscriptionHandler por el tipo del mensaje. Solo escribe en consola.',code:'Email yo@ejemplo.com successfully subscribed. y la dependencia es 1'}
@@ -510,7 +510,7 @@ const FLOWS = [
    {f:'orders',t:'graylog',k:'obs',e:'GELF · UDP 12201',st:'off',ti:'Orders manda sus errores a Graylog',x:'Solo errores (MinimumLevel: Error) y por UDP: si Graylog no escucha, el log se pierde sin que Orders se entere.'},
    {f:'graylog',t:'es',k:'obs',e:'indexa el log',st:'off',ti:'Graylog guarda el log en Elasticsearch',x:'Apagado para ahorrar memoria: Elasticsearch fue el que agotó los 4 GB de Docker.'},
    {f:'graylog',t:'mongoGraylog',k:'obs',e:'configuración',st:'off',ti:'Y su configuración en mongo_graylog',x:'Usuarios, inputs, streams. Sin esta base, Graylog no arranca.'},
-   {f:'orders',t:'otel',k:'obs',e:'OTLP :4317',st:'off',ti:'Los servicios envían telemetría al collector',x:'Solo si tienen OTEL_EXPORTER_OTLP_ENDPOINT, que solo pone Aspire. Con dotnet run no sale nada.',file:'tools/local-development/Scattered.Tools.Aspire/Scattered.Tools.Aspire.ServiceDefaults/Extensions.cs:68'},
+   {f:'orders',t:'otel',k:'obs',e:'OTLP :4317',st:'off',ti:'Los servicios envían telemetría al collector',x:'Solo si tienen OTEL_EXPORTER_OTLP_ENDPOINT, que solo pone Aspire. Con dotnet run no sale nada.',file:'tools/local-development/Musa.Tools.Aspire/Musa.Tools.Aspire.ServiceDefaults/Extensions.cs:68'},
    {f:'otel',t:'zipkin',k:'obs',e:'trazas',st:'off',ti:'El collector manda las trazas a Zipkin',x:'Verías HTTP entrante y saliente (Consul, Vault, Products). Se corta en RabbitMQ, Mongo y MySQL.'},
    {f:'prometheus',t:'otel',k:'obs',e:'scrape :8889',st:'off',ti:'Prometheus pide las métricas al collector',x:'Cada 10 s. Hoy este target está down.'},
    {f:'prometheus',t:'rabbit',k:'obs',e:'scrape :15692',st:'on',ti:'Prometheus pide las métricas a RabbitMQ',x:'El único target que responde. Por eso sum(rabbitmq_queue_messages_ready) devolvía 18.',code:"curl -s 'http://localhost:9090/api/v1/query?query=sum(rabbitmq_queue_messages_ready)'"},

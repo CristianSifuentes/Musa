@@ -2,11 +2,11 @@
   <PropertyGroup>
     <Authors>Ivan Abad</Authors>
     <Company>CristianSifuentes</Company>
-    <Product>CristianSifuentes Scattered</Product>
+    <Product>CristianSifuentes Musa</Product>
     <Copyright>Copyright NetMentor 2022</Copyright>
     <Version>1.0.0</Version>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <RepositoryUrl>https://github.com/CristianSifuentes/Scattered</RepositoryUrl>
+    <RepositoryUrl>https://github.com/CristianSifuentes/Musa</RepositoryUrl>
     <Description>Library to build distributed applications</Description>
   </PropertyGroup>
   <PropertyGroup>

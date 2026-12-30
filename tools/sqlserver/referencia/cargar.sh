@@ -3,7 +3,7 @@
 # copiados sin cambios) y sus 9 CSV (../datos). Es la vara de medir de los 89 ejercicios de lectura: no la usa ningún
 # servicio. Solo cambia el nombre de la base (Musa → musa_referencia) al vuelo.
 # Corre DENTRO del contenedor (levantar.sh lo llama así):
-#   docker exec scattered-sqlserver bash /scripts/referencia/cargar.sh
+#   docker exec musa-v2-sqlserver bash /scripts/referencia/cargar.sh
 # Idempotente: si la base ya tiene sus 1 020 filas, no hace nada. Con FORZAR=1 la vuelve a crear.
 set -euo pipefail
 sql() { /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -b "$@"; }

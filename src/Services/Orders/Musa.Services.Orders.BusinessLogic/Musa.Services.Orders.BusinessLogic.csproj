@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+        <RootNamespace>Musa.Services.Orders.BusinessLogic</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Extensions.Http" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\Shared\Musa.Shared.Setup\Musa.Shared.Setup.csproj" />
+        <ProjectReference Include="..\..\Products\Musa.Services.Products.Dtos\Musa.Services.Products.Dtos.csproj" />
+    </ItemGroup>
+</Project>

@@ -54,8 +54,8 @@ Qué cambia y qué no cambia en cada capítulo del curso, de un vistazo. El deta
 **Qué cambia** (punto de partida)
 
 - 9 proyectos en .NET 6: API pública y privada (`GET /` → `Hello World!`), Emails, Orders, Products y Subscriptions con controladores que devuelven datos fijos.
-- `Scattered.Shared.Api` con `DefaultScatteredWebApplication`: controllers, Swagger, HTTPS y autorización en un arranque común; cada `Program.cs` queda en tres líneas.
-- `Scattered.Shared.Setup` con un `GlobalUsings.cs` compartido.
+- `Musa.Shared.Api` con `DefaultMusaWebApplication`: controllers, Swagger, HTTPS y autorización en un arranque común; cada `Program.cs` queda en tres líneas.
+- `Musa.Shared.Setup` con un `GlobalUsings.cs` compartido.
 
 **Lo que todavía no existe**
 
@@ -121,7 +121,7 @@ Qué cambia y qué no cambia en cada capítulo del curso, de un vistazo. El deta
 - Consul en modo dev; `tools/consul/config.sh` registra 6 servicios.
 - `Shared.Discovery` (`IServiceDiscovery` + `ConsulServiceDiscovery`).
 - Las direcciones de Vault y RabbitMQ salen de Consul; `appsettings.json` solo guarda `Discovery:Address`.
-- `DefaultScatteredWebApplication` se muda de `Shared.Api` a `Shared.Setup/API`.
+- `DefaultMusaWebApplication` se muda de `Shared.Api` a `Shared.Setup/API`.
 
 **Lo que no cambia**
 
@@ -284,7 +284,7 @@ Qué cambia y qué no cambia en cada capítulo del curso, de un vistazo. El deta
 **Qué cambia**
 
 - Todo pasa a .NET 7: una línea en `GlobalSettings.msbuild` para `Shared` y uno a uno en el resto de `.csproj`.
-- `ScatteredRateLimiterPolicy`: ventana fija de 2 llamadas por hora y por API key en `GET /rate-limiting-test` del gateway privado (429 al superarla).
+- `MusaRateLimiterPolicy`: ventana fija de 2 llamadas por hora y por API key en `GET /rate-limiting-test` del gateway privado (429 al superarla).
 - Swashbuckle 6.4.0 centralizado en `Shared.Setup`; ajustes de nulabilidad.
 
 **Lo que no cambia**

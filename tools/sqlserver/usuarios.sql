@@ -5,16 +5,16 @@
 --   musa_sales_app       además: pedir IDs a las dos secuencias de Ventas (D8).
 --   musa_reportes_app    en musa_reportes: SOLO leer. La escritura de la proyección tendrá su propio usuario cuando exista.
 -- Ninguno tiene acceso a las otras bases ni a musa_referencia. Las contraseñas llegan como variables de sqlcmd desde el
--- entorno ($(SCATTERED_SQL_…), del .env). Idempotente: crea lo que falta y, si el login existe, le pone la contraseña
+-- entorno ($(MUSA_SQL_…), del .env). Idempotente: crea lo que falta y, si el login existe, le pone la contraseña
 -- del .env.
 SET NOCOUNT ON;
 DECLARE @usuarios TABLE (Contexto SYSNAME, Clave NVARCHAR(128), SoloLectura BIT);
 INSERT @usuarios VALUES
-    (N'catalog',      N'$(SCATTERED_SQL_CATALOG_PASSWORD)',      0),
-    (N'sales',        N'$(SCATTERED_SQL_SALES_PASSWORD)',        0),
-    (N'customers',    N'$(SCATTERED_SQL_CUSTOMERS_PASSWORD)',    0),
-    (N'organization', N'$(SCATTERED_SQL_ORGANIZATION_PASSWORD)', 0),
-    (N'reportes',     N'$(SCATTERED_SQL_REPORTES_PASSWORD)',     1);
+    (N'catalog',      N'$(MUSA_SQL_CATALOG_PASSWORD)',      0),
+    (N'sales',        N'$(MUSA_SQL_SALES_PASSWORD)',        0),
+    (N'customers',    N'$(MUSA_SQL_CUSTOMERS_PASSWORD)',    0),
+    (N'organization', N'$(MUSA_SQL_ORGANIZATION_PASSWORD)', 0),
+    (N'reportes',     N'$(MUSA_SQL_REPORTES_PASSWORD)',     1);
 
 DECLARE @ctx SYSNAME, @clave NVARCHAR(128), @lectura BIT, @login SYSNAME, @base SYSNAME, @sql NVARCHAR(MAX);
 DECLARE c CURSOR LOCAL FAST_FORWARD FOR SELECT Contexto, Clave, SoloLectura FROM @usuarios;

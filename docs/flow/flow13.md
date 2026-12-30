@@ -23,7 +23,7 @@ Progreso: [1](flow1.md) · [2](flow2.md) · [3–4](flow3.md) · [5](flow4.md) �
 | Artículo | [Monitorización de sistemas distribuidos](https://www.netmentor.es/entrada/monitorizacion-sistemas-distribuidos) |
 | Cambios propios | `prom/prometheus` en vez de `bitnami/prometheus`, exportador `debug` y `endpoint: 0.0.0.0:4317` en el collector, `OpenTelemetry.Instrumentation.AspNetCore` 1.8.1 (vulnerabilidad) y `tools/consul/config.sh` con la API HTTP (ver [Particularidades](#particularidades)) |
 
-Para ver el diff completo en Scattered: `git diff -M features/flow12 -- src tools docker-compose.yaml`.
+Para ver el diff completo en Musa: `git diff -M features/flow12 -- src tools docker-compose.yaml`.
 
 ## Resumen
 
@@ -55,14 +55,14 @@ tools/telemetry/prometheus.yaml              NUEVO: lee collector :8889 y :8888 
 tools/telemetry/grafana_datasources.yaml     NUEVO: Prometheus como origen de datos de Grafana
 tools/telemetry/rabbitmq-overview_rev11.json NUEVO: dashboard de Grafana para RabbitMQ (se importa a mano)
 tools/rabbitmq/enabled_plugins               NUEVO: + rabbitmq_prometheus (métricas en :15692)
-tools/rabbitmq/rabbitmq.conf                 loopback_users.guest → loopback_users.ScatteredAdmin
+tools/rabbitmq/rabbitmq.conf                 loopback_users.guest → loopback_users.MusaAdmin
 tools/consul/config.sh                       + OpenTelemetryCollector → localhost:4317
 src/
-├── Shared/Scattered.Shared.Setup
+├── Shared/Musa.Shared.Setup
 │   ├── Observability/OpenTelemetry.cs       NUEVO: AddTracing, AddMetrics (+ AddLogging sin uso)
-│   ├── API/DefaultScatteredWebApplication.cs + AddTracing + AddMetrics en el arranque común
-│   └── Scattered.Shared.Setup.csproj        + OpenTelemetry (Exporter.Console/OTLP, Extensions.Hosting, Instrumentation.AspNetCore)
-├── Shared/Scattered.Shared.Discovery        + DiscoveryServices.OpenTelemetry = "OpenTelemetryCollector"
+│   ├── API/DefaultMusaWebApplication.cs + AddTracing + AddMetrics en el arranque común
+│   └── Musa.Shared.Setup.csproj        + OpenTelemetry (Exporter.Console/OTLP, Extensions.Hosting, Instrumentation.AspNetCore)
+├── Shared/Musa.Shared.Discovery        + DiscoveryServices.OpenTelemetry = "OpenTelemetryCollector"
 └── */appsettings.json (los 10 servicios)    + "AppName": nombre del servicio en trazas y métricas
 ```
 
@@ -83,7 +83,7 @@ public static void AddTracing(this IServiceCollection serviceCollection, IConfig
 // AddMetrics: lo mismo con AddOpenTelemetryMetrics (duración y número de peticiones HTTP)
 ```
 
-- **Todos los servicios** quedan instrumentados al llamarse desde `DefaultScatteredWebApplication`.
+- **Todos los servicios** quedan instrumentados al llamarse desde `DefaultMusaWebApplication`.
 - **`AppName`** en cada `appsettings.json` da nombre al servicio en Zipkin y en las métricas: `Api.Public`, `Orders.API`, `Products.API.Read`… (y `API.Privae`, con errata, en el gateway privado).
 - **La dirección del collector sale de Consul** (`OpenTelemetryCollector`, commit `#32`), como la de Graylog o Vault, y se guarda en un campo estático.
 - **Solo se instrumenta ASP.NET Core** (peticiones entrantes). Aun así, las trazas cruzan servicios: `HttpClient` y YARP propagan la cabecera `traceparent`, y el servicio de destino continúa la misma traza.
@@ -137,7 +137,7 @@ El collector desacopla los servicios de los sistemas de destino: los servicios s
 docker compose up -d                     # 12 contenedores; recrea rabbitmq (imagen 3.8.34 + enabled_plugins)
 sed 's/docker exec -it /docker exec /' tools/vault/config.sh | bash   # si Vault se reinició
 ./tools/consul/config.sh                 # registra OpenTelemetryCollector
-dotnet build Scattered.sln
+dotnet build Musa.sln
 # Arranca los servicios como en los capítulos anteriores y genera tráfico (crear producto, crear pedido…)
 ```
 

@@ -1,0 +1,30 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Musa.Shared.Setup</RootNamespace>
+    <NoWarn>AD0001</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\tools\local-development\Musa.Tools.Aspire\Musa.Tools.Aspire.ServiceDefaults\Musa.Tools.Aspire.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\Musa.Shared.Discovery\Musa.Shared.Discovery.csproj" />
+    <ProjectReference Include="..\Musa.Shared.EventSourcing\Musa.Shared.EventSourcing.csproj" />
+    <ProjectReference Include="..\Musa.Shared.Logging\Musa.Shared.Logging.csproj" />
+    <ProjectReference Include="..\Musa.Shared.Secrets\Musa.Shared.Secrets.csproj" />
+    <ProjectReference Include="..\Musa.Shared.Serialization\Musa.Shared.Serialization.csproj" />
+    <ProjectReference Include="..\Shared.Communication\Musa.Shared.Communication.RabbitMQ\Musa.Shared.Communication.RabbitMQ.csproj" />
+    <ProjectReference Include="..\Shared.Databases\Musa.Shared.Databases.MySql\Musa.Shared.Databases.MySql.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AspNetCore.HealthChecks.UI" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />   <!-- contextos de Musa (paso 4): SQL Server -->
+    <PackageReference Include="IdentityModel" />   <!-- dependencia no declarada de HealthChecks.UI.Core 9.0.0 (ver Directory.Packages.props) -->
+    <PackageReference Include="AspNetCore.HealthChecks.UI.Client" />
+    <PackageReference Include="AspNetCore.HealthChecks.UI.InMemory.Storage" />
+    <PackageReference Include="Netmentor.ROP.ApiExtensions" />
+    <PackageReference Include="Scrutor" />
+    <PackageReference Include="Swashbuckle.AspNetCore" />
+  </ItemGroup>
+  
+  <Import Project="../../../GlobalSettings.msbuild" />
+</Project>

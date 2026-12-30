@@ -22,12 +22,12 @@ jobs:
         with:
           dotnet-version: "10.0.x"
       - name: Restaurar (con auditoría de NuGet)
-        run: dotnet restore Scattered.sln
+        run: dotnet restore Musa.sln
       - name: Compilar
-        run: dotnet build Scattered.sln --configuration Release --no-restore
+        run: dotnet build Musa.sln --configuration Release --no-restore
       - name: Probar (sin las de integración)
         # Las marcadas [Trait("Category", "Integration")] necesitan Consul y Vault: corren en verificar.sh.
-        run: dotnet test Scattered.sln --configuration Release --no-build --filter "Category!=Integration" --logger "console;verbosity=normal"
+        run: dotnet test Musa.sln --configuration Release --no-build --filter "Category!=Integration" --logger "console;verbosity=normal"
 
   secretos:
     runs-on: ubuntu-latest

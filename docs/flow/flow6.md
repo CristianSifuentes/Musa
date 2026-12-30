@@ -23,7 +23,7 @@ Progreso: [1](flow1.md) · [2](flow2.md) · [3–4](flow3.md) · [5](flow4.md) �
 | Artículo | [Sistema de logs con Graylog y Serilog](https://www.netmentor.es/entrada/servicio-logs-graylog) |
 | Cambios propios | Ninguno en el código: el diff del original aplica limpio. Solo documentación (ver [Particularidades](#particularidades)) |
 
-Para ver el diff completo en Scattered: `git diff -M features/flow5 -- src tools docker-compose.yaml Scattered.sln`.
+Para ver el diff completo en Musa: `git diff -M features/flow5 -- src tools docker-compose.yaml Musa.sln`.
 
 ## Resumen
 
@@ -41,7 +41,7 @@ Cliente ──POST /order-ms/order──▶ API Public ──YARP──▶ Order
 
 Dos historias en una rama:
 
-1. **Logs.** `DefaultScatteredWebApplication` sustituye el logger de .NET por Serilog, que escribe en los destinos (*sinks*) que diga la configuración: consola y/o Graylog. En esta rama **solo Orders** tiene esa configuración, y solo para errores.
+1. **Logs.** `DefaultMusaWebApplication` sustituye el logger de .NET por Serilog, que escribe en los destinos (*sinks*) que diga la configuración: consola y/o Graylog. En esta rama **solo Orders** tiene esa configuración, y solo para errores.
 2. **Orders y los mensajes de dominio.** Hasta ahora todo el tráfico de RabbitMQ era de **integración** (entre servicios: el gateway publica, Subscriptions consume). Orders estrena el otro tipo, los mensajes de **dominio**: los publica y los consume el propio Orders, en dos procesos distintos (API y consumer).
 
 ## Qué cambió
@@ -49,19 +49,19 @@ Dos historias en una rama:
 ```text
 docker-compose.yaml                          + mongo (mongo_graylog), elasticsearch (elasticserach_graylog), graylog
 tools/rabbitmq/definitions.json              + order.exchange (topic) → order-queue (+ order-queue.dead-letter)
-Scattered.sln                                + Orders.Consumer, Orders.Dto, Products.Dto, Shared.Logging
+Musa.sln                                + Orders.Consumer, Orders.Dto, Products.Dto, Shared.Logging
 src/
 ├── Shared/
-│   ├── Scattered.Shared.Logging             NUEVO: ConfigureSerilog() + sinks Console y Graylog según configuración
-│   ├── Scattered.Shared.Setup               DefaultScatteredWebApplication usa Serilog; + referencia a Logging
+│   ├── Musa.Shared.Logging             NUEVO: ConfigureSerilog() + sinks Console y Graylog según configuración
+│   ├── Musa.Shared.Setup               DefaultMusaWebApplication usa Serilog; + referencia a Logging
 │   └── Shared.Communication/…/IMessageHandler.cs   ARREGLO: IDomainMessageHandler<T> manejaba IntegrationMessage<T>
 ├── Services/Orders/
-│   ├── Scattered.Services.Orders            OrderController reescrito: GET con log de ejemplo, POST publica dominio (202)
+│   ├── Musa.Services.Orders            OrderController reescrito: GET con log de ejemplo, POST publica dominio (202)
 │   │   ├── Program.cs                       + AddServiceBusDomainPublisher()
 │   │   └── appsettings.json                 + Logging:Console/Graylog (Error) + Bus:RabbitMQ:Publisher:DomainExchange
-│   ├── Scattered.Services.Orders.Consumer   NUEVO (:7225): consume order-queue con OrderCreatedHandler
-│   └── Scattered.Services.Orders.Dto        NUEVO: OrderDto, CreateOrderDto, OrderAddress, PersonalDetails
-├── Services/Products/Scattered.Services.Products.Dto   NUEVO: ProductDto(productId, quantity)
+│   ├── Musa.Services.Orders.Consumer   NUEVO (:7225): consume order-queue con OrderCreatedHandler
+│   └── Musa.Services.Orders.Dto        NUEVO: OrderDto, CreateOrderDto, OrderAddress, PersonalDetails
+├── Services/Products/Musa.Services.Products.Dto   NUEVO: ProductDto(productId, quantity)
 ├── Api/Public/…/appsettings.json            − Bus:RabbitMQ:Hostname (ya llegaba de Consul)
 ├── Services/Subscriptions/…Consumer/appsettings.json   − Bus:RabbitMQ:Hostname
 └── */Properties/launchSettings.json         + VAULT-TOKEN en API Private, Emails, Orders y Products
@@ -93,7 +93,7 @@ src/
 
 **`tools/rabbitmq/definitions.json`**: nuevo `order.exchange` (tipo `topic`) enlazado a `order-queue` con la clave `order`, y la cola `order-queue.dead-letter`. La política `DLX` existente (patrón `.*`) también aplica a `order-queue`, pero falta el enlace de `dead-letter.exchange` a `order-queue.dead-letter`, así que un mensaje rechazado se perdería.
 
-### 2. `Scattered.Shared.Logging`: Serilog configurable
+### 2. `Musa.Shared.Logging`: Serilog configurable
 
 Proyecto nuevo con `Serilog` 2.10.0, `Serilog.AspNetCore` 5.0.0, `Serilog.Sinks.Console` 4.0.1 y `Serilog.Sinks.Graylog` 2.3.0.
 
@@ -154,10 +154,10 @@ public async Task<ActionResult<Guid>> CreateOrder(CreateOrderDto createOrder)
 
 **`Program.cs`** de Orders registra `AddServiceBusDomainPublisher()`, que usa las credenciales **estáticas** de Vault (secreto KV) y el host de RabbitMQ de Consul. Con eso desaparece el 500 heredado del capítulo 3–4.
 
-**`Scattered.Services.Orders.Consumer`** (nuevo, `:7225`) es el gemelo de `Subscriptions.Consumer` para dominio:
+**`Musa.Services.Orders.Consumer`** (nuevo, `:7225`) es el gemelo de `Subscriptions.Consumer` para dominio:
 
 ```csharp
-WebApplication app = DefaultScatteredWebApplication.Create(x =>
+WebApplication app = DefaultMusaWebApplication.Create(x =>
 {
     x.Services.AddHandlers(new List<IMessageHandler>() { new OrderCreatedHandler() });
     x.Services.AddServiceBusDomainConsumer(x.Configuration);   // lee Bus:RabbitMQ:Consumer:DomainQueue = order-queue
@@ -178,8 +178,8 @@ WebApplication app = DefaultScatteredWebApplication.Create(x =>
 
 ### 5. DTOs compartidos
 
-- **`Scattered.Services.Orders.Dto`**: `OrderDto(orderId, orderAddress, PersonalDetails, Products)`, `CreateOrderDto` (lo mismo sin id), `OrderAddress(street, postalCode)`, `PersonalDetails(name, surname)`. Sustituye al `record OrderDto(Guid orderId)` que vivía dentro del controller con un `//TODO: move`.
-- **`Scattered.Services.Products.Dto`**: `ProductDto(productId, quantity)`, referenciado por `Orders.Dto`. Es la primera dependencia entre proyectos de dos dominios distintos.
+- **`Musa.Services.Orders.Dto`**: `OrderDto(orderId, orderAddress, PersonalDetails, Products)`, `CreateOrderDto` (lo mismo sin id), `OrderAddress(street, postalCode)`, `PersonalDetails(name, surname)`. Sustituye al `record OrderDto(Guid orderId)` que vivía dentro del controller con un `//TODO: move`.
+- **`Musa.Services.Products.Dto`**: `ProductDto(productId, quantity)`, referenciado por `Orders.Dto`. Es la primera dependencia entre proyectos de dos dominios distintos.
 
 ### 6. Configuración
 
@@ -201,10 +201,10 @@ Ahora hacen falta RabbitMQ, Vault, Consul y los tres contenedores de Graylog:
 
 ```bash
 ./tools/local-development/up.sh          # docker-compose up -d + config de Vault y Consul
-dotnet build Scattered.sln
-DOTNET_ROLL_FORWARD=Major dotnet run --project src/Services/Orders/Scattered.Services.Orders
-DOTNET_ROLL_FORWARD=Major dotnet run --project src/Services/Orders/Scattered.Services.Orders.Consumer
-DOTNET_ROLL_FORWARD=Major dotnet run --project src/Api/Public/Scattered.API.Public
+dotnet build Musa.sln
+DOTNET_ROLL_FORWARD=Major dotnet run --project src/Services/Orders/Musa.Services.Orders
+DOTNET_ROLL_FORWARD=Major dotnet run --project src/Services/Orders/Musa.Services.Orders.Consumer
+DOTNET_ROLL_FORWARD=Major dotnet run --project src/Api/Public/Musa.API.Public
 ```
 
 Graylog tarda en arrancar (espera a Elasticsearch). Cuando la web responda en http://localhost:9000 (`admin` / `admin`), **crea el input** una vez: *System → Inputs → GELF UDP → Launch new input*, marca *Global* y deja el puerto `12201`. O por la API:
@@ -225,7 +225,7 @@ El input se guarda en `mongo_graylog`, así que sobrevive a reinicios de `graylo
 | Cola de pedidos | http://localhost:15672 → *Queues* → `order-queue` |
 | Crear un pedido | `curl -k -X POST https://localhost:7283/order-ms/order -H 'Content-Type: application/json' -d '{"orderAddress":{"street":"Calle Mayor 1","postalCode":"28001"},"personalDetails":{"name":"Ana","surname":"García"},"products":[{"productId":"3fa85f64-5717-4562-b3fc-2c963f66afa6","quantity":2}]}'` |
 
-Para detener todo: `pkill -f 'Scattered\.(API|Services)'` y `docker compose stop`.
+Para detener todo: `pkill -f 'Musa\.(API|Services)'` y `docker compose stop`.
 
 ## Flujo end to end (`features/flow6`)
 
@@ -252,7 +252,7 @@ curl 'localhost:9000/api/search/universal/relative?query=*&range=3600' -u admin:
 
 # 9–12. Graylog parado, Orders.Consumer parado, seguir el Location del 202, cuerpo vacío
 docker stop graylog
-pkill -f Scattered.Services.Orders.Consumer
+pkill -f Musa.Services.Orders.Consumer
 curl -k -X POST https://localhost:7283/order-ms/order -H 'Content-Type: application/json' -d '{}'
 ```
 
@@ -273,7 +273,7 @@ curl -k -X POST https://localhost:7283/order-ms/order -H 'Content-Type: applicat
 | 11 | Arrancar Orders.Consumer | — | — | `Order 8d6598c2-… created` y `Order ff74e7b2-… created` | — | Cola vacía |
 | 12 | Seguir el `Location` del 202 desde el gateway | **`404`** | — | — | — | `getorderstatus/{id}` relativo a `/order-ms/order` resuelve a `/order-ms/getorderstatus/{id}` |
 | 13 | `POST /order-ms/order` con `{}` | `400` | Validación automática: `Products`, `orderAddress`, `PersonalDetails` requeridos | — | — | — |
-| 14 | Conexiones tras unos minutos | — | — | — | — | **264** conexiones `ScatteredAdmin`: ahora hay dos consumers con la fuga |
+| 14 | Conexiones tras unos minutos | — | — | — | — | **264** conexiones `MusaAdmin`: ahora hay dos consumers con la fuga |
 
 ### Observaciones de la ejecución
 

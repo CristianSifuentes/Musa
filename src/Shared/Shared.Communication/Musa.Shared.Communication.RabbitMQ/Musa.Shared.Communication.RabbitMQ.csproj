@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <RootNamespace>Musa.Shared.Communication.RabbitMQ</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\..\Musa.Shared.Serialization\Musa.Shared.Serialization.csproj" />
+      <ProjectReference Include="..\Musa.Shared.Communication\Musa.Shared.Communication.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <PackageReference Include="AspNetCore.HealthChecks.Rabbitmq" />
+      <PackageReference Include="RabbitMQ.Client" />
+    </ItemGroup>
+
+    <Import Project="../../../../GlobalSettings.msbuild" />
+</Project>

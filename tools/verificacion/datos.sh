@@ -34,7 +34,7 @@ TABLAS=(
   "musa_reportes|DetallePedidos|DetalleID||"
 )
 
-sql() { docker exec scattered-sqlserver bash -c "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"\$MSSQL_SA_PASSWORD\" -d $1 -h -1 -W -Q \"SET NOCOUNT ON; $2\"" 2>&1 | tr -d '\r' | head -1; }
+sql() { docker exec musa-v2-sqlserver bash -c "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"\$MSSQL_SA_PASSWORD\" -d $1 -h -1 -W -Q \"SET NOCOUNT ON; $2\"" 2>&1 | tr -d '\r' | head -1; }
 consulta() {   # $1 base, $2 tabla, $3 clave, $4 columnas, $5 último ID histórico → "filas|checksum"
   sql "$1" "SELECT CONCAT(COUNT(*), '|', ISNULL(CHECKSUM_AGG(BINARY_CHECKSUM(${4:-*})), 0)) FROM dbo.$2 WHERE $3 <= $5"
 }

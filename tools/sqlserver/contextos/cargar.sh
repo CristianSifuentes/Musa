@@ -1,6 +1,6 @@
 #!/bin/bash
 # Crea las tablas de cada contexto y carga sus datos iniciales. Corre DENTRO del contenedor (levantar.sh lo llama así):
-#   docker exec scattered-sqlserver bash /scripts/contextos/cargar.sh
+#   docker exec musa-v2-sqlserver bash /scripts/contextos/cargar.sh
 # Recorre contextos/<contexto>/ en orden alfabético y corre sus .sql en orden (01_esquema, 02_datos…). Cada script es
 # idempotente y no destructivo, así que se puede correr en cada arranque.
 set -euo pipefail

@@ -6,9 +6,9 @@ Podemos utilizar un `Service Discovery` (También llamado Service Registry).
 En nuestro caso, vamos a utilizar `Consul`, pero puede ser cualquier otro.
 
 
-# Implementación de Scattered.Shared.Discovery
+# Implementación de Musa.Shared.Discovery
 
-Para implementarlo hay que importar el paquete `Scattered.Shared.Discovery``y después en tu contenedor de dependencias utilizar el método `.AddDiscovery(Iconfiguration)`.
+Para implementarlo hay que importar el paquete `Musa.Shared.Discovery``y después en tu contenedor de dependencias utilizar el método `.AddDiscovery(Iconfiguration)`.
 
 En la configuración, dentro del `appsettings` tiene que contener la siguiente información:
 

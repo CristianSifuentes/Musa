@@ -1,4 +1,4 @@
-# ARCHITECTURE.md · Scattered v2 (dominio Musa)
+# ARCHITECTURE.md · Musa v2 (dominio Musa)
 
 > **v1, 29/12/2026: estaciones 1 a 5 firmadas (la [spec](docs/musa-v2/05-spec.md) y sus [contratos](docs/musa-v2/05-contratos.md)); diseño detallado en la [estación 6](docs/musa-v2/06-arquitectura.md). Construido: paso 1 (plataforma) y paso 2 (datos); avance en [`docs/musa-v2/README.md`](docs/musa-v2/README.md).** Describe el destino de la rama `features/musa-v2`; lo que ya existe en `integration-flow` se marca como «hoy». Se actualiza en el mismo commit que cambia la estructura. Recorrido completo: [`docs/musa-v2/`](docs/musa-v2/README.md).
 
@@ -6,10 +6,10 @@
 Un sistema distribuido para **Musa**, una tienda de arte con 20 sucursales en 12 países: catálogo, clientes, organización, ventas, notificaciones y reportes, sobre las 9 tablas de [SQLDeep](https://github.com/CristianSifuentes/SQLDeep). Debe evolucionar sin romper lo que ya funciona y poder crecer en la nube sin atarse a un proveedor. El éxito se mide con el criterio firmado en la [estación 1](docs/musa-v2/01-intencion.md#criterio-de-éxito-firmado).
 
 ## Qué NO es
-- **No es una reescritura:** Scattered evoluciona en su lugar, y las rutas y los flujos de hoy siguen vivos mientras migran.
+- **No es una reescritura:** el proyecto (antes Scattered) evoluciona en su lugar, y las rutas y los flujos de hoy siguen vivos mientras migran.
 - **No es un microservicio por tabla:** son 6 contextos.
 - **No usa transacciones distribuidas** (2PC) **ni JOIN entre bases.**
-- **No guarda datos de pago**, aunque conserva el estado «Pagado» de Scattered.
+- **No guarda datos de pago**, aunque conserva el estado «Pagado» de Musa.
 - **No usa Kafka ni Kubernetes en la v1.**
 - **No es la fuente de los ejercicios:** SQLDeep sigue siéndolo. Aquí corren los 89 de lectura contra la base de Reportes, como verificación.
 
@@ -17,7 +17,7 @@ Un sistema distribuido para **Musa**, una tienda de arte con 20 sucursales en 12
 Un estilo mixto, el más simple coherente con el objetivo:
 - **servicios por contexto**, con contratos;
 - **orientado a eventos** entre contextos;
-- **CQRS** en Catálogo y **event sourcing** en Ventas (las dos fortalezas de Scattered).
+- **CQRS** en Catálogo y **event sourcing** en Ventas (las dos fortalezas de Musa).
 - **Dentro de cada servicio:** Dominio (reglas puras, sin base de datos ni red) → Aplicación (casos de uso, transacción y outbox) → Infraestructura (SQL Server, Mongo, RabbitMQ, HTTP). Cada regla de negocio se prueba sin contenedores.
 
 | Contexto | Hoy (`integration-flow`) | v2 | Base de datos | Publica |
@@ -104,7 +104,7 @@ Detalle de campos, versiones, exchanges y rutas: [anexo de la estación 5](docs/
 - **Topes:** reserva 2 s y 2 reintentos; mensajes 5 reintentos y luego la cola de muertos; ningún bucle sin tope.
 
 ## Restricciones
-- SQL Server (decisión del cliente, D2): **una sola instancia** para que quepa en 4 GB de Docker. Hoy: `scattered-sqlserver` en el núcleo de compose, puerto **1434** (el 1433 queda para el de SQLDeep), con las 5 bases: los maestros cargados con los IDs de SQLDeep, Ventas vacía hasta importar su historial (D18) y Reportes con las 1 020 filas. Las contraseñas (`sa` y un usuario `musa_<contexto>_app` por base, con permisos solo en la suya; Reportes solo lectura) viven en un `.env` fuera de git que crea `tools/sqlserver/preparar.sh`.
+- SQL Server (decisión del cliente, D2): **una sola instancia** para que quepa en 4 GB de Docker. Hoy: `musa-v2-sqlserver` en el núcleo de compose, puerto **1434** (el 1433 queda para el de SQLDeep), con las 5 bases: los maestros cargados con los IDs de SQLDeep, Ventas vacía hasta importar su historial (D18) y Reportes con las 1 020 filas. Las contraseñas (`sa` y un usuario `musa_<contexto>_app` por base, con permisos solo en la suya; Reportes solo lectura) viven en un `.env` fuera de git que crea `tools/sqlserver/preparar.sh`.
 - .NET 10 LTS; versiones de imágenes y paquetes fijas.
 - Ningún secreto en el repositorio: Vault en local, Key Vault en la nube.
 

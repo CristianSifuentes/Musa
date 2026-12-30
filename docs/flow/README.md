@@ -1,17 +1,19 @@
 # Flujo paso a paso
 
-Scattered replica el curso de Distribt capítulo a capítulo para entender cómo evoluciona un sistema distribuido desde un esqueleto hasta la versión final (`main`). Cada capítulo vive en su propia rama `features/flowN` y tiene aquí su guía: qué cambió respecto al anterior, cómo ejecutarlo y un flujo end to end para verlo funcionar.
+> **Nombre:** estas guías se escribieron cuando el proyecto se llamaba **Scattered** (copia renombrada de Distribt, licencia MIT). El 30/12/2026 todo pasó a llamarse **Musa**, también aquí; los capítulos, las ramas `features/flowN` y lo que cuentan no cambian.
+
+El proyecto replica el curso de Distribt capítulo a capítulo para entender cómo evoluciona un sistema distribuido desde un esqueleto hasta la versión final (`main`). Cada capítulo vive en su propia rama `features/flowN` y tiene aquí su guía: qué cambió respecto al anterior, cómo ejecutarlo y un flujo end to end para verlo funcionar.
 
 [← Volver al README principal](../../README.md)
 
 ## Contenido
 
-[Capítulos replicados](#capítulos-replicados) · [Ramas de Scattered](#ramas-de-scattered) · [Ramas del curso](#ramas-del-curso) · [Cómo avanzar al siguiente capítulo](#cómo-avanzar-al-siguiente-capítulo)
+[Capítulos replicados](#capítulos-replicados) · [Ramas de Musa](#ramas-de-musa) · [Ramas del curso](#ramas-del-curso) · [Cómo avanzar al siguiente capítulo](#cómo-avanzar-al-siguiente-capítulo)
 
 ## Capítulos replicados
 
 <!-- chapters:start (generado por tools/docs/progress.py desde docs/flow/chapters.json; no editar a mano) -->
-| # | Guía | Rama de Scattered | Rama original | Qué cambia |
+| # | Guía | Rama de Musa | Rama original | Qué cambia |
 |---|---|---|---|---|
 | 1 | [Introducción](flow1.md) | `features/flow1` | [`01-Introduccion`](https://github.com/ElectNewt/Distribt/tree/01-Introduccion) | Esqueleto de APIs y microservicios con un arranque común |
 | 2 | [Patrón API Gateway](flow2.md) | `features/flow2` | [`02-patron-api-gateway`](https://github.com/ElectNewt/Distribt/tree/02-patron-api-gateway) | Las APIs pública y privada enrutan hacia Orders y Products con YARP |
@@ -39,9 +41,9 @@ Documentos transversales, que se actualizan con cada capítulo:
 - [Ciclo de vida del pedido](ciclo-pedido.md): cómo un pedido pasa de creado a pagado, enviado y entregado, y cómo se reconstruye desde el event store.
 - [Mapa interactivo de los flujos](mapa.html): página HTML (ábrela en el navegador) que recorre paso a paso cada flujo sobre el mapa de servicios, colas, bases de datos y contenedores, con la ficha de conexión de cada componente.
 - [Contenedores de Docker por capítulo](contenedores.md): qué contenedor nace en cada capítulo, qué corre dentro y su estado actual.
-- PDF de cada guía y de los contenedores en [`docs/pdf/`](../pdf/): `flowN.pdf` (qué cambió y qué no, archivo por archivo), `resumen.pdf` y `contenedores.pdf`.
+- PDF de cada guía y de los contenedores en [`docs/pdf/`](../pdf/): `flowN.pdf` (qué cambió y qué no, archivo por archivo), `resumen.pdf` y `contenedores.pdf`. Se exportaron el 27/12/2026, antes del cambio de nombre, así que dicen Scattered; las guías en Markdown son la versión al día.
 
-## Ramas de Scattered
+## Ramas de Musa
 
 | Rama | Para qué |
 |---|---|
@@ -71,7 +73,7 @@ Ramas del proyecto original en orden. Cada una corresponde a un vídeo o artícu
 | 15 | `15-Api-key` | `21bbc57` | 2022-11-14 | API Key |
 | 16 | `16-rate-limiting` | `4fd8e17` | 2022-11-24 | Rate limiting (y paso a .NET 7) |
 | 17 | `17-Aspire-version2023` | `d44834d` | 2024-01-06 | .NET Aspire (rama aparte, no llegó a `main`) |
-| — | `main` | `6be727b` | 2026-09-26 | Versión final en .NET 8 y `.slnx`; punto de partida de Scattered `main` |
+| — | `main` | `6be727b` | 2026-09-26 | Versión final en .NET 8 y `.slnx`; punto de partida de Musa `main` |
 
 El original tiene además ramas de experimentos (`ai-test/*`, `codex/*`, `copilot/*`, `GraphQL-Example`, etc.) que no forman parte del curso.
 
@@ -88,20 +90,20 @@ git diff --stat  origin/16-rate-limiting origin/17-Aspire-version2023
 git diff         origin/16-rate-limiting origin/17-Aspire-version2023
 ```
 
-### 2. Aplicar ese cambio en Scattered
+### 2. Aplicar ese cambio en Musa
 
-Crea la rama del capítulo a partir de la anterior y aplica el diff del original. El diff nombra todo `Distribt`, así que hay que adaptarlo, y se excluyen el `README.md` y `assets/` porque en Scattered se escriben a mano:
+Crea la rama del capítulo a partir de la anterior y aplica el diff del original. El diff nombra todo `Distribt`, así que hay que adaptarlo, y se excluyen el `README.md` y `assets/` porque en Musa se escriben a mano:
 
 ```bash
-cd ~/Documents/workspace/NET/Scattered
+cd ~/Documents/workspace/NET/Musa
 git switch -c features/flowN features/flow(N-1)
 
 cd ~/Documents/workspace/NET/DistribtOrigin/Distribt
 git diff origin/16-rate-limiting origin/17-Aspire-version2023 -- . ':(exclude)README.md' ':(exclude)assets' \
-  | sed 's/Distribt/Scattered/g; s/distribt/scattered/g' \
+  | sed 's/Distribt/Musa/g; s/distribt/musa/g' \
   > /tmp/17.patch
 
-cd ~/Documents/workspace/NET/Scattered
+cd ~/Documents/workspace/NET/Musa
 git apply --check /tmp/17.patch   # comprobar que aplica limpio
 git apply /tmp/17.patch
 ```
@@ -110,7 +112,7 @@ Si el parche no aplica limpio (porque ya se hizo algún ajuste propio), aplícal
 
 ### 3. Verificar antes de pasar al siguiente
 
-- `dotnet build Scattered.sln` sin errores. Todos los proyectos tienen `TreatWarningsAsErrors`, así que un paquete de 2022 con vulnerabilidades conocidas (aviso `NU1903`) rompe la compilación: sube a la versión parcheada más cercana y anótalo en la guía del capítulo (ver el caso de YARP en el [capítulo 2](flow2.md#particularidades)).
+- `dotnet build Musa.sln` sin errores. Todos los proyectos tienen `TreatWarningsAsErrors`, así que un paquete de 2022 con vulnerabilidades conocidas (aviso `NU1903`) rompe la compilación: sube a la versión parcheada más cercana y anótalo en la guía del capítulo (ver el caso de YARP en el [capítulo 2](flow2.md#particularidades)).
 - Los servicios arrancan y las funcionalidades nuevas del capítulo responden: escribe su flujo end to end.
 - A partir del capítulo 3 hace falta la infraestructura de `docker-compose.yaml` (RabbitMQ, y después Vault, Consul, Graylog…). Las imágenes de 2022 pueden comportarse distinto hoy (ver el usuario de RabbitMQ en el [capítulo 3–4](flow3.md#particularidades)); `docs/cambios/README.md` en `main` documenta los arreglos que hicieron falta para la versión final.
 - El código del original a veces queda a medias entre capítulos. Si algo falla, compruébalo también en la rama original antes de corregirlo, y documéntalo como *problema heredado* (ver [capítulo 3–4](flow3.md#problemas-heredados-del-original)).
@@ -135,7 +137,7 @@ Si el parche no aplica limpio (porque ya se hizo algún ajuste propio), aplícal
 
 ### 5. Comparar con la versión final
 
-Para ver cuánto falta para llegar a `main` de Scattered:
+Para ver cuánto falta para llegar a `main` de Musa:
 
 ```bash
 git diff -M --stat features/flow16 main

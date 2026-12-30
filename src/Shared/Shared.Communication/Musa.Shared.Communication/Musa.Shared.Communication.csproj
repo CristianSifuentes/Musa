@@ -1,0 +1,16 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <RootNamespace>Musa.Shared.Communication</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <!-- El outbox (paso 3.4) guarda el sobre serializado con el mismo serializador que publica. -->
+      <ProjectReference Include="../../Musa.Shared.Serialization/Musa.Shared.Serialization.csproj" />
+    </ItemGroup>
+
+    <Import Project="../../../../GlobalSettings.msbuild"/>
+  <ItemGroup>
+    <!-- ConsumerController hereda de Controller: viene en el framework compartido de ASP.NET Core, no en el paquete Mvc 2.2 de 2018. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+</Project>

@@ -33,12 +33,12 @@ sequenceDiagram
     Note over SC: el consumer despacha por tipo:<br/>SubscriptionHandler o UnSubscriptionHandler
 ```
 
-1. **API pública.** `POST /subscribe` en `Scattered.API.Public` publica el `SubscriptionDto` en `api.public.exchange` con la clave `subscription`, que lo reenvía a `subscription.exchange` y de ahí a `subscription-queue`.
-   `src/Api/Public/Scattered.API.Public/Program.cs`
-2. **Subscriptions API directa.** `POST /subscription` y `DELETE /subscription` en `Scattered.Services.Subscriptions` publican directamente en `subscription.exchange`. Para conectarse a RabbitMQ pide la clave a Vault, y para eso necesita `VAULT-TOKEN`.
-   `src/Services/Subscriptions/Scattered.Services.Subscriptions/Controllers/SubscriptionController.cs`
+1. **API pública.** `POST /subscribe` en `Musa.API.Public` publica el `SubscriptionDto` en `api.public.exchange` con la clave `subscription`, que lo reenvía a `subscription.exchange` y de ahí a `subscription-queue`.
+   `src/Api/Public/Musa.API.Public/Program.cs`
+2. **Subscriptions API directa.** `POST /subscription` y `DELETE /subscription` en `Musa.Services.Subscriptions` publican directamente en `subscription.exchange`. Para conectarse a RabbitMQ pide la clave a Vault, y para eso necesita `VAULT-TOKEN`.
+   `src/Services/Subscriptions/Musa.Services.Subscriptions/Controllers/SubscriptionController.cs`
 3. **El consumer.** `Subscriptions.Consumer` lee `subscription-queue` y elige el handler por el **tipo** del mensaje (`BasicProperties.Type`): `SubscriptionHandler` para `SubscriptionDto` y `UnSubscriptionHandler` para `UnSubscriptionDto`. Por eso la baja viaja por la misma cola y con la misma clave que el alta.
-   `src/Services/Subscriptions/Scattered.Services.Subscriptions.Consumer/Handler/`
+   `src/Services/Subscriptions/Musa.Services.Subscriptions.Consumer/Handler/`
 
 ## Mensajes y enlaces en RabbitMQ
 
@@ -58,7 +58,7 @@ Tres fallos del original (el código de `17-Aspire-version2023` es igual), corre
 
 | # | Archivo | Problema | Arreglo |
 |---|---|---|---|
-| 1 | `Scattered.Services.Subscriptions/Properties/launchSettings.json` | Al perfil le faltaba `VAULT-TOKEN`, que los otros servicios sí tienen. Sin él, el servicio no puede pedirle a Vault la clave de RabbitMQ: **toda** petición daba `500`, incluido `/health` | Se agrega `"VAULT-TOKEN": "vault-scattered-token"` |
+| 1 | `Musa.Services.Subscriptions/Properties/launchSettings.json` | Al perfil le faltaba `VAULT-TOKEN`, que los otros servicios sí tienen. Sin él, el servicio no puede pedirle a Vault la clave de RabbitMQ: **toda** petición daba `500`, incluido `/health` | Se agrega `"VAULT-TOKEN": "vault-musa-token"` |
 | 2 | `SubscriptionController.Subscribe` | `Publish(subscription)` sin routing key: RabbitMQ contaba el mensaje en `subscription.exchange` pero no lo entregaba a ninguna cola. La API respondía `202` y **nada llegaba al consumer** | `Publish(subscription, routingKey: "subscription")`, la misma clave que usa la API pública |
 | 3 | `SubscriptionController.Unsubscribe` | Solo devolvía `true`, sin publicar nada: `UnSubscriptionHandler` existía pero nadie le mandaba mensajes | Publica un `UnSubscriptionDto` con la clave `subscription` |
 
@@ -68,10 +68,10 @@ El arreglo 1 es el mismo que `main` ya tenía (commit `1391701`). Los arreglos 2
 
 El bug nace en el original, en **`972c150`** (31/01/2022, «add vault service», capítulo 5). Ese commit hace que todo servicio que publica pida la clave a Vault y lance `please specify the VAULT-TOKEN env_var` si no hay token. Agrega el token a los perfiles de `API.Public` y `Subscriptions.Consumer`, pero no al de la Subscriptions API. Ningún commit posterior del original lo corrige.
 
-En Scattered, la historia de esta rama pasa por el arreglo y después lo pierde:
+En Musa, la historia de esta rama pasa por el arreglo y después lo pierde:
 
 ```text
-07eb345  11/11  Initial commit: Scattered, renamed from Distribt
+07eb345  11/11  Initial commit: Musa, renamed from Distribt
 1391701  11/11  Fix startup of private gateway and Subscriptions API   ← entra VAULT-TOKEN
 c39bc55  16/11  Start step-by-step flow from Distribt 01-Introduccion  ← sale: se reemplaza el código por el del capítulo 1
 6d8b7e3  18/11  Add flow 2
@@ -110,11 +110,11 @@ curl -k -X POST   https://localhost:60420/subscription -H 'Content-Type: applica
 curl -k -X DELETE https://localhost:60420/subscription -H 'Content-Type: application/json' -d '{"email":"tu@ejemplo.com"}'
 curl -k -X POST   https://localhost:7283/subscribe     -H 'Content-Type: application/json' -d '{"email":"tu@ejemplo.com"}'
 # En la consola de Subscriptions.Consumer: «successfully subscribed» y «has unsubscribed».
-# Mensajes que entran y salen del exchange (RabbitMQ UI: ScatteredAdmin / ScatteredPass):
-curl -s -u ScatteredAdmin:ScatteredPass http://localhost:15672/api/exchanges/%2F/subscription.exchange
+# Mensajes que entran y salen del exchange (RabbitMQ UI: MusaAdmin / MusaPass):
+curl -s -u MusaAdmin:MusaPass http://localhost:15672/api/exchanges/%2F/subscription.exchange
 ```
 
-`VAULT-TOKEN` lleva guion: si arrancas el servicio sin su perfil, pásalo con `env 'VAULT-TOKEN=vault-scattered-token' dotnet run …` (`export` no acepta guiones).
+`VAULT-TOKEN` lleva guion: si arrancas el servicio sin su perfil, pásalo con `env 'VAULT-TOKEN=vault-musa-token' dotnet run …` (`export` no acepta guiones).
 
 ## Observaciones del código
 
@@ -122,5 +122,5 @@ curl -s -u ScatteredAdmin:ScatteredPass http://localhost:15672/api/exchanges/%2F
 - **`IDependenciaTest`.** `SubscriptionHandler` usa una dependencia de prueba del curso (siempre devuelve 1): es la «y la dependencia es 1» del mensaje.
 - **El email no se valida.** Ninguno de los dos caminos comprueba el formato.
 - **El gateway privado ya responde `401` sin API key** (antes `500`). `ApiKeyMiddleware` lanzaba `UnauthorizedAccessException` y nada la convertía en `401`, y usaba el mismo mensaje si faltaba la key o si era incorrecta. Ahora responde `401` con el formato de `ResultDto`: «The API Key is missing» o «The API Key is not valid». `/health` sigue sin pedir key.
-  `src/Shared/Scattered.Shared.Setup/API/Key/ApiKeyMiddleware.cs`
+  `src/Shared/Musa.Shared.Setup/API/Key/ApiKeyMiddleware.cs`
 - **Docker con poca memoria.** El stack completo (con Graylog y su Elasticsearch) puede agotar los 4 GB de Docker Desktop y cortar las conexiones a RabbitMQ. Para estos flujos basta con `docker compose start rabbitmq consul vault mysql mongodb`.

@@ -4,7 +4,7 @@
 # borra la cola. Los consumers no se enteran: reciben sus mensajes como siempre.
 #   tools/operacion/capturar-mensajes.sh [archivo.json]     por defecto: tools/local-development/logs/captura.json
 # Después: elige el mensaje del contrato nuevo, revisa que no traiga datos personales reales ni de pago, y guárdalo en
-# src/Tests/Contracts/Scattered.Tests.Contracts/Ejemplos/<Name>.<dominio|integracion>.v<Version>.json con el formato
+# src/Tests/Contracts/Musa.Tests.Contracts/Ejemplos/<Name>.<dominio|integracion>.v<Version>.json con el formato
 # de los que ya están ({ contrato, origen, type, nota, cuerpo }).
 set -uo pipefail
 source "$(dirname "$0")/../verificacion/servicios.sh"

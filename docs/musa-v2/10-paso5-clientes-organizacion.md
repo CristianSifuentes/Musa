@@ -1,8 +1,8 @@
 # Paso 5 · Customers + Organization
 
-[← Scattered v2](README.md) · [Contratos](05-contratos.md) · [Arquitectura](06-arquitectura.md)
+[← Musa v2](README.md) · [Contratos](05-contratos.md) · [Arquitectura](06-arquitectura.md)
 
-**Hecho el 29/12/2026.** Dos contextos en **un proceso** (D20, por la memoria del Mac): `Scattered.Services.Customers` (:60340). Cada contexto conserva lo suyo: su base (`musa_customers`, `musa_organization`), su usuario, su outbox, su exchange (`musa.customers`, `musa.organization`) y su espacio de nombres; nada de uno usa el `DbContext` del otro. Separarlos después es mover una carpeta a otro proceso, sin tocar contratos.
+**Hecho el 29/12/2026.** Dos contextos en **un proceso** (D20, por la memoria del Mac): `Musa.Services.Customers` (:60340). Cada contexto conserva lo suyo: su base (`musa_customers`, `musa_organization`), su usuario, su outbox, su exchange (`musa.customers`, `musa.organization`) y su espacio de nombres; nada de uno usa el `DbContext` del otro. Separarlos después es mover una carpeta a otro proceso, sin tocar contratos.
 
 | # | Qué | Resultado |
 |---|---|---|

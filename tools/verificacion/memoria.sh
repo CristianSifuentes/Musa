@@ -48,7 +48,7 @@ otros=$(docker ps --format '{{.Names}} {{.Label "com.docker.compose.project"}}' 
 # comprimida: la columna RSS de ps la deja fuera y da 10 veces menos.
 PRESUPUESTO_DOTNET_MIB="${PRESUPUESTO_DOTNET_MIB:-2560}"
 echo "== Procesos .NET de los servicios"
-dotnet_mib=$(top -l 1 -stats command,mem 2>/dev/null | awk '/^Scattered/ { v=$2; sub(/[+-]$/,"",v); u=substr(v,length(v)); n=substr(v,1,length(v)-1)+0;
+dotnet_mib=$(top -l 1 -stats command,mem 2>/dev/null | awk '/^Musa/ { v=$2; sub(/[+-]$/,"",v); u=substr(v,length(v)); n=substr(v,1,length(v)-1)+0;
   if(u=="G") n*=1024; else if(u=="K") n/=1024; else if(u!="M") n/=1048576; s+=n; c++ } END{ printf "%d %.0f", c, s }')
 procesos=${dotnet_mib%% *}; total_dotnet=${dotnet_mib##* }
 if [ "${procesos:-0}" -eq 0 ]; then echo "  ninguno en marcha"; total_dotnet=0

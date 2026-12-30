@@ -10,7 +10,7 @@ Progreso: [1](flow1.md) · [2](flow2.md) · [3–4](flow3.md) · [5](flow4.md) �
 
 ## Contenido
 
-[Origen](#origen) · [Qué es una SAGA](#qué-es-una-saga) · [Dónde haría falta en Scattered](#dónde-haría-falta-en-scattered) · [Qué cambió en el código](#qué-cambió-en-el-código) · [Lo que no cambia](#lo-que-no-cambia) · [Cómo ejecutarla](#cómo-ejecutarla) · [Flujo end to end](#flujo-end-to-end-featuresflow11) · [Problemas heredados del original](#problemas-heredados-del-original) · [Particularidades](#particularidades)
+[Origen](#origen) · [Qué es una SAGA](#qué-es-una-saga) · [Dónde haría falta en Musa](#dónde-haría-falta-en-musa) · [Qué cambió en el código](#qué-cambió-en-el-código) · [Lo que no cambia](#lo-que-no-cambia) · [Cómo ejecutarla](#cómo-ejecutarla) · [Flujo end to end](#flujo-end-to-end-featuresflow11) · [Problemas heredados del original](#problemas-heredados-del-original) · [Particularidades](#particularidades)
 
 ## Origen
 
@@ -21,9 +21,9 @@ Progreso: [1](flow1.md) · [2](flow2.md) · [3–4](flow3.md) · [5](flow4.md) �
 | Commits de origen | `1c53dbf` add saga to readme · `5bf00fb` #27 create a return with nullable in the aggregate · `0e5e34a` group the key information of every package into GlobalSettings (6-jun-2022) |
 | Diff respecto al capítulo 11 | 3 commits, 16 archivos, +75 / −77 líneas |
 | Artículo | [Patrón SAGA](https://www.netmentor.es/entrada/patron-saga) |
-| Cambios propios | Metadatos de `GlobalSettings.msbuild` con los de Scattered, `MongoDB.Driver` 2.19.0 y se omite el cambio de espaciado de la línea de YARP 1.0.1 (ver [Particularidades](#particularidades)) |
+| Cambios propios | Metadatos de `GlobalSettings.msbuild` con los de Musa, `MongoDB.Driver` 2.19.0 y se omite el cambio de espaciado de la línea de YARP 1.0.1 (ver [Particularidades](#particularidades)) |
 
-Para ver el diff completo en Scattered: `git diff -M features/flow10 -- src GlobalSettings.msbuild`.
+Para ver el diff completo en Musa: `git diff -M features/flow10 -- src GlobalSettings.msbuild`.
 
 ## Qué es una SAGA
 
@@ -40,7 +40,7 @@ Hay dos formas de coordinarla:
 | | Coreografía | Orquestación |
 |---|---|---|
 | Quién decide el siguiente paso | Cada servicio reacciona a los eventos de los demás | Un orquestador central (un servicio o una máquina de estados) da las órdenes |
-| Ventajas | Sin punto central; encaja con los eventos que Scattered ya publica | El flujo está en un solo sitio; es más fácil de seguir y de cambiar |
+| Ventajas | Sin punto central; encaja con los eventos que Musa ya publica | El flujo está en un solo sitio; es más fácil de seguir y de cambiar |
 | Inconvenientes | El flujo queda repartido y es difícil de ver; riesgo de dependencias circulares | El orquestador es otra pieza que mantener y un posible cuello de botella |
 
 ```text
@@ -50,7 +50,7 @@ Orders: OrderCreated ──▶ Products: reservar stock ──▶ StockReserved
                                                             └──▶ Orders: OrderCancelled
 ```
 
-## Dónde haría falta en Scattered
+## Dónde haría falta en Musa
 
 El código ya tiene operaciones que cruzan varios servicios sin ninguna coordinación:
 
@@ -93,7 +93,7 @@ Un archivo nuevo en la raíz con la configuración común, que las **10 librerí
 -        <ImplicitUsings>enable</ImplicitUsings>
 -        <Nullable>enable</Nullable>
 -        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-         <RootNamespace>Scattered.Shared.Discovery</RootNamespace>
+         <RootNamespace>Musa.Shared.Discovery</RootNamespace>
      </PropertyGroup>
      …
 +    <Import Project="../../../GlobalSettings.msbuild" />
@@ -104,7 +104,7 @@ Un archivo nuevo en la raíz con la configuración común, que las **10 librerí
 - Los metadatos (`Authors`, `Version`, `RepositoryUrl`…) son los de un paquete NuGet: las librerías de `Shared` quedan listas para publicarse como paquetes.
 - `AppendTargetFrameworkToOutputPath=false` cambia la carpeta de salida: los `.dll` de `Shared` van a `bin/Debug/` en vez de `bin/Debug/net6.0/`.
 - Los proyectos de servicios, APIs y tests **no** lo importan; siguen con su configuración propia.
-- `Shared.Databases.MySql` cambia de paso la referencia a la DLL de Windows por `PackageReference` (Scattered ya lo tenía desde el capítulo 8).
+- `Shared.Databases.MySql` cambia de paso la referencia a la DLL de Windows por `PackageReference` (Musa ya lo tenía desde el capítulo 8).
 
 ### 2. `GetByIdOrDefaultAsync` (#27)
 
@@ -136,8 +136,8 @@ public async Task<TAggregate?> GetByIdOrDefaultAsync(Guid id, CancellationToken 
 Igual que el [capítulo 11](flow10.md#cómo-ejecutarla). Para comprobar el cambio de carpeta de salida:
 
 ```bash
-dotnet build Scattered.sln
-ls src/Shared/Scattered.Shared.Discovery/bin/Debug/        # Scattered.Shared.Discovery.dll directamente aquí
+dotnet build Musa.sln
+ls src/Shared/Musa.Shared.Discovery/bin/Debug/        # Musa.Shared.Discovery.dll directamente aquí
 ```
 
 Si la carpeta `bin/Debug/net6.0/` de compilaciones anteriores sigue existiendo, contiene `.dll` antiguos que ya no se usan; se puede borrar con `dotnet clean` o a mano.
@@ -163,7 +163,7 @@ Ejecutado el 2026-11-20 con los 8 contenedores y los 10 procesos arrancados. El 
 
 ## Problemas heredados del original
 
-- **Ninguna SAGA implementada.** El capítulo es teórico: las operaciones que cruzan servicios siguen sin coordinación ni compensaciones (ver [Dónde haría falta](#dónde-haría-falta-en-scattered)).
+- **Ninguna SAGA implementada.** El capítulo es teórico: las operaciones que cruzan servicios siguen sin coordinación ni compensaciones (ver [Dónde haría falta](#dónde-haría-falta-en-musa)).
 - **`GlobalSettings.msbuild` solo en `Shared`**: servicios, APIs y tests repiten su `TargetFramework`, `Nullable`… Un `Directory.Build.props` en la raíz se aplicaría a todos sin tocar cada `.csproj`.
 - **Propiedades duplicadas**: en `GlobalSettings.msbuild`, `Description` aparece dos veces en cada bloque de configuración (y pisa la del bloque general).
 - **`ApplicationException`** como error de dominio; pagar/enviar/entregar no usan `GetByIdOrDefault` ni `Result`.
@@ -171,7 +171,7 @@ Ejecutado el 2026-11-20 con los 8 contenedores y los 10 procesos arrancados. El 
 
 ## Particularidades
 
-- **Metadatos de `GlobalSettings.msbuild` (cambio propio).** El renombrado automático Distribt → Scattered producía `RepositoryUrl https://github.com/ElectNewt/Scattered`, que no existe. Se usan los mismos valores que el `main` de Scattered: `Company` y `Product` de CristianSifuentes y `RepositoryUrl https://github.com/CristianSifuentes/Scattered`, manteniendo a Ivan Abad como autor y el copyright de NetMentor.
+- **Metadatos de `GlobalSettings.msbuild` (cambio propio).** El renombrado automático Distribt → Musa producía `RepositoryUrl https://github.com/ElectNewt/Musa`, que no existe. Se usan los mismos valores que el `main` de Musa: `Company` y `Product` de CristianSifuentes y `RepositoryUrl https://github.com/CristianSifuentes/Musa`, manteniendo a Ivan Abad como autor y el copyright de NetMentor.
 - **`MongoDB.Driver` 2.19.0** en `Shared.Databases.MongoDb.csproj` (el original sigue en 2.15.0, ver [capítulo 8](flow7.md#particularidades)).
-- **API Private**: el original solo cambia espacios en la línea de `Yarp.ReverseProxy` 1.0.1; en Scattered esa línea es la 1.1.2 y no se toca.
+- **API Private**: el original solo cambia espacios en la línea de `Yarp.ReverseProxy` 1.0.1; en Musa esa línea es la 1.1.2 y no se toca.
 - Siguen vigentes las particularidades de los capítulos anteriores.

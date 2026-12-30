@@ -1,8 +1,8 @@
 # Estación 5 · Spec de una página: Musa distribuido (v1)
 
-[← Scattered v2](README.md) · [Decisiones](04-decisiones.md) · **Anexo: [contratos y mitigaciones](05-contratos.md)**
+[← Musa v2](README.md) · [Decisiones](04-decisiones.md) · **Anexo: [contratos y mitigaciones](05-contratos.md)**
 
-**1 · Propósito.** Vender arte en 20 sucursales de 12 países y en línea, sobre las 9 tablas de SQLDeep, con contextos que se despliegan y fallan por separado. Sin romper ningún flujo de Scattered que hoy funciona.
+**1 · Propósito.** Vender arte en 20 sucursales de 12 países y en línea, sobre las 9 tablas de SQLDeep, con contextos que se despliegan y fallan por separado. Sin romper ningún flujo de Musa que hoy funciona.
 
 **2 · Usuario y disparador.** Vendedor de sucursal (pedido de mostrador), cliente en línea (pedido con envío), operador de Musa (catálogo, clientes, organización; avanza o cancela pedidos) y sistema interno (reportes, por el gateway privado). Dispara una petición HTTP o un evento. **Identidad:** sin autenticación de usuarios en la v1, riesgo aceptado; antes de la nube, JWT y la API key en Vault.
 

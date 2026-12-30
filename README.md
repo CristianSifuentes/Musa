@@ -1,11 +1,10 @@
-# Scattered
+# Musa
 
-![Scattered](assets/scattered-logo.svg)
+![Musa](assets/musa-logo.svg)
 
-> **Nota:** Scattered es una copia renombrada de [Distribt](https://github.com/ElectNewt/Distribt), proyecto creado por Ivan Abad ([NetMentor](https://www.netmentor.es)) y publicado bajo licencia MIT. El curso y los artículos enlazados en este documento pertenecen al autor original.
+> **Nota:** Musa se llamó **Scattered** hasta el 30/12/2026, y nació como una copia renombrada de [Distribt](https://github.com/ElectNewt/Distribt), proyecto creado por Ivan Abad ([NetMentor](https://www.netmentor.es)) y publicado bajo licencia MIT. El curso y los artículos enlazados en este documento pertenecen al autor original. Las guías del curso y los mensajes guardados de entonces todavía muestran el nombre Scattered: el sistema los sigue leyendo.
 >
->
-> **Hoy (`main` = `develop` = `features/musa-v2`)** Scattered ya no es solo el curso: evoluciona **en su lugar** hacia el dominio real de [SQLDeep](https://github.com/CristianSifuentes/SQLDeep), las 9 tablas de **Musa**, siguiendo el *Plan estratégico FDE* (diez estaciones, cada una con su entregable y su puerta). Los 17 capítulos del curso siguen en sus ramas `features/flowN` y en [docs/flow](docs/flow/README.md).
+> **Hoy (`main` = `develop` = `features/musa-v2`)** el proyecto ya no es solo el curso: evolucionó **en su lugar** hacia el dominio real de [SQLDeep](https://github.com/CristianSifuentes/SQLDeep), las 9 tablas de **Musa**, siguiendo el *Plan estratégico FDE* (diez estaciones, cada una con su entregable y su puerta). Los 17 capítulos del curso siguen en sus ramas `features/flowN` y en [docs/flow](docs/flow/README.md).
 
 ## Estado
 
@@ -42,9 +41,9 @@ Respecto al último capítulo del curso (`features/flow16`), el sistema pasa de 
 | Ningún flujo documentado se rompe; las rutas viejas avisan su obsolescencia | `flujos.sh`: 100/100 |
 | El núcleo cabe en 3 GB y se reconstruye desde cero con un comando | `memoria.sh`; clon vacío en 1 min 58 s |
 
-## ¿Qué es Scattered?
+## ¿Qué es Musa?
 
-Scattered es un proyecto Open Source creado para mostrar el funcionamiento y uso de los sistemas distribuidos con las implementaciones en .NET Core.
+Musa es un proyecto Open Source creado para mostrar el funcionamiento y uso de los sistemas distribuidos con las implementaciones en .NET Core.
 
 La aplicación va a ser "vendor free" lo que quiere decir que no va a estar enlazada directamente a ningún proveedor específico. Obviamente vamos a utilizar X o Y servicio (ya que no vamos a reinventar la rueda), pero lo haremos a través de abstracciones.
 
@@ -56,7 +55,7 @@ Vamos a ver un sistema distribuido con múltiples características, como pueden 
 
 Esta es la arquitectura planteada en el capítulo 1, marcada con lo que ya existe en esta rama (`features/flow16`):
 
-![ScatteredDiagram](assets/diagram.png)
+![MusaDiagram](assets/diagram.png)
 
 - Las cajas con borde continuo existen en el código; las de borde discontinuo son el objetivo y todavía no existen.
 - Las flechas continuas son conexiones que ya funcionan: grises para HTTP (rutas de los gateways), ámbar para mensajes por RabbitMQ, violetas para la lectura de secretos en Vault, verdes para las consultas a Consul y rosas para el envío de logs a Graylog. Las discontinuas son conexiones planificadas.
@@ -97,60 +96,60 @@ Todo el contenido se encuentra en este mismo repositorio para facilitar ver cóm
 Nota: técnicamente cada carpeta representa un dominio y podría ser su propio repositorio independiente, pero para facilitar el desarrollo y el seguimiento de los vídeos y posts está todo en un único repo.
 
 ```text
-Scattered/
+Musa/
 ├── src/
 │   ├── Api/
-│   │   ├── Public/Scattered.API.Public       Gateway YARP :7283  /api/sales/orders · /api/catalog/* · /api/customers · /api/organization
+│   │   ├── Public/Musa.API.Public       Gateway YARP :7283  /api/sales/orders · /api/catalog/* · /api/customers · /api/organization
 │   │   │                                                       + /order-ms/* y /product-ms/* (obsoletas, con Deprecation) + POST /subscribe
-│   │   └── Private/Scattered.API.Private     Gateway YARP :7022  /reports/* (exige cabecera apiKey) · /rate-limiting-test (2/hora)
+│   │   └── Private/Musa.API.Private     Gateway YARP :7022  /reports/* (exige cabecera apiKey) · /rate-limiting-test (2/hora)
 │   ├── Contracts/                     Musa.Contracts.Catalog · Customers · Organization · Sales: los mensajes de cada contexto
 │   ├── Services/
-│   │   ├── Catalog/Scattered.Services.Catalog              :60330  productos, categorías y reserva de stock (musa_catalog, outbox)
-│   │   ├── Customers/Scattered.Services.Customers          :60340  Customers + Organization: dos bases, dos outbox, un proceso
-│   │   ├── Sales/Scattered.Services.Sales                  :60350  pedidos: saga con reserva, estados, copias locales e inbox (musa_sales)
-│   │   ├── Emails/Scattered.Services.Emails                :60120  POST /email
+│   │   ├── Catalog/Musa.Services.Catalog              :60330  productos, categorías y reserva de stock (musa_catalog, outbox)
+│   │   ├── Customers/Musa.Services.Customers          :60340  Customers + Organization: dos bases, dos outbox, un proceso
+│   │   ├── Sales/Musa.Services.Sales                  :60350  pedidos: saga con reserva, estados, copias locales e inbox (musa_sales)
+│   │   ├── Emails/Musa.Services.Emails                :60120  POST /email
 │   │   ├── Orders/
-│   │   │   ├── Scattered.Services.Orders                   :60220  POST /order/create (202) · GET /order/{id} · PUT markaspaid|markasdispatched|markasdelivered
+│   │   │   ├── Musa.Services.Orders                   :60220  POST /order/create (202) · GET /order/{id} · PUT markaspaid|markasdispatched|markasdelivered
 │   │   │   │                                                       Event Sourcing: agregado OrderDetails + eventos en MongoDB (EventsOrders)
-│   │   │   ├── Scattered.Services.Orders.Consumer          :7225   consume order-domain-queue (pedidos) y order-queue (productos)
-│   │   │   ├── Scattered.Services.Orders.BusinessLogic             ProductNameService: nombres de producto (caché → MongoDB → HTTP)
-│   │   │   └── Scattered.Services.Orders.Dto                       CreateOrderRequest/Response · OrderResponse · DeliveryDetails · PaymentInformation
+│   │   │   ├── Musa.Services.Orders.Consumer          :7225   consume order-domain-queue (pedidos) y order-queue (productos)
+│   │   │   ├── Musa.Services.Orders.BusinessLogic             ProductNameService: nombres de producto (caché → MongoDB → HTTP)
+│   │   │   └── Musa.Services.Orders.Dto                       CreateOrderRequest/Response · OrderResponse · DeliveryDetails · PaymentInformation
 │   │   ├── Products/
-│   │   │   ├── Scattered.Services.Products.Api.Write       :60320  POST /product (201) · PUT /product/updateproductdetails/{id} → MySQL
-│   │   │   ├── Scattered.Services.Products.Api.Read        :60321  GET /product/{id} → MongoDB
-│   │   │   ├── Scattered.Services.Products.Consumer        :60322  ProductCreated/Updated → MongoDB + integración (product-queue, order.exchange)
-│   │   │   ├── Scattered.Services.Products.BusinessLogic           casos de uso, ProductsWriteStore (EF Core), ProductsReadStore (Mongo)
-│   │   │   └── Scattered.Services.Products.Dtos                    CreateProductRequest · ProductDetails · FullProductResponse · eventos
+│   │   │   ├── Musa.Services.Products.Api.Write       :60320  POST /product (201) · PUT /product/updateproductdetails/{id} → MySQL
+│   │   │   ├── Musa.Services.Products.Api.Read        :60321  GET /product/{id} → MongoDB
+│   │   │   ├── Musa.Services.Products.Consumer        :60322  ProductCreated/Updated → MongoDB + integración (product-queue, order.exchange)
+│   │   │   ├── Musa.Services.Products.BusinessLogic           casos de uso, ProductsWriteStore (EF Core), ProductsReadStore (Mongo)
+│   │   │   └── Musa.Services.Products.Dtos                    CreateProductRequest · ProductDetails · FullProductResponse · eventos
 │   │   └── Subscriptions/
-│   │       ├── Scattered.Services.Subscriptions            :60420  POST · DELETE /subscription
-│   │       ├── Scattered.Services.Subscriptions.Consumer   :7073   consume subscription-queue
-│   │       └── Scattered.Services.Subscriptions.Dtos               SubscriptionDto · UnSubscriptionDto
+│   │       ├── Musa.Services.Subscriptions            :60420  POST · DELETE /subscription
+│   │       ├── Musa.Services.Subscriptions.Consumer   :7073   consume subscription-queue
+│   │       └── Musa.Services.Subscriptions.Dtos               SubscriptionDto · UnSubscriptionDto
 │   └── Shared/
-│       ├── Scattered.Shared.Setup           API/ (arranque común) + Services/ (ServiceBus, SecretManager, ServiceDiscovery) + Databases/ (MySql, MongoDb) + GlobalUsings.cs
-│       ├── Scattered.Shared.Discovery       IServiceDiscovery / ConsulServiceDiscovery (paquete Consul)
-│       ├── Scattered.Shared.Logging         ConfigureSerilog(): sinks de consola y Graylog según configuración
-│       ├── Scattered.Shared.Secrets         ISecretManager / VaultSecretManager (VaultSharp)
-│       ├── Scattered.Shared.Serialization   ISerializer (Newtonsoft / System.Text.Json)
-│       ├── Scattered.Shared.Api             Sin código: solo el .csproj (ASP.NET Core + Swashbuckle) que referencia Setup
-│       ├── Scattered.Shared.EventSourcing   Aggregate · IApply<T> · AggregateRepository<T> · event store en MongoDB
+│       ├── Musa.Shared.Setup           API/ (arranque común) + Services/ (ServiceBus, SecretManager, ServiceDiscovery) + Databases/ (MySql, MongoDb) + GlobalUsings.cs
+│       ├── Musa.Shared.Discovery       IServiceDiscovery / ConsulServiceDiscovery (paquete Consul)
+│       ├── Musa.Shared.Logging         ConfigureSerilog(): sinks de consola y Graylog según configuración
+│       ├── Musa.Shared.Secrets         ISecretManager / VaultSecretManager (VaultSharp)
+│       ├── Musa.Shared.Serialization   ISerializer (Newtonsoft / System.Text.Json)
+│       ├── Musa.Shared.Api             Sin código: solo el .csproj (ASP.NET Core + Swashbuckle) que referencia Setup
+│       ├── Musa.Shared.EventSourcing   Aggregate · IApply<T> · AggregateRepository<T> · event store en MongoDB
 │       ├── Shared.Databases/                MySql (EF Core) · MongoDb (IMongoDbConnectionProvider, EventStoreOptions)
 │       └── Shared.Communication/
-│           ├── Scattered.Shared.Communication            Mensajes, publisher, consumer y handlers (sin broker)
-│           └── Scattered.Shared.Communication.RabbitMQ   Implementación con RabbitMQ.Client
+│           ├── Musa.Shared.Communication            Mensajes, publisher, consumer y handlers (sin broker)
+│           └── Musa.Shared.Communication.RabbitMQ   Implementación con RabbitMQ.Client
 │   └── Tests/                         Contracts · Services (Catalog, Customers, Orders, Sales, Subscriptions) · Shared (Communication, Discovery)
 ├── tools/
 │   ├── rabbitmq/             rabbitmq.conf + definitions.json (topología) + enabled_plugins (rabbitmq_prometheus)
 │   ├── telemetry/            Collector de OpenTelemetry, Prometheus, datasource de Grafana y dashboard de RabbitMQ
-│   ├── vault/config.sh       Secretos KV (rabbitmq, mysql, mongodb), motor rabbitmq y rol scattered-role
+│   ├── vault/config.sh       Secretos KV (rabbitmq, mysql, mongodb), motor rabbitmq y rol musa-role
 │   ├── consul/config.sh      Registro de RabbitMQ, SecretManager, MySql, MongoDb, Graylog y los microservicios
 │   ├── mysql/init.sql        Tabla Products + 3 productos (escritura)
 │   ├── mongodb/mongo-init.js Colección Products + 3 productos (lectura) + EventsOrders + ProductName
 │   ├── sqlserver/            preparar.sh (.env, fuera de git) + crear-bases.sql (las 5 bases de Musa) + referencia, contextos y los 89 ejercicios
 │   ├── verificacion/         levantar.sh · verificar.sh · flujos.sh · caos.sh · evidencia/ (archivo por corrida) y el resto de funciones de aptitud
 │   ├── operacion/            cola-muertos.sh (listar y reenviar con aprobación humana) · capturar-mensajes.sh · purgar-tarjetas.sh
-│   └── local-development/    up.sh (docker compose up del núcleo + config de Vault y Consul) + Scattered.Tools.Aspire (AppHost, ServiceDefaults, ejemplos)
+│   └── local-development/    up.sh (docker compose up del núcleo + config de Vault y Consul) + Musa.Tools.Aspire (AppHost, ServiceDefaults, ejemplos)
 ├── docs/
-│   ├── musa-v2/              Scattered v2: las diez estaciones del plan FDE, decisiones, contratos, pasos y evidencia
+│   ├── musa-v2/              Musa v2: las diez estaciones del plan FDE, decisiones, contratos, pasos y evidencia
 │   ├── flow/                 Guía del flujo paso a paso, un archivo por capítulo
 │   ├── communication/        Documentación de Shared.Communication
 │   ├── discovery/            Documentación de Shared.Discovery
@@ -159,7 +158,7 @@ Scattered/
 ├── assets/                   Imágenes de este README
 ├── GlobalSettings.msbuild    Configuración común (net10.0, Nullable, TreatWarningsAsErrors, metadatos) de las librerías de src/Shared
 ├── docker-compose.yaml       Núcleo: RabbitMQ 4.4.2 (:5672, UI :15672) + Vault (:8200) + Consul (:8500) + MySQL (:3307) + MongoDB (:27017) + SQL Server 2022 (:1434, las 5 bases de Musa). Perfil `observabilidad`: collector (:4317) + Prometheus (:9090) + Grafana (:3000) + Zipkin (:9411). Perfil `logs`: Graylog (:9000)
-└── Scattered.sln             Solución (.NET 10), incluye el AppHost y ServiceDefaults de Aspire
+└── Musa.sln             Solución (.NET 10), incluye el AppHost y ServiceDefaults de Aspire
 ```
 
 * **Api**: los API Gateways. Reenvían peticiones HTTP con YARP y, en el caso del público, también **publican mensajes** (`POST /subscribe`).
@@ -167,19 +166,19 @@ Scattered/
 * **Shared**: código común. Los secretos y el registro de servicios también pasan por abstracciones, `ISecretManager` e `IServiceDiscovery`; solo `Shared.Secrets` sabe que detrás está Vault y solo `Shared.Discovery` que detrás está Consul. La comunicación asíncrona sigue la idea *vendor free*: los servicios solo usan `IIntegrationMessagePublisher` y `IIntegrationMessageHandler<T>`; que detrás esté RabbitMQ solo lo sabe `Shared.Communication.RabbitMQ`. Así queda el consumer:
 
 ```csharp
-WebApplication app = DefaultScatteredWebApplication.Create(args, x =>
+WebApplication app = DefaultMusaWebApplication.Create(args, x =>
 {
     x.Services.AddScoped<IDependenciaTest, DependenciaTest>();
     x.Services.AddHandlersInAssembly<SubscriptionHandler>();
     x.Services.AddServiceBusIntegrationConsumer(x.Configuration);
 });
 
-DefaultScatteredWebApplication.Run(app);
+DefaultMusaWebApplication.Run(app);
 ```
 
 ## Documentación
 
-* **Scattered v2 (Musa)** - [docs/musa-v2](docs/musa-v2/README.md): estaciones, decisiones, contratos, pasos y qué está demostrado
+* **Musa v2 (Musa)** - [docs/musa-v2](docs/musa-v2/README.md): estaciones, decisiones, contratos, pasos y qué está demostrado
 * **Arquitectura** - [ARCHITECTURE.md](ARCHITECTURE.md)
 * **Verificación** - [tools/verificacion/README.md](tools/verificacion/README.md): cada función de aptitud y cómo correrla
 * Flujo paso a paso por capítulo del curso - [docs/flow](docs/flow/README.md)
@@ -203,7 +202,7 @@ curl -k -X POST https://localhost:7283/api/sales/orders -H 'Content-Type: applic
   -d '{"customerId":2,"branchId":1,"employeeId":1,"lines":[{"productId":1,"quantity":1}]}'
 ```
 
-Las UIs: Consul (:8500), Vault (:8200, token `vault-scattered-token`) y RabbitMQ (:15672, `ScatteredAdmin` / `ScatteredPass`). Los perfiles opcionales `logs` (Graylog) y `observabilidad` (Zipkin, Prometheus, Grafana) no se levantan por defecto, para que el núcleo quepa en 3 GB. Cómo se ejecutaba cada capítulo del curso está en su guía de [docs/flow](docs/flow/README.md).
+Las UIs: Consul (:8500), Vault (:8200, token `vault-musa-token`) y RabbitMQ (:15672, `MusaAdmin` / `MusaPass`). Los perfiles opcionales `logs` (Graylog) y `observabilidad` (Zipkin, Prometheus, Grafana) no se levantan por defecto, para que el núcleo quepa en 3 GB. Cómo se ejecutaba cada capítulo del curso está en su guía de [docs/flow](docs/flow/README.md).
 
 ## Cómo evoluciona este README
 

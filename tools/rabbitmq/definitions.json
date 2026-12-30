@@ -1,8 +1,8 @@
 {
   "users": [
     {
-      "name": "ScatteredAdmin",
-      "password_hash": "xdZw+InQma0iYc2nopX6IFnMBCeX90U5Vx9Zw6Lg4rcOsM4P",
+      "name": "MusaAdmin",
+      "password_hash": "SblvPAM+z2J1QRtufo0+83NOocb2dMN1oYTagxISynFrMIti",
       "hashing_algorithm": "rabbit_password_hashing_sha256",
       "tags": [
         "administrator"
@@ -16,7 +16,7 @@
   ],
   "permissions": [
     {
-      "user": "ScatteredAdmin",
+      "user": "MusaAdmin",
       "vhost": "/",
       "configure": ".*",
       "write": ".*",

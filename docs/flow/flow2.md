@@ -23,31 +23,31 @@ Progreso: [1](flow1.md) · **2** · [3–4](flow3.md) · [5](flow4.md) · [6](fl
 | Artículo | [Patrón API Gateway](https://www.netmentor.es/entrada/patron-api-gateway) |
 | Cambios propios | `Yarp.ReverseProxy` 1.0.0 → **1.1.2** por vulnerabilidades (ver [Particularidades](#particularidades)) |
 
-Para ver el diff completo en Scattered: `git diff features/flow1 features/flow2 -- src`.
+Para ver el diff completo en Musa: `git diff features/flow1 features/flow2 -- src`.
 
 ## Qué cambió
 
 ```text
 src/
-├── Api/Public/Scattered.API.Public
-│   ├── Scattered.API.Public.csproj      + paquete Yarp.ReverseProxy
+├── Api/Public/Musa.API.Public
+│   ├── Musa.API.Public.csproj      + paquete Yarp.ReverseProxy
 │   ├── Program.cs                       + AddReverseProxy() y MapReverseProxy()
 │   └── appsettings.json                 + rutas /order-ms y /product-ms
-├── Api/Private/Scattered.API.Private
-│   ├── Scattered.API.Private.csproj     + paquete Yarp.ReverseProxy
+├── Api/Private/Musa.API.Private
+│   ├── Musa.API.Private.csproj     + paquete Yarp.ReverseProxy
 │   ├── Program.cs                       + AddReverseProxy() y MapReverseProxy()
 │   └── appsettings.json                 + ruta /reports
 ├── Services/*/Properties/launchSettings.json   puertos fijos 50X20 / 50X10
-└── Shared/Scattered.Shared.Api/DefaultScatteredWebApplication.cs   + URLs en minúsculas
+└── Shared/Musa.Shared.Api/DefaultMusaWebApplication.cs   + URLs en minúsculas
 ```
 
 ### 1. Los gateways usan por primera vez el punto de extensión de `Create`
 
-En el capítulo 1, `DefaultScatteredWebApplication.Create` ya aceptaba un `Action<WebApplicationBuilder>` opcional, pero nadie lo usaba. Ahora los dos gateways lo usan para registrar YARP sin tocar el código compartido:
+En el capítulo 1, `DefaultMusaWebApplication.Create` ya aceptaba un `Action<WebApplicationBuilder>` opcional, pero nadie lo usaba. Ahora los dos gateways lo usan para registrar YARP sin tocar el código compartido:
 
 ```diff
--WebApplication app = DefaultScatteredWebApplication.Create();
-+WebApplication app = DefaultScatteredWebApplication.Create(webappBuilder =>
+-WebApplication app = DefaultMusaWebApplication.Create();
++WebApplication app = DefaultMusaWebApplication.Create(webappBuilder =>
 +{
 +    webappBuilder.Services.AddReverseProxy()
 +        .LoadFromConfig(webappBuilder.Configuration.GetSection("ReverseProxy"));
@@ -56,7 +56,7 @@ En el capítulo 1, `DefaultScatteredWebApplication.Create` ya aceptaba un `Actio
  app.MapGet("/", () => "Hello World!");
 +app.MapReverseProxy();
 
- DefaultScatteredWebApplication.Run(app);
+ DefaultMusaWebApplication.Run(app);
 ```
 
 - `AddReverseProxy().LoadFromConfig(...)` registra el proxy y lee las rutas de la sección `ReverseProxy` de `appsettings.json`. Cambiar o añadir rutas no requiere recompilar.
@@ -127,7 +127,7 @@ Las direcciones de los clusters están escritas a mano en `appsettings.json`: si
 +builder.Services.AddRouting(x => x.LowercaseUrls = true);
 ```
 
-Afecta a las URLs que **genera** ASP.NET Core: Swagger muestra ahora `/order/{orderId}` en lugar de `/Order/{orderId}`. No cambia cómo se **resuelven**: el enrutado ya no distinguía mayúsculas, así que `/order-ms/Order/123` sigue funcionando. Al estar en `DefaultScatteredWebApplication`, se aplica a los 6 proyectos a la vez.
+Afecta a las URLs que **genera** ASP.NET Core: Swagger muestra ahora `/order/{orderId}` en lugar de `/Order/{orderId}`. No cambia cómo se **resuelven**: el enrutado ya no distinguía mayúsculas, así que `/order-ms/Order/123` sigue funcionando. Al estar en `DefaultMusaWebApplication`, se aplica a los 6 proyectos a la vez.
 
 ## Lo que no cambia
 
@@ -140,14 +140,14 @@ Afecta a las URLs que **genera** ASP.NET Core: Swagger muestra ahora `/order/{or
 Igual que el capítulo 1 (ver [flow1.md](flow1.md#cómo-ejecutarla)): .NET 10 SDK, certificado de desarrollo de confianza y `DOTNET_ROLL_FORWARD=Major`.
 
 ```bash
-dotnet build Scattered.sln
-DOTNET_ROLL_FORWARD=Major dotnet run --project src/Api/Public/Scattered.API.Public
-DOTNET_ROLL_FORWARD=Major dotnet run --project src/Api/Private/Scattered.API.Private
-DOTNET_ROLL_FORWARD=Major dotnet run --project src/Services/Orders/Scattered.Services.Orders
-DOTNET_ROLL_FORWARD=Major dotnet run --project src/Services/Products/Scattered.Services.Products/Scattered.Services.Products.csproj
+dotnet build Musa.sln
+DOTNET_ROLL_FORWARD=Major dotnet run --project src/Api/Public/Musa.API.Public
+DOTNET_ROLL_FORWARD=Major dotnet run --project src/Api/Private/Musa.API.Private
+DOTNET_ROLL_FORWARD=Major dotnet run --project src/Services/Orders/Musa.Services.Orders
+DOTNET_ROLL_FORWARD=Major dotnet run --project src/Services/Products/Musa.Services.Products/Musa.Services.Products.csproj
 ```
 
-Para este flujo bastan los dos gateways, Orders y Products. Emails y Subscriptions arrancan igual pero no son alcanzables desde el gateway. Para detenerlos todos: `pkill -f 'Scattered\.(API|Services)'`.
+Para este flujo bastan los dos gateways, Orders y Products. Emails y Subscriptions arrancan igual pero no son alcanzables desde el gateway. Para detenerlos todos: `pkill -f 'Musa\.(API|Services)'`.
 
 El gateway se conecta a los servicios por HTTPS, así que el certificado de desarrollo tiene que ser de confianza (`dotnet dev-certs https --trust`).
 
@@ -162,10 +162,10 @@ Es el mismo flujo del [capítulo 1](flow1.md#flujo-end-to-end-featuresflow1), pe
 Para ver qué hace cada pieza (qué ruta de YARP coincide, a dónde reenvía y qué action ejecuta el microservicio) se sube el nivel de log de ASP.NET Core y de YARP solo para esta ejecución, con variables de entorno y sin tocar código. Los nombres llevan puntos, así que se pasan con `env`:
 
 ```bash
-for p in src/Api/Public/Scattered.API.Public src/Api/Private/Scattered.API.Private \
-         src/Services/Emails/Scattered.Services.Emails src/Services/Orders/Scattered.Services.Orders \
-         src/Services/Products/Scattered.Services.Products/Scattered.Services.Products.csproj \
-         src/Services/Subscriptions/Scattered.Services.Subscriptions; do
+for p in src/Api/Public/Musa.API.Public src/Api/Private/Musa.API.Private \
+         src/Services/Emails/Musa.Services.Emails src/Services/Orders/Musa.Services.Orders \
+         src/Services/Products/Musa.Services.Products/Musa.Services.Products.csproj \
+         src/Services/Subscriptions/Musa.Services.Subscriptions; do
   n=$(basename ${p%.csproj})
   nohup env DOTNET_ROLL_FORWARD=Major \
     'Logging__LogLevel__Microsoft.AspNetCore=Information' 'Logging__LogLevel__Yarp=Information' \
@@ -174,7 +174,7 @@ for p in src/Api/Public/Scattered.API.Public src/Api/Private/Scattered.API.Priva
 done
 ```
 
-Después de cada llamada, `tail /tmp/Scattered.API.Public.log` y `tail /tmp/Scattered.Services.Orders.log` muestran el lado del gateway y el del microservicio. Para detenerlos: `pkill -f 'Scattered\.(API|Services)'`.
+Después de cada llamada, `tail /tmp/Musa.API.Public.log` y `tail /tmp/Musa.Services.Orders.log` muestran el lado del gateway y el del microservicio. Para detenerlos: `pkill -f 'Musa\.(API|Services)'`.
 
 ### Las llamadas
 
@@ -195,7 +195,7 @@ curl -k https://localhost:7022/reports/order/$OID
 curl -k -X POST https://localhost:7283/subscription-ms/subscription -H 'Content-Type: application/json' -d '{"email":"cliente@example.com"}'
 curl -k -X POST https://localhost:50420/subscription -H 'Content-Type: application/json' -d '{"email":"cliente@example.com"}'
 curl -k -X POST https://localhost:50120/email -H 'Content-Type: application/json' \
-  -d '{"from":"tienda@scattered.dev","to":"cliente@example.com","subject":"Pedido","body":"Gracias"}'
+  -d '{"from":"tienda@musa.dev","to":"cliente@example.com","subject":"Pedido","body":"Gracias"}'
 curl -k -X DELETE https://localhost:50420/subscription -H 'Content-Type: application/json' -d '{"email":"cliente@example.com"}'
 
 # Errores a través del gateway
@@ -205,7 +205,7 @@ curl -k https://localhost:7283/order-ms/no-existe
 curl -s -o /dev/null -w '%{http_code} → %{redirect_url}\n' http://localhost:5187/order-ms/order/$OID
 
 # Con Products parado
-pkill -f 'Scattered\.Services\.Products'
+pkill -f 'Musa\.Services\.Products'
 curl -k https://localhost:7283/product-ms/product/11111111-1111-1111-1111-111111111111
 ```
 
@@ -244,7 +244,7 @@ curl -k https://localhost:7283/product-ms/product/11111111-1111-1111-1111-111111
 
 ```text
 curl ──HTTPS──▶ API Public (:7283)
-                 │   DefaultScatteredWebApplication.Run(app)
+                 │   DefaultMusaWebApplication.Run(app)
                  ├─ UseHttpsRedirection
                  ├─ UseAuthorization
                  ├─ MapGet("/")             ← no coincide
@@ -270,4 +270,4 @@ curl ──HTTPS──▶ API Public (:7283)
 - **El original deja espacios en blanco al final de línea** en el `appsettings.json` del gateway privado; `git apply` lo avisa, pero se conserva por fidelidad.
 - **Error de Kestrel inofensivo en los logs.** El gateway público registra de vez en cuando `fail: Unexpected exception in TimingPipeFlusher.FlushAsync … Bad address`. El cliente siempre recibe la respuesta correcta (120 de 120 llamadas con 200). Solo pasa por HTTP/2 (2 de 40) y nunca por HTTP/1.1 (0 de 40): es Kestrel intentando escribir el cierre de la conexión TLS cuando `curl` ya la cerró. No viene del código ni de YARP; lo más probable es que sea efecto de ejecutar código .NET 6 sobre el runtime .NET 10 (`DOTNET_ROLL_FORWARD=Major`) en macOS.
 - **Direcciones escritas a mano.** Los clusters apuntan a `https://localhost:50X20/`; si un servicio no arranca en su puerto, el gateway devuelve 502.
-- Siguen vigentes las particularidades del [capítulo 1](flow1.md#particularidades) (.NET 6 sin soporte, `.csproj` huérfano de Products, `Scattered.sln`).
+- Siguen vigentes las particularidades del [capítulo 1](flow1.md#particularidades) (.NET 6 sin soporte, `.csproj` huérfano de Products, `Musa.sln`).

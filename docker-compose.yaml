@@ -6,6 +6,10 @@
 #   docker compose --profile "*" up -d                     todo (no cabe cómodo en el Mac de 8 GB)
 # Los servicios funcionan sin los perfiles opcionales: la telemetría y los logs que no tienen a dónde ir se descartan.
 # Para que un perfil quede activo por defecto en tu máquina: COMPOSE_PROFILES=observabilidad en tu entorno.
+# Proyecto «musa» (antes «scattered», hasta el 30/12/2026): fija el prefijo de redes y volúmenes con independencia
+# del nombre de la carpeta, así que los datos de antes del cambio de nombre no se reutilizan por accidente.
+name: musa
+
 services:
   rabbitmq:
     image: rabbitmq:4.4.2-management # con «management» para tener la interfaz web. Versiones fijas: ver docs/musa-v2/README.md
@@ -34,8 +38,8 @@ services:
       VAULT_ADDR: "http://127.0.0.1:8200"
       # in production scenarios the token mechanisim for loggin will be forbidden,
       # it cannot be in source control.
-      VAULT_TOKEN: "vault-scattered-token" # to be able to use the cli on dev
-      VAULT_DEV_ROOT_TOKEN_ID: "vault-scattered-token"
+      VAULT_TOKEN: "vault-musa-token" # to be able to use the cli on dev
+      VAULT_DEV_ROOT_TOKEN_ID: "vault-musa-token"
     cap_add:
       - IPC_LOCK
     depends_on:
@@ -96,19 +100,19 @@ services:
     ports:
       - 27017:27017
     environment:
-      - MONGO_INITDB_ROOT_USERNAME=scatteredUser
-      - MONGO_INITDB_ROOT_PASSWORD=scatteredPassword
-      - MONGO_INITDB_DATABASE=scattered
+      - MONGO_INITDB_ROOT_USERNAME=musaUser
+      - MONGO_INITDB_ROOT_PASSWORD=musaPassword
+      - MONGO_INITDB_DATABASE=musa
     volumes:
       - ./tools/mongodb/mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js:ro
   mysql:
     image: mysql:8.0.46
     container_name: MySql
     environment:
-      MYSQL_DATABASE: 'scattered'
-      MYSQL_USER: 'scatteredUser'
-      MYSQL_PASSWORD: 'scatteredPassword'
-      MYSQL_ROOT_PASSWORD: 'scatteredRootPassword'
+      MYSQL_DATABASE: 'musa'
+      MYSQL_USER: 'musaUser'
+      MYSQL_PASSWORD: 'musaPassword'
+      MYSQL_ROOT_PASSWORD: 'musaRootPassword'
     ports:
       # de normal seria 3306:3306 pero tengo el 3306 ocupado en mi máquina personal.
       - 3307:3306
@@ -118,13 +122,13 @@ services:
     # Modelo relacional de Musa (D2): UNA instancia, una base por contexto (D3). Misma imagen que SQLDeep, con versión fija.
     image: mcr.microsoft.com/mssql/server:2022-CU28-GDR1-ubuntu-22.04
     platform: linux/amd64          # no hay imagen ARM: en el Mac corre emulado (Rosetta)
-    container_name: scattered-sqlserver
+    container_name: musa-v2-sqlserver
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_PID: Developer
-      MSSQL_SA_PASSWORD: ${SCATTERED_SQL_SA_PASSWORD:?falta en .env, créalo con tools/sqlserver/preparar.sh}
+      MSSQL_SA_PASSWORD: ${MUSA_SQL_SA_PASSWORD:?falta en .env, créalo con tools/sqlserver/preparar.sh}
     ports:
-      - 1434:1433                  # 1433 queda libre para el SQL Server de SQLDeep (musa-sqlserver)
+      - 1434:1433                  # 1433 queda libre para el SQL Server de SQLDeep (musa-v2-sqlserver)
     volumes:
       - sqlserver-data:/var/opt/mssql
       - ./tools/sqlserver:/scripts:ro

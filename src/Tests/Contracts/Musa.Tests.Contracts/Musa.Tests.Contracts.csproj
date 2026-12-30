@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Newtonsoft.Json" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Los contratos que se prueban: cada proyecto de DTOs que publica o consume mensajes. Un contrato nuevo, una línea. -->
+    <ProjectReference Include="..\..\..\Shared\Shared.Communication\Musa.Shared.Communication\Musa.Shared.Communication.csproj" />
+    <ProjectReference Include="..\..\..\Shared\Musa.Shared.Serialization\Musa.Shared.Serialization.csproj" />
+    <ProjectReference Include="..\..\..\Services\Products\Musa.Services.Products.Dtos\Musa.Services.Products.Dtos.csproj" />
+    <ProjectReference Include="..\..\..\Services\Orders\Musa.Services.Orders.Dto\Musa.Services.Orders.Dto.csproj" />
+    <ProjectReference Include="..\..\..\Services\Subscriptions\Musa.Services.Subscriptions.Dtos\Musa.Services.Subscriptions.Dtos.csproj" />
+    <ProjectReference Include="..\..\..\Contracts\Musa.Contracts.Catalog\Musa.Contracts.Catalog.csproj" />
+    <ProjectReference Include="..\..\..\Contracts\Musa.Contracts.Customers\Musa.Contracts.Customers.csproj" />
+    <ProjectReference Include="..\..\..\Contracts\Musa.Contracts.Organization\Musa.Contracts.Organization.csproj" />
+    <ProjectReference Include="..\..\..\Contracts\Musa.Contracts.Sales\Musa.Contracts.Sales.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Ejemplos\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

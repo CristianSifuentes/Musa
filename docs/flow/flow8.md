@@ -22,9 +22,9 @@ Progreso: [1](flow1.md) · [2](flow2.md) · [3–4](flow3.md) · [5](flow4.md) �
 | Diff respecto al capítulo 8 | 2 commits, 40 archivos, +1025 / −49 líneas |
 | Artículo | [Event Sourcing explicado fácil](https://www.netmentor.es/entrada/event-sourcing-explicado-facil) |
 | Rama del capítulo 10 | [`10-Consistencia-eventual`](https://github.com/ElectNewt/Distribt/tree/10-Consistencia-eventual) apunta **al mismo commit** (`66a0e62`): el artículo de consistencia eventual explica este mismo código |
-| Cambios propios | `ObjectSerializer` con tipos permitidos (necesario con `MongoDB.Driver` 2.19); se omite la subida de YARP a 1.0.1 porque Scattered ya usa la 1.1.2 (ver [Particularidades](#particularidades)) |
+| Cambios propios | `ObjectSerializer` con tipos permitidos (necesario con `MongoDB.Driver` 2.19); se omite la subida de YARP a 1.0.1 porque Musa ya usa la 1.1.2 (ver [Particularidades](#particularidades)) |
 
-Para ver el diff completo en Scattered: `git diff -M features/flow7 -- src tools docker-compose.yaml Scattered.sln`.
+Para ver el diff completo en Musa: `git diff -M features/flow7 -- src tools docker-compose.yaml Musa.sln`.
 
 ## Resumen
 
@@ -34,7 +34,7 @@ Cliente ──POST /order-ms/order/create──▶ Orders (:50220)
                                             │ 2. OrderRepository.Save → EventStore → MongoDB   ← se guardan los eventos NUEVOS
                                             │ 3. DomainMessage<OrderResponse> → order-queue → Orders.Consumer: "Order {id} created"
                                             ▼
-                     MongoDB · scattered.EventsOrders   (una fila por evento, nunca se modifica)
+                     MongoDB · musa.EventsOrders   (una fila por evento, nunca se modifica)
                      ┌───────────┬─────────────────┬──────────────────┬───────────────┐
                      │ Version 1 │ OrderCreated    │ Delivery, Payment, Products       │
                      │ Version 2 │ OrderPaid       │                                    │
@@ -52,17 +52,17 @@ Cliente ──PUT /order-ms/order/markaspaid?orderId=…──▶ Orders: recons
 ## Qué cambió
 
 ```text
-Scattered.sln                                + Scattered.Shared.EventSourcing
+Musa.sln                                + Musa.Shared.EventSourcing
 tools/mongodb/mongo-init.js                  + colección EventsOrders
 src/
 ├── Shared/
-│   ├── Scattered.Shared.EventSourcing       NUEVO: Aggregate, AggregateChange, AggregateRepository<T>, IApply<T>,
+│   ├── Musa.Shared.EventSourcing       NUEVO: Aggregate, AggregateChange, AggregateRepository<T>, IApply<T>,
 │   │                                               EventStore + MongoEventStoreManager, DynamicExtensions (reflexión)
 │   ├── Shared.Databases/…MongoDb            + EventStoreOptions (DatabaseName, CollectionName); DI.Abstractions como paquete
-│   └── Scattered.Shared.Setup               + Services/EventSourcing.cs (AddEventSourcing); referencia a EventSourcing
-│       └── Databases/MongoDb.cs             (propio) ObjectSerializer con los tipos Scattered.* permitidos
+│   └── Musa.Shared.Setup               + Services/EventSourcing.cs (AddEventSourcing); referencia a EventSourcing
+│       └── Databases/MongoDb.cs             (propio) ObjectSerializer con los tipos Musa.* permitidos
 └── Services/Orders/
-    ├── Scattered.Services.Orders
+    ├── Musa.Services.Orders
     │   ├── Aggregates/OrderDetails.cs       NUEVO: el agregado; Apply(OrderCreated|OrderPaid|OrderDispatched|OrderCompleted)
     │   ├── Aggregates/MongoMapping.cs       NUEVO: BsonClassMap de los eventos
     │   ├── Events/OrderEvents.cs            NUEVO: OrderCreated, OrderPaid, OrderDispatched, OrderCompleted, OrderStatus
@@ -71,9 +71,9 @@ src/
     │   ├── Controllers/OrderController.cs   POST create · GET {id} · PUT markaspaid / markasdispatched / markasdelivered
     │   ├── Program.cs                       + MongoDB, event sourcing, repositorio y servicios
     │   └── appsettings.json                 + EventSourcing:DatabaseName/CollectionName
-    ├── Scattered.Services.Orders.Dto        CreateOrderRequest, DeliveryDetails, PaymentInformation, ProductQuantity, OrderResponse
+    ├── Musa.Services.Orders.Dto        CreateOrderRequest, DeliveryDetails, PaymentInformation, ProductQuantity, OrderResponse
     │                                        (− OrderDto, CreateOrderDto, OrderAddress, PersonalDetails)
-    └── Scattered.Services.Orders.Consumer   el handler pasa a DomainMessage<OrderResponse>
+    └── Musa.Services.Orders.Consumer   el handler pasa a DomainMessage<OrderResponse>
 ```
 
 ### 1. `Shared.EventSourcing`: la librería genérica
@@ -155,10 +155,10 @@ Los servicios siguen siempre el mismo patrón, que es el corazón de Event Sourc
 
 ### 4. Otros
 
-- **`tools/mongodb/mongo-init.js`** crea la colección `EventsOrders`, en la misma base `scattered` que la vista de Products (*"on normal circumstances … this will be in a separated database"*).
+- **`tools/mongodb/mongo-init.js`** crea la colección `EventsOrders`, en la misma base `musa` que la vista de Products (*"on normal circumstances … this will be in a separated database"*).
 - **`EventStoreOptions`** vive en `Shared.Databases.MongoDb`, con el comentario *"nullables are a pain in the ass for the configuration files"*.
-- **`Shared.Databases.MongoDb.csproj`** cambia la referencia a la DLL de Windows por `PackageReference` (el arreglo que Scattered ya había adelantado en el capítulo 8).
-- **YARP 1.0.0 → 1.0.1** en los dos gateways del original (vulnerabilidad de denegación de servicio). En Scattered no aplica: ya están en 1.1.2 desde el [capítulo 2](flow2.md#particularidades).
+- **`Shared.Databases.MongoDb.csproj`** cambia la referencia a la DLL de Windows por `PackageReference` (el arreglo que Musa ya había adelantado en el capítulo 8).
+- **YARP 1.0.0 → 1.0.1** en los dos gateways del original (vulnerabilidad de denegación de servicio). En Musa no aplica: ya están en 1.1.2 desde el [capítulo 2](flow2.md#particularidades).
 
 ## Lo que no cambia
 
@@ -170,10 +170,10 @@ Los servicios siguen siempre el mismo patrón, que es el corazón de Event Sourc
 
 ```bash
 ./tools/local-development/up.sh
-dotnet build Scattered.sln
-DOTNET_ROLL_FORWARD=Major dotnet run --project src/Services/Orders/Scattered.Services.Orders
-DOTNET_ROLL_FORWARD=Major dotnet run --project src/Services/Orders/Scattered.Services.Orders.Consumer
-DOTNET_ROLL_FORWARD=Major dotnet run --project src/Api/Public/Scattered.API.Public
+dotnet build Musa.sln
+DOTNET_ROLL_FORWARD=Major dotnet run --project src/Services/Orders/Musa.Services.Orders
+DOTNET_ROLL_FORWARD=Major dotnet run --project src/Services/Orders/Musa.Services.Orders.Consumer
+DOTNET_ROLL_FORWARD=Major dotnet run --project src/Api/Public/Musa.API.Public
 ```
 
 ```bash
@@ -193,8 +193,8 @@ curl -k $GW/$ID
 Para ver los eventos de un pedido, filtra por `TransactionId`, que lleva el id en texto. `AggregateId` se guarda como `Guid` *legacy* (subtipo 3) y `UUID('…')` no lo encuentra:
 
 ```bash
-docker exec MongoDb mongosh --quiet -u scatteredUser -p scatteredPassword --eval \
-  "db.getSiblingDB('scattered').EventsOrders.find({TransactionId: /^$ID/}).sort({AggregateVersion:1})"
+docker exec MongoDb mongosh --quiet -u musaUser -p musaPassword --eval \
+  "db.getSiblingDB('musa').EventsOrders.find({TransactionId: /^$ID/}).sort({AggregateVersion:1})"
 ```
 
 ## Flujo end to end (`features/flow8`)
@@ -260,13 +260,13 @@ Ejecutado el 2026-11-19 con los 8 contenedores y los 10 procesos arrancados. `Ev
 
 ## Particularidades
 
-- **`ObjectSerializer` con tipos permitidos (cambio propio, necesario).** En el capítulo 8 Scattered subió `MongoDB.Driver` a 2.19.0 por la vulnerabilidad CVE-2022-48282. La corrección de esa vulnerabilidad es justamente que el `ObjectSerializer` solo (de)serializa en campos `object` una **lista blanca** de tipos, y el event store guarda cada evento en `Content : object`. Sin configurarlo, crear un pedido da 500 (paso 1). Se añade en `AddScatteredMongoDbConnectionProvider` (`Setup/Databases/MongoDb.cs`), igual que lo hace el `main` de Scattered:
+- **`ObjectSerializer` con tipos permitidos (cambio propio, necesario).** En el capítulo 8 Musa subió `MongoDB.Driver` a 2.19.0 por la vulnerabilidad CVE-2022-48282. La corrección de esa vulnerabilidad es justamente que el `ObjectSerializer` solo (de)serializa en campos `object` una **lista blanca** de tipos, y el event store guarda cada evento en `Content : object`. Sin configurarlo, crear un pedido da 500 (paso 1). Se añade en `AddMusaMongoDbConnectionProvider` (`Setup/Databases/MongoDb.cs`), igual que lo hace el `main` de Musa:
   ```csharp
   BsonSerializer.TryRegisterSerializer(new ObjectSerializer(type =>
-      ObjectSerializer.DefaultAllowedTypes(type) || type.FullName?.StartsWith("Scattered.") == true));
+      ObjectSerializer.DefaultAllowedTypes(type) || type.FullName?.StartsWith("Musa.") == true));
   ```
   El original no lo necesitaba en 2022 porque usaba la 2.15.0. Su `main` subió a la 2.19.0 en 2023 (`4334050`, *Bump MongoDB.Driver*) sin añadir esta configuración.
-- **YARP 1.0.1 no se aplica.** El original sube los gateways de 1.0.0 a 1.0.1; Scattered ya está en 1.1.2 desde el capítulo 2 por el mismo motivo.
+- **YARP 1.0.1 no se aplica.** El original sube los gateways de 1.0.0 a 1.0.1; Musa ya está en 1.1.2 desde el capítulo 2 por el mismo motivo.
 - **`Shared.Databases.MongoDb.csproj`** queda con la misma forma que el del original (un único `ItemGroup` con `DependencyInjection.Abstractions` y `MongoDB.Driver`), pero con la versión 2.19.0 del driver.
 - **Guids *legacy*.** El driver 2.x guarda los `Guid` como binario subtipo 3 (`CSharpLegacy`); en `mongosh`, `UUID('…')` (subtipo 4) no los encuentra. Para consultar, usa `TransactionId`.
 - **`EventsOrders` heredada de `main`.** El `MongoDb` reutilizado ya tenía la colección (el `mongo-init.js` de `main` la crea) con 6 eventos de pruebas anteriores. No interfieren, porque cada pedido tiene su propio id.

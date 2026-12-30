@@ -1,8 +1,8 @@
 # Paso 6 · Sales
 
-[← Scattered v2](README.md) · [Contratos](05-contratos.md) · [Arquitectura](06-arquitectura.md)
+[← Musa v2](README.md) · [Contratos](05-contratos.md) · [Arquitectura](06-arquitectura.md)
 
-**Iniciado el 29/12/2026**, con D23: Sales nace al lado de Orders (expandir), sobre `musa_sales`, con el event sourcing de Scattered (D7) y su proyección relacional.
+**Iniciado el 29/12/2026**, con D23: Sales nace al lado de Orders (expandir), sobre `musa_sales`, con el event sourcing de Musa (D7) y su proyección relacional.
 
 | # | Qué | Puerta |
 |---|---|---|

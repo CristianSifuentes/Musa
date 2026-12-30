@@ -14,27 +14,27 @@ Foto de `docker ps -a` tomada el **2026-11-19** con `features/flow16` en la copi
 
 | Contenedor | Imagen | Estado | Creado desde | Qué corre dentro ahora |
 |---|---|---|---|---|
-| `rabbitmq` | `rabbitmq:3.8.34-management-alpine` | **Corriendo** | `features/flow13` (20-nov) | `rabbitmq-server` → `beam.smp` (la máquina virtual de Erlang con el broker y el plugin de gestión) + `epmd`. Usuarios: `ScatteredAdmin` y los `token-…` temporales que crea Vault para el gateway |
-| `vault` | `hashicorp/vault:latest` (2.2.1) | **Corriendo** | `features/flow4` (18-nov) | `dumb-init` → `docker-entrypoint.sh` → `vault server -dev -dev-root-token-id=vault-scattered-token`. Motores `secret/` (KV con `secret/rabbitmq`) y `rabbitmq/` (rol `scattered-role`), cargados con `tools/vault/config.sh` |
+| `rabbitmq` | `rabbitmq:3.8.34-management-alpine` | **Corriendo** | `features/flow13` (20-nov) | `rabbitmq-server` → `beam.smp` (la máquina virtual de Erlang con el broker y el plugin de gestión) + `epmd`. Usuarios: `MusaAdmin` y los `token-…` temporales que crea Vault para el gateway |
+| `vault` | `hashicorp/vault:latest` (2.2.1) | **Corriendo** | `features/flow4` (18-nov) | `dumb-init` → `docker-entrypoint.sh` → `vault server -dev -dev-root-token-id=vault-musa-token`. Motores `secret/` (KV con `secret/rabbitmq`) y `rabbitmq/` (rol `musa-role`), cargados con `tools/vault/config.sh` |
 | `consul` | `hashicorp/consul:latest` (2.1.0) | **Corriendo** | `features/flow5` (19-nov) | `dumb-init` → `docker-entrypoint.sh` → `consul agent -data-dir=/consul/data -config-dir=/consul/config -dev -client 0.0.0.0`. Servicios registrados con `tools/consul/config.sh`: `RabbitMQ`, `SecretManager`, `EmailsApi`, `OrdersApi`, `ProductsApi`, `SubscriptionsApi` |
 | `graylog` | `graylog/graylog:4.2.5` (amd64, emulado) | **Corriendo** (healthy) | `features/flow6` (19-nov) | `tini` → `wait-for-it elasticsearch:9200` → `docker-entrypoint.sh` → servidor Graylog (Java). Un input *GELF UDP* en `12201`, creado a mano |
 | `mongo_graylog` | `mongo:4.2` (4.2.24) | **Corriendo** | `main` (11-nov), reutilizado | `mongod`: configuración de Graylog (usuarios, inputs) |
 | `elasticserach_graylog` | `elasticsearch-oss:7.10.2` | **Corriendo** | `main` (11-nov), reutilizado | Elasticsearch: índice `graylog_0` con los logs |
-| `MySql` | `mysql:8.0` (8.0.46) | **Corriendo** | `main` (11-nov), reutilizado | `mysqld`: base `scattered`, tabla `Products` (modelo de escritura de Products) |
-| `MongoDb` | `mongo:latest` (9.0.4) | **Corriendo** | `main` (11-nov), reutilizado | `mongod`: base `scattered`, colecciones `Products` (lectura de Products), `EventsOrders` (event store de Orders) y `ProductName` (copia de nombres en Orders) |
+| `MySql` | `mysql:8.0` (8.0.46) | **Corriendo** | `main` (11-nov), reutilizado | `mysqld`: base `musa`, tabla `Products` (modelo de escritura de Products) |
+| `MongoDb` | `mongo:latest` (9.0.4) | **Corriendo** | `main` (11-nov), reutilizado | `mongod`: base `musa`, colecciones `Products` (lectura de Products), `EventsOrders` (event store de Orders) y `ProductName` (copia de nombres en Orders) |
 | `open_telemetry_collector` | `otel/opentelemetry-collector:latest` (0.165.0) | **Corriendo** | `main` (11-nov), reutilizado | `otelcol`: recibe OTLP en `:4317`, trazas → Zipkin, métricas → `:8889` |
 | `prometheus` | `prom/prometheus` (3.16.0) | **Corriendo** | `main` (11-nov), reutilizado | Lee el collector (`:8889`) y RabbitMQ (`:15692`) cada 10 s |
 | `grafana` | `grafana/grafana` (13.3.1) | **Corriendo** | `main` (11-nov), reutilizado | Prometheus como origen de datos; dashboard RabbitMQ-Overview importado |
 | `zipkin-traces` | `openzipkin/zipkin:latest` (3.6.1) | **Corriendo** | `main` (11-nov), reutilizado | Trazas de los 10 servicios, en memoria |
 
 - Ya no queda ningún contenedor detenido: los 12 de `main` están en uso. Los que venían de `main` se crearon con el `docker-compose.yaml` de `main` y salieron con código `255`, que en Docker Desktop suele significar que se reinició Docker o la máquina, no que fallaran.
-- Todos comparten el proyecto de compose `scattered` y nombres fijos (`container_name`), así que **cada rama reutiliza el mismo contenedor**. `rabbitmq` (3.8.34 en `main`), `vault` (con dependencia de Consul en `main`) y `consul` se recrearon con la configuración de las ramas `flowN`. Ojo con `consul`: al recrearlo, compose **conserva su volumen anónimo `/consul/data`** y con él los servicios registrados por otra rama; para empezar limpio, `docker rm -fv consul` antes de `docker compose up -d consul`. Al cambiar de rama: `docker compose up -d --force-recreate`.
+- Todos comparten el proyecto de compose `musa` y nombres fijos (`container_name`), así que **cada rama reutiliza el mismo contenedor**. `rabbitmq` (3.8.34 en `main`), `vault` (con dependencia de Consul en `main`) y `consul` se recrearon con la configuración de las ramas `flowN`. Ojo con `consul`: al recrearlo, compose **conserva su volumen anónimo `/consul/data`** y con él los servicios registrados por otra rama; para empezar limpio, `docker rm -fv consul` antes de `docker compose up -d consul`. Al cambiar de rama: `docker compose up -d --force-recreate`.
 - `features/flow16` necesita **los 12**: `rabbitmq`, `vault`, `consul`, los 3 de Graylog, `MySql` y `MongoDb`. Los otros 4 (telemetría) no existen todavía en su `docker-compose.yaml`.
 - `mongo_graylog`, `elasticserach_graylog`, `MySql` y `MongoDb` tienen la misma configuración en `main` y en estas ramas, así que `docker compose up -d` los reutiliza **con sus datos**: los scripts de inicio (`init.sql`, `mongo-init.js`) no se vuelven a ejecutar. `graylog` se recrea al cambiar su configuración.
 
 ## Línea de tiempo
 
-Qué contenedores define el `docker-compose.yaml` de cada rama del original. ● = definido y usado · ○ = definido pero el código aún no lo usa · ✔ = capítulo ya replicado en Scattered.
+Qué contenedores define el `docker-compose.yaml` de cada rama del original. ● = definido y usado · ○ = definido pero el código aún no lo usa · ✔ = capítulo ya replicado en Musa.
 
 | Contenedor | 1 ✔ | 2 ✔ | 3–4 ✔ | 5 ✔ | 6 ✔ | 7 ✔ | 8 ✔ | 9–12 ✔ | 13 ✔ | 14–16 ✔ | main |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -65,14 +65,14 @@ En la columna de RabbitMQ figura la versión de la imagen, que cambia a lo largo
 
 - **`rabbitmq` empieza a usarse** y cambia a `rabbitmq:3.9-management-alpine`, con usuario propio y dos archivos montados: `tools/rabbitmq/rabbitmq.config` y `tools/rabbitmq/definitions.json` (exchanges, colas, bindings y la política de dead letter).
 - API Public publica en `api.public.exchange`; `Subscriptions.Consumer` lee de `subscription-queue`.
-- Ajuste propio de Scattered: el usuario `ScatteredAdmin` se declara en `definitions.json` porque la imagen actual no lo crea cuando hay definiciones que cargar (ver [capítulo 3–4](flow3.md#particularidades)).
+- Ajuste propio de Musa: el usuario `MusaAdmin` se declara en `definitions.json` porque la imagen actual no lo crea cuando hay definiciones que cargar (ver [capítulo 3–4](flow3.md#particularidades)).
 
 ### Capítulo 5 · Gestión de credenciales · `features/flow4` ✔
 
-- **Nace `vault`** en modo desarrollo (`vault server -dev`, en memoria, token raíz `vault-scattered-token`). Los servicios dejan de tener las credenciales de RabbitMQ en `appsettings.json` y se las piden a Vault: el consumer lee el secreto KV `secret/rabbitmq` al arrancar y el gateway pide al motor `rabbitmq` un usuario temporal (`token-…`) en su primera publicación.
+- **Nace `vault`** en modo desarrollo (`vault server -dev`, en memoria, token raíz `vault-musa-token`). Los servicios dejan de tener las credenciales de RabbitMQ en `appsettings.json` y se las piden a Vault: el consumer lee el secreto KV `secret/rabbitmq` al arrancar y el gateway pide al motor `rabbitmq` un usuario temporal (`token-…`) en su primera publicación.
 - `tools/vault/config.sh` carga el secreto y configura el motor; `tools/local-development/up.sh` levanta los contenedores y lo ejecuta. Hay que repetirlo **cada vez que se recrea `vault`**, porque en modo dev empieza vacío.
-- Vault llega a RabbitMQ por la red de Docker Compose (`http://rabbitmq:15672`) con el usuario `ScatteredAdmin` para crear y borrar los usuarios temporales.
-- Ajuste propio de Scattered: la imagen `vault:latest` del original ya no existe en Docker Hub; se usa `hashicorp/vault:latest` (ver [capítulo 5](flow4.md#particularidades)).
+- Vault llega a RabbitMQ por la red de Docker Compose (`http://rabbitmq:15672`) con el usuario `MusaAdmin` para crear y borrar los usuarios temporales.
+- Ajuste propio de Musa: la imagen `vault:latest` del original ya no existe en Docker Hub; se usa `hashicorp/vault:latest` (ver [capítulo 5](flow4.md#particularidades)).
 
 ### Capítulo 6 · Service discovery · `features/flow5` ✔
 
@@ -81,7 +81,7 @@ En la columna de RabbitMQ figura la versión de la imagen, que cambia a lo largo
 - `tools/consul/config.sh` registra 6 servicios a mano: `RabbitMQ`, `SecretManager` y los 4 microservicios, que todavía no consulta nadie (YARP sigue con sus direcciones fijas). `up.sh` lo ejecuta después del de Vault.
 - Al contrario que Vault, **conserva el registro al reiniciarse**: el agente lo guarda en `/consul/data`.
 - `vault` pasa a depender de `consul` en `depends_on`.
-- Ajustes propios de Scattered: la imagen `consul` del original ya no existe en Docker Hub (se usa `hashicorp/consul:latest`), y `config.sh` registra por la API HTTP porque la CLI actual rechaza las direcciones con `http://` del original (ver [capítulo 6](flow5.md#particularidades)).
+- Ajustes propios de Musa: la imagen `consul` del original ya no existe en Docker Hub (se usa `hashicorp/consul:latest`), y `config.sh` registra por la API HTTP porque la CLI actual rechaza las direcciones con `http://` del original (ver [capítulo 6](flow5.md#particularidades)).
 
 ### Capítulo 7 · Logs en la nube · `features/flow6` ✔
 
@@ -103,7 +103,7 @@ En la columna de RabbitMQ figura la versión de la imagen, que cambia a lo largo
 ### Capítulo 9 · Event Sourcing · `features/flow8` ✔
 
 - **No nace ningún contenedor.** `MongoDb` pasa a guardar también el *event store* de Orders: la colección `EventsOrders`, con un documento por evento (`OrderCreated`, `OrderPaid`…) y un índice único `(AggregateType, AggregateId, AggregateVersion)`. `mongo-init.js` crea la colección, pero solo se ejecuta en un contenedor nuevo; si no existe, el driver la crea al insertar el primer evento.
-- La colección vive en la misma base `scattered` que la vista de Products; el original comenta que fuera de desarrollo iría en una base aparte.
+- La colección vive en la misma base `musa` que la vista de Products; el original comenta que fuera de desarrollo iría en una base aparte.
 
 ### Capítulo 10 · Consistencia eventual · `features/flow9` ✔
 
@@ -122,7 +122,7 @@ En la columna de RabbitMQ figura la versión de la imagen, que cambia a lo largo
 ### Capítulo 13 · Health checks · `features/flow12` ✔
 
 - No nace ningún contenedor. Los servicios exponen `/health` y `/health-ui` comprobando RabbitMQ, MySQL y MongoDB (y Orders, la API de lectura de Products).
-- **`rabbitmq` baja a la imagen `3.8-management-alpine`** (3.8.34) y cambia `rabbitmq.config` (formato Erlang) por `rabbitmq.conf` (formato ini), que define el usuario por defecto y carga `definitions.json` con `management.load_definitions`. Con este formato RabbitMQ crea el usuario antes de aplicar las definiciones, así que Scattered retira el usuario que declaraba en `definitions.json` desde el capítulo 3–4.
+- **`rabbitmq` baja a la imagen `3.8-management-alpine`** (3.8.34) y cambia `rabbitmq.config` (formato Erlang) por `rabbitmq.conf` (formato ini), que define el usuario por defecto y carga `definitions.json` con `management.load_definitions`. Con este formato RabbitMQ crea el usuario antes de aplicar las definiciones, así que Musa retira el usuario que declaraba en `definitions.json` desde el capítulo 3–4.
 - Al cambiar la imagen, `docker compose up -d` **recrea** el contenedor: arranca vacío (sin mensajes, sin los usuarios `token-…` de Vault ni enlaces antiguos) y vuelve a cargar `definitions.json`.
 
 ### Capítulo 14 · Monitorización · `features/flow13` ✔
@@ -143,7 +143,7 @@ En la columna de RabbitMQ figura la versión de la imagen, que cambia a lo largo
 ### Capítulo 17 · .NET Aspire · `features/flow16` ✔
 
 - No nace ningún contenedor: el AppHost de Aspire solo arranca los 3 servicios de Products (y su dashboard, como proceso local en `:15175`), no la infraestructura.
-- El original adopta en este capítulo las imágenes `hashicorp/consul` y `hashicorp/vault` que Scattered ya usaba.
+- El original adopta en este capítulo las imágenes `hashicorp/consul` y `hashicorp/vault` que Musa ya usaba.
 - `open_telemetry_collector`, `prometheus`, `grafana` y `zipkin-traces` siguen corriendo, pero fuera de Aspire los servicios ya no les envían telemetría.
 
 ### `main`
@@ -160,7 +160,7 @@ En la columna de RabbitMQ figura la versión de la imagen, que cambia a lo largo
 | Imagen | `rabbitmq:3.9-management-alpine` en los capítulos 3–12; `3.8-management-alpine` desde el 13; `3.8.34-management-alpine` en `main` |
 | Proceso | `docker-entrypoint.sh rabbitmq-server` → `beam.smp` (Erlang) + `epmd` |
 | Puertos | `5672` AMQP (lo usan los servicios) · `15672` web de gestión |
-| Acceso | http://localhost:15672 · `ScatteredAdmin` / `ScatteredPass` |
+| Acceso | http://localhost:15672 · `MusaAdmin` / `MusaPass` |
 | Configuración | `tools/rabbitmq/rabbitmq.config` (capítulos 3–12) o `rabbitmq.conf` (desde el 13) y `definitions.json`, montados en `/etc/rabbitmq/` |
 | Para qué | Lleva los mensajes entre servicios: integración (entre microservicios) y dominio (dentro de uno). En `main` también expone métricas en `15692` para Prometheus |
 
@@ -172,8 +172,8 @@ En la columna de RabbitMQ figura la versión de la imagen, que cambia a lo largo
 | Imagen | `hashicorp/vault:latest` (el original usa `vault:latest`, retirada de Docker Hub) |
 | Proceso | `vault server -dev`: un solo nodo, almacenamiento en memoria y ya desbloqueado |
 | Puertos | `8200` API y web |
-| Acceso | http://localhost:8200 · token `vault-scattered-token` |
-| Para qué | Guarda las credenciales. En el capítulo 5, solo las de RabbitMQ: un secreto KV (`secret/rabbitmq`, para el consumer) y un motor que crea usuarios temporales (`rabbitmq/creds/scattered-role`, para el gateway). Desde el capítulo 8, también las de MySQL y MongoDB. En modo dev **se pierde todo al reiniciar**: hay que volver a ejecutar `tools/vault/config.sh` |
+| Acceso | http://localhost:8200 · token `vault-musa-token` |
+| Para qué | Guarda las credenciales. En el capítulo 5, solo las de RabbitMQ: un secreto KV (`secret/rabbitmq`, para el consumer) y un motor que crea usuarios temporales (`rabbitmq/creds/musa-role`, para el gateway). Desde el capítulo 8, también las de MySQL y MongoDB. En modo dev **se pierde todo al reiniciar**: hay que volver a ejecutar `tools/vault/config.sh` |
 
 ### `consul` · service discovery
 
@@ -223,7 +223,7 @@ En la columna de RabbitMQ figura la versión de la imagen, que cambia a lo largo
 | Imagen | `mysql:8.0` |
 | Proceso | `mysqld` 8.0; al crearse ejecuta `tools/mysql/init.sql` |
 | Puertos | `3307` → 3306 (3307 porque el autor tenía ocupado el 3306) |
-| Acceso | base `scattered` · `scatteredUser` / `scatteredPassword` · root `scatteredRootPassword` |
+| Acceso | base `musa` · `musaUser` / `musaPassword` · root `musaRootPassword` |
 | Para qué | Modelo de escritura de Products (CQRS) y datos relacionales del resto de servicios |
 
 ### `MongoDb` · base de datos documental
@@ -234,7 +234,7 @@ En la columna de RabbitMQ figura la versión de la imagen, que cambia a lo largo
 | Imagen | `mongo:latest` (hoy MongoDB 9; en 2022 era la 5) |
 | Proceso | `mongod`; al crearse ejecuta `tools/mongodb/mongo-init.js` (usuario y colección `Products` con 3 productos; desde el capítulo 9 también `EventsOrders`) |
 | Puertos | `27017` |
-| Acceso | base `scattered` · `scatteredUser` / `scatteredPassword` |
+| Acceso | base `musa` · `musaUser` / `musaPassword` |
 | Para qué | Modelo de lectura de Products (CQRS) y, desde el capítulo 9, *event store* de Orders |
 
 ### `open_telemetry_collector` · recolector de telemetría
@@ -289,8 +289,8 @@ docker logs -f rabbitmq                                              # logs del 
 docker exec rabbitmq rabbitmqctl list_queues name messages consumers # colas y mensajes
 curl -s -u admin:admin -H 'Accept: application/json' localhost:9000/api/system/inputs  # inputs de Graylog
 curl -s localhost:8500/v1/catalog/services                           # servicios registrados en Consul
-docker exec MySql mysql -uscatteredUser -pscatteredPassword scattered -e 'select * from Products'   # escritura
-docker exec MongoDb mongosh -u scatteredUser -p scatteredPassword --eval 'db.getSiblingDB("scattered").Products.find()'  # lectura
+docker exec MySql mysql -umusaUser -pmusaPassword musa -e 'select * from Products'   # escritura
+docker exec MongoDb mongosh -u musaUser -p musaPassword --eval 'db.getSiblingDB("musa").Products.find()'  # lectura
 ```
 
 ## Cómo actualizar este documento

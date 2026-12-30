@@ -354,3 +354,5 @@ MigrationBackup/
 
 #Rider
 .idea
+# Respaldos del .env (contraseñas locales): nunca a git
+.env.*

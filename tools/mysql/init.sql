@@ -1,4 +1,4 @@
-USE `scattered`;
+USE `musa`;
 
 CREATE TABLE `Products` (
             `Id` int NOT NULL AUTO_INCREMENT,
@@ -7,6 +7,6 @@ CREATE TABLE `Products` (
             PRIMARY KEY (`Id`)
 ) AUTO_INCREMENT = 1;
 
-INSERT INTO `scattered`.`Products` (`Id`, `Name`, `Description`) VALUES ('1', 'Producto 1', 'La descripción dice qu es el primer producto');
-INSERT INTO `scattered`.`Products` (`Id`, `Name`, `Description`) VALUES ('2', 'Segundo producto', 'Este es el producto numero 2');
-INSERT INTO `scattered`.`Products` (`Id`, `Name`, `Description`) VALUES ('3', 'Tercer', 'Terceras Partes nunca fueron buenas');
+INSERT INTO `musa`.`Products` (`Id`, `Name`, `Description`) VALUES ('1', 'Producto 1', 'La descripción dice qu es el primer producto');
+INSERT INTO `musa`.`Products` (`Id`, `Name`, `Description`) VALUES ('2', 'Segundo producto', 'Este es el producto numero 2');
+INSERT INTO `musa`.`Products` (`Id`, `Name`, `Description`) VALUES ('3', 'Tercer', 'Terceras Partes nunca fueron buenas');

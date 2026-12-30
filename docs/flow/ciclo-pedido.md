@@ -35,7 +35,7 @@ stateDiagram-v2
     end note
 ```
 
-`src/Services/Orders/Scattered.Services.Orders/Aggregates/OrderDetails.cs` · `Events/OrderEvents.cs`
+`src/Services/Orders/Musa.Services.Orders/Aggregates/OrderDetails.cs` · `Events/OrderEvents.cs`
 
 ## Cambiar de estado
 
@@ -64,26 +64,26 @@ sequenceDiagram
 ```
 
 1. **El gateway reenvía la petición.** YARP quita el prefijo `order-ms` y llama a Orders. El `orderId` va en la query string porque el parámetro del controlador no está en la ruta.
-   `src/Services/Orders/Scattered.Services.Orders/Controllers/OrderController.cs`
+   `src/Services/Orders/Musa.Services.Orders/Controllers/OrderController.cs`
 2. **Se carga el agregado desde sus eventos.** `AggregateRepository.GetByIdOrDefaultAsync` lee los documentos de `EventsOrders` con ese `AggregateType` y `AggregateId`, ordenados por `AggregateVersion`. Crea un `OrderDetails` sin pasar por el constructor y llama a `LoadFromHistory`, que invoca el `Apply` de cada evento por reflexión. Si no hay eventos devuelve `null`, y el servicio responde `404` con `Result.NotFound` (antes usaba `GetById`, que lanzaba `ApplicationException`: ver [bugs corregidos](#bugs-corregidos)).
-   `src/Shared/Scattered.Shared.EventSourcing/AggregateRepository.cs` · `Aggregate.cs`
+   `src/Shared/Musa.Shared.EventSourcing/AggregateRepository.cs` · `Aggregate.cs`
 3. **Se aplica el evento nuevo.** Por ejemplo, `OrderPaidService` hace `Apply(new OrderPaid())`. `ApplyChange` sube la versión y marca el cambio como nuevo, con `TransactionId` = `{id}:{versión}`.
-   `src/Services/Orders/Scattered.Services.Orders/Services/OrderPaidService.cs`
+   `src/Services/Orders/Musa.Services.Orders/Services/OrderPaidService.cs`
 4. **Se guardan solo los cambios nuevos.** `SaveAsync` toma los cambios sin confirmar y `MongoEventStoreManager.SaveEvents` los inserta. Antes comprueba la concurrencia: si la última versión guardada es mayor o igual a la del agregado, lanza `DBConcurrencyException`. Además, el índice único `_Aggregate_Type_Id_Version_` impide dos eventos con la misma versión.
-   `src/Shared/Scattered.Shared.EventSourcing/EventStores/MongoEventStoreManager.cs`
+   `src/Shared/Musa.Shared.EventSourcing/EventStores/MongoEventStoreManager.cs`
 5. **Responde.** Los tres endpoints devuelven `202` con `{"value":true,"errors":[],"success":true}` (hasta los arreglos de [bugs corregidos](#bugs-corregidos), `markaspaid` serializaba un `Task` y los otros dos respondían `200` sin cuerpo).
 
 ## Leer un pedido
 
 `GET /order-ms/order/{id}` usa el mismo mecanismo de carga y también `GetByIdOrDefault`: si no hay eventos devuelve `404` con `ResultDto`. Después completa cada producto con su nombre a través de `ProductNameService` (ver [creación](creacion.md#crear-un-pedido)).
 
-`src/Services/Orders/Scattered.Services.Orders/Services/GetOrderService.cs`
+`src/Services/Orders/Musa.Services.Orders/Services/GetOrderService.cs`
 
 No hay proyección ni tabla de lectura: cada consulta vuelve a leer y aplicar todos los eventos del pedido.
 
 ## Qué se guarda en el event store
 
-Cada evento es un documento en la colección `EventsOrders` de la base `scattered`:
+Cada evento es un documento en la colección `EventsOrders` de la base `musa`:
 
 ```text
 {
@@ -100,7 +100,7 @@ Cada evento es un documento en la colección `EventsOrders` de la base `scattere
 Como `AggregateId` se guarda en formato binario heredado, la forma más cómoda de buscar los eventos de un pedido desde `mongosh` es por `TransactionId`:
 
 ```bash
-docker exec MongoDb mongosh -u scatteredUser -p scatteredPassword --authenticationDatabase admin scattered --quiet \
+docker exec MongoDb mongosh -u musaUser -p musaPassword --authenticationDatabase admin musa --quiet \
   --eval "db.EventsOrders.find({TransactionId: /^<orderId>/}).sort({AggregateVersion:1})"
 ```
 
@@ -162,7 +162,7 @@ Fallos encontrados al documentar este flujo, ya corregidos en el código:
 
 Comprobación después de los dos arreglos: un pedido nuevo pasa por `Created → Paid → Dispatched → Completed`, sus eventos en `EventsOrders` son `OrderCreated`, `OrderPaid`, `OrderDispatched` y `OrderCompleted`, y después de reiniciar Orders el `GET` sigue devolviendo `200` con estado `Completed`.
 
-`src/Services/Orders/Scattered.Services.Orders/Controllers/OrderController.cs` · `Aggregates/MongoMapping.cs`
+`src/Services/Orders/Musa.Services.Orders/Controllers/OrderController.cs` · `Aggregates/MongoMapping.cs`
 
 ## Observaciones del código
 

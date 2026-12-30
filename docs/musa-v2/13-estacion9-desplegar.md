@@ -1,6 +1,6 @@
 # Estación 9 · Integrar y desplegar: la contracción por escalones
 
-[← Scattered v2](README.md) · [Estación 8](12-estacion8-evaluar.md) · Plan FDE v4, anexo O
+[← Musa v2](README.md) · [Estación 8](12-estacion8-evaluar.md) · Plan FDE v4, anexo O
 
 D22 y D23 aprobaron **expandir → migrar → contraer**: Catalog y Sales nacieron al lado de Products y Orders. Expandir está hecho (pasos 4 a 6). Esta estación lleva el tráfico a los servicios nuevos y retira los viejos **por escalones**, con una condición para avanzar, otra para volver y un interruptor que cualquiera puede usar.
 
@@ -15,7 +15,7 @@ D22 y D23 aprobaron **expandir → migrar → contraer**: Catalog y Sales nacier
 
 ## Interruptor de apagado
 
-Volver al escalón anterior es revertir la configuración del gateway (`src/Api/Public/Scattered.API.Public/appsettings.json`) y reiniciarlo. Hasta el escalón 3 inclusive, los servicios viejos siguen corriendo, así que volver no pierde datos. Se usa si una comprobación de `flujos.sh` falla tras un cambio de escalón o si aparece en la cola de muertos un mensaje de un contexto nuevo.
+Volver al escalón anterior es revertir la configuración del gateway (`src/Api/Public/Musa.API.Public/appsettings.json`) y reiniciarlo. Hasta el escalón 3 inclusive, los servicios viejos siguen corriendo, así que volver no pierde datos. Se usa si una comprobación de `flujos.sh` falla tras un cambio de escalón o si aparece en la cola de muertos un mensaje de un contexto nuevo.
 
 ## D24 · propuesta, pendiente de firma
 

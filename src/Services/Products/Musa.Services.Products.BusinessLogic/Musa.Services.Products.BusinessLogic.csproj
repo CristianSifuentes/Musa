@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+        <RootNamespace>Musa.Services.Products.BusinessLogic</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\..\..\Shared\Musa.Shared.Setup\Musa.Shared.Setup.csproj" />
+      <ProjectReference Include="..\Musa.Services.Products.Dtos\Musa.Services.Products.Dtos.csproj" />
+    </ItemGroup>
+
+</Project>

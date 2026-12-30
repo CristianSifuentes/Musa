@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1090" width="1400" height="1090" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
-  <title>Scattered - Arquitectura (features/flow16 · 17-Aspire-version2023)</title>
+  <title>Musa - Arquitectura (features/flow16 · 17-Aspire-version2023)</title>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
       <path d="M0 0 L10 5 L0 10 z" fill="#64748b"/>
@@ -73,7 +73,7 @@
   </style>
 
   <rect width="1400" height="1090" rx="18" fill="#0f172a"/>
-  <text x="40" y="50" fill="#f8fafc" font-size="24" font-weight="700">Scattered</text>
+  <text x="40" y="50" fill="#f8fafc" font-size="24" font-weight="700">Musa</text>
   <text x="158" y="50" fill="#94a3b8" font-size="16">arquitectura · features/flow16 (17-Aspire): .NET 8 y .NET Aspire</text>
 
   <!-- Leyenda -->
@@ -243,21 +243,21 @@
   <text x="1340" y="892" fill="#94a3b8" font-size="13" text-anchor="end">curso completo · Aspire: AppHost + dashboard para Products</text>
 
   <rect class="card" x="60" y="910" width="330" height="130" rx="12"/>
-  <text class="card-text" x="225" y="942">Scattered.Shared.Setup</text>
+  <text class="card-text" x="225" y="942">Musa.Shared.Setup</text>
   <rect class="tag" x="115" y="955" width="220" height="24" rx="12"/>
-  <text class="tag-text" x="225" y="971">DefaultScatteredWebApplication</text>
+  <text class="tag-text" x="225" y="971">DefaultMusaWebApplication</text>
   <text class="card-note" x="225" y="1003">Create() · ROP · /health · AddServiceDefaults</text>
   <text class="card-note" x="225" y="1023">Services/ · Databases/ · + Shared.EventSourcing</text>
 
   <rect class="card" x="405" y="910" width="250" height="130" rx="12" style="stroke:#34d399"/>
-  <text class="card-text" x="530" y="942">Scattered.Shared.Discovery</text>
+  <text class="card-text" x="530" y="942">Musa.Shared.Discovery</text>
   <rect class="tag" x="460" y="955" width="140" height="24" rx="12"/>
   <text class="tag-text" x="530" y="971">Consul · catálogo</text>
   <text class="card-note" x="530" y="1003">IServiceDiscovery: nombre →</text>
   <text class="card-note" x="530" y="1023">dirección[:puerto] + caché</text>
 
   <rect class="card" x="670" y="910" width="230" height="130" rx="12" style="stroke:#c084fc"/>
-  <text class="card-text" x="785" y="942">Scattered.Shared.Secrets</text>
+  <text class="card-text" x="785" y="942">Musa.Shared.Secrets</text>
   <rect class="tag" x="725" y="955" width="120" height="24" rx="12"/>
   <text class="tag-text" x="785" y="971">Vault · VaultSharp</text>
   <text class="card-note" x="785" y="1003">ISecretManager: secretos KV</text>
@@ -271,7 +271,7 @@
   <text class="card-note" x="1017" y="1023">(.RabbitMQ) + Serialization</text>
 
   <rect class="card" x="1135" y="910" width="205" height="130" rx="12" style="stroke:#f472b6"/>
-  <text class="card-text" x="1237" y="942">Scattered.Shared.Logging</text>
+  <text class="card-text" x="1237" y="942">Musa.Shared.Logging</text>
   <rect class="tag" x="1167" y="955" width="140" height="24" rx="12"/>
   <text class="tag-text" x="1237" y="971">Serilog · Graylog</text>
   <text class="card-note" x="1237" y="1003">sinks Console y Graylog</text>

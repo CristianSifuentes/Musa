@@ -10,7 +10,7 @@ Progreso: [1](flow1.md) · [2](flow2.md) · [3–4](flow3.md) · [5](flow4.md) �
 
 ## Contenido
 
-[Origen](#origen) · [Qué es la consistencia eventual](#qué-es-la-consistencia-eventual) · [Dónde aparece en Scattered](#dónde-aparece-en-scattered) · [Mediciones](#mediciones-featuresflow9) · [Lo que el código no resuelve todavía](#lo-que-el-código-no-resuelve-todavía) · [Cómo reproducirlo](#cómo-reproducirlo) · [Particularidades](#particularidades)
+[Origen](#origen) · [Qué es la consistencia eventual](#qué-es-la-consistencia-eventual) · [Dónde aparece en Musa](#dónde-aparece-en-musa) · [Mediciones](#mediciones-featuresflow9) · [Lo que el código no resuelve todavía](#lo-que-el-código-no-resuelve-todavía) · [Cómo reproducirlo](#cómo-reproducirlo) · [Particularidades](#particularidades)
 
 ## Origen
 
@@ -21,15 +21,15 @@ Progreso: [1](flow1.md) · [2](flow2.md) · [3–4](flow3.md) · [5](flow4.md) �
 | Commit de origen | `66a0e62` Add Event Sourcing (25-abr-2022), **el mismo que `09-Event-sourcing`** |
 | Diff respecto al capítulo 9 | Ninguno: 0 archivos |
 | Artículo | [Consistencia eventual en microservicios](https://www.netmentor.es/entrada/consistencia-eventual-microservicios) |
-| Cambios en Scattered | Solo documentación: esta guía, el README, el diagrama y los PDF. El código de `src/` y `tools/` es el de `features/flow8` |
+| Cambios en Musa | Solo documentación: esta guía, el README, el diagrama y los PDF. El código de `src/` y `tools/` es el de `features/flow8` |
 
-Para comprobarlo: `git diff features/flow8 features/flow9 -- src tools docker-compose.yaml Scattered.sln` no muestra nada.
+Para comprobarlo: `git diff features/flow8 features/flow9 -- src tools docker-compose.yaml Musa.sln` no muestra nada.
 
 ## Qué es la consistencia eventual
 
 En un sistema con una sola base de datos, una escritura confirmada se ve inmediatamente en cualquier lectura: es **consistencia fuerte**. Cuando los datos están repartidos entre servicios y bases que se comunican por mensajes, eso deja de ser cierto: durante un instante, una parte del sistema ya sabe algo que otra todavía no. **Consistencia eventual** significa que, si no llegan más cambios, todas las partes acaban viendo lo mismo, pero no al mismo tiempo.
 
-No es un fallo, es una decisión. El [teorema CAP](https://es.wikipedia.org/wiki/Teorema_CAP) dice que un sistema distribuido, ante un fallo de red, debe elegir entre estar disponible o ser consistente. Scattered elige la **disponibilidad**: la escritura responde aunque el resto del sistema esté caído, y los datos se ponen al día después.
+No es un fallo, es una decisión. El [teorema CAP](https://es.wikipedia.org/wiki/Teorema_CAP) dice que un sistema distribuido, ante un fallo de red, debe elegir entre estar disponible o ser consistente. Musa elige la **disponibilidad**: la escritura responde aunque el resto del sistema esté caído, y los datos se ponen al día después.
 
 | | Consistencia fuerte | Consistencia eventual |
 |---|---|---|
@@ -38,7 +38,7 @@ No es un fallo, es una decisión. El [teorema CAP](https://es.wikipedia.org/wiki
 | Cómo se consigue | Transacción en una sola base | Mensajes entre servicios (colas, eventos) |
 | Coste | Acoplamiento y menos disponibilidad | Hay que diseñar para el "todavía no" |
 
-## Dónde aparece en Scattered
+## Dónde aparece en Musa
 
 | Flujo | Escritura (lo que confirma la respuesta) | Lo que llega después | Ventana de inconsistencia |
 |---|---|---|---|
@@ -130,11 +130,11 @@ curl -k -X PUT https://localhost:50320/product/updateproductdetails/2 -H 'Conten
 for i in $(seq 1 20); do curl -sk https://localhost:50321/product/2 | grep -o '"name":"[^"]*"'; sleep 0.2; done
 
 # Products con el consumer parado: la lectura no cambia hasta arrancarlo
-pkill -f Scattered.Services.Products.Consumer
+pkill -f Musa.Services.Products.Consumer
 curl -k -X PUT https://localhost:50320/product/updateproductdetails/2 -H 'Content-Type: application/json' \
   -d '{"name":"Sin consumer","description":"x"}'
 curl -k https://localhost:50321/product/2                          # nombre antiguo
-DOTNET_ROLL_FORWARD=Major dotnet run --project src/Services/Products/Scattered.Services.Products.Consumer &
+DOTNET_ROLL_FORWARD=Major dotnet run --project src/Services/Products/Musa.Services.Products.Consumer &
 sleep 5; curl -k https://localhost:50321/product/2                 # nombre nuevo
 ```
 
@@ -142,7 +142,7 @@ Las colas y sus mensajes pendientes se ven en http://localhost:15672 → *Queues
 
 ## Particularidades
 
-- **Rama solo de documentación.** `features/flow9` nace de `features/flow8` y no cambia nada en `src/`, `tools/`, `docker-compose.yaml` ni `Scattered.sln`, igual que el original. Existe para mantener una rama por capítulo del curso.
+- **Rama solo de documentación.** `features/flow9` nace de `features/flow8` y no cambia nada en `src/`, `tools/`, `docker-compose.yaml` ni `Musa.sln`, igual que el original. Existe para mantener una rama por capítulo del curso.
 - **Las cifras dependen de la máquina** (Mac con Apple Silicon, Docker Desktop, Graylog emulado) y de cuánto tiempo lleven arrancados los consumers, por la fuga de conexiones.
 - **El producto 2 de las mediciones** se usa porque ya existe en MongoDB; con uno creado por la API la lectura no converge nunca.
 - Siguen vigentes las particularidades de los capítulos anteriores.

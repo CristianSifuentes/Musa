@@ -15,7 +15,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 
-mongo() { docker exec MongoDb mongosh -u scatteredUser -p scatteredPassword --authenticationDatabase admin --quiet scattered "$@"; }   # sin -i: no debe leer la entrada (se comería la confirmación)
+mongo() { docker exec MongoDb mongosh -u musaUser -p musaPassword --authenticationDatabase admin --quiet musa "$@"; }   # sin -i: no debe leer la entrada (se comería la confirmación)
 FILTRO='{ "Content._t": "OrderCreated", "Content.PaymentInformation": { $ne: null } }'
 
 estado() {   # cuántos eventos tienen tarjeta, y entre qué fechas

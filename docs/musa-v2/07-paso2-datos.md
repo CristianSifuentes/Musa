@@ -1,6 +1,6 @@
 # Paso 2 · Datos: las 9 tablas repartidas por contexto
 
-[← Scattered v2](README.md) · [Decisiones](04-decisiones.md)
+[← Musa v2](README.md) · [Decisiones](04-decisiones.md)
 
 > **Nota (29/12/2026, D19):** después de este paso, las bases y tablas de contexto pasaron a inglés (`musa_organizacion.Paises` → `musa_organization.Countries`…), con las mismas columnas, orden, tipos y datos. Este registro conserva los nombres con que se hizo cada sub-paso. Reportes y la referencia no cambiaron.
 
@@ -11,7 +11,7 @@ Cada uno es un commit atómico; la línea base (35/35) y `memoria.sh` corren en 
 
 | # | Qué | Puerta |
 |---|---|---|
-| **2.1** Referencia y arnés | El Musa original se carga en la instancia de Scattered como `musa_referencia`, con los scripts de SQLDeep. Las 89 respuestas **oficiales** (`respuestas_tsql_musa.pdf`) pasan a archivos `.sql`. `ejercicios.sh` corre cada una contra dos bases y compara | Referencia contra sí misma: 89/89 (el arnés funciona antes de medir con él) |
+| **2.1** Referencia y arnés | El Musa original se carga en la instancia de Musa como `musa_referencia`, con los scripts de SQLDeep. Las 89 respuestas **oficiales** (`respuestas_tsql_musa.pdf`) pasan a archivos `.sql`. `ejercicios.sh` corre cada una contra dos bases y compara | Referencia contra sí misma: 89/89 (el arnés funciona antes de medir con él) |
 | **2.2** Organización | `Paises`, `Sucursales`, `Empleados` en `musa_organizacion`, mismas reglas e IDs | 72 filas |
 | **2.3** Clientes | `TiposCliente`, `Clientes` en `musa_clientes`; `PaisID` sin FK (otro contexto, D3) | 104 filas |
 | **2.4** Catálogo | `Categorias`, `Productos` en `musa_catalogo`; Products (MySQL) convive sin cambios | 47 filas; 35/35 |
@@ -80,4 +80,4 @@ Los dos SQL Server no caben juntos en memoria (paso 1.7). La referencia vive en 
 De los 100 archivos de ejercicio de SQLDeep, 71 no tienen la solución escrita: son hojas de práctica. Las respuestas oficiales son las de `respuestas_tsql_musa.pdf`.
 
 ## Fuente
-SQLDeep commit `9b6a525` (23/12/2026): `cvs/` (9 CSV), `sqlserver/01_crear_tablas.sql`, `02_cargar_csv.sql`, `cargar.sh` y `ejercicios/respuestas_tsql_musa.pdf`. Se copian a Scattered (D17).
+SQLDeep commit `9b6a525` (23/12/2026): `cvs/` (9 CSV), `sqlserver/01_crear_tablas.sql`, `02_cargar_csv.sql`, `cargar.sh` y `ejercicios/respuestas_tsql_musa.pdf`. Se copian a Musa (D17).
