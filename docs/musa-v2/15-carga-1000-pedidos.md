@@ -104,12 +104,12 @@ Antes de esta tabla hubo una corrida exploratoria, sin el escenario escrito, que
 
 | # | Propuesta | Por qué |
 |---|---|---|
-| Firma de D25 | Aceptar la caché de 5 minutos con su condición de revisión | Ya construida y medida; sin firma, la decisión sigue «propuesta» |
-| D26 | Llevar la misma caché a `MongoDbConnectionProvider` (singleton o caché con vigencia) | Las 2 820 lecturas restantes; mismo riesgo de cortes con más carga |
+| Firma de D25 | **Firmada por Cristian Sifuentes el 30/12/2026** | Construida y medida |
+| D26 | Llevar la misma caché a `MongoDbConnectionProvider`. **Aceptado abrirla el 30/12/2026**: sigue en la sección 6 | Las 2 820 lecturas restantes; mismo riesgo de cortes con más carga |
 | p95 | Decidir: diagnosticar la variación (nuevo ciclo, con más corridas y la medición por servicio) o aceptar el umbral con un número de corridas | Una de tres corridas lo rompe |
 
 ## Puerta de salida
 
-**No cruzada (30/12/2026).** Cumple: 0 errores de servidor e integridad en todas las corridas con D25, `verificar.sh` en verde, el fallo encontrado tiene su decisión, su regla y su prueba vista fallar. Falta: el p95 en todas las corridas y la firma de D25.
+**No cruzada (30/12/2026).** Cumple: 0 errores de servidor e integridad en todas las corridas con D25, `verificar.sh` en verde, el fallo encontrado tiene su decisión, su regla y su prueba vista fallar. Falta: el p95 en todas las corridas. D25 firmada el 30/12/2026.
 
 Se cruza cuando, sobre un mismo commit y con evidencia: el escenario C1 cumple todos sus umbrales, `verificar.sh` está en verde, cada fallo encontrado tiene su decisión, su regla y su prueba vista fallar, y el README dice lo que quedó demostrado y lo que no.
