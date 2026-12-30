@@ -1,0 +1,49 @@
+{
+ "herramienta": "carga",
+ "fecha_utc": "2026-12-30T09:53:28Z",
+ "commit": "f1fdf4b",
+ "rama": "features/musa-v2",
+ "arbol_limpio": true,
+ "dotnet_sdk": "11.0.101",
+ "resultado": "FALLA",
+ "pedidos": 1000,
+ "hilos": 25,
+ "producto": 1049,
+ "creados": 998,
+ "segundos": 30.1,
+ "pedidos_por_segundo": 33.2,
+ "p50_ms": 376,
+ "p95_ms": 668,
+ "umbral_p95_ms": 2000,
+ "errores_servidor": 22,
+ "muestra_errores_servidor": [
+  "POST /api/sales/orders → 502: None",
+  "POST /api/sales/orders → 502: None",
+  "GET /api/catalog/products/1049 → 500: System.Net.Http.HttpRequestException: An error occurred while sending the request.\n ---> System.Net.Http.HttpIOException: The response ended prematurely. (Respo",
+  "GET /api/catalog/products/1049 → 500: System.Net.Http.HttpRequestException: An error occurred while sending the request.\n ---> System.Net.Http.HttpIOException: The response ended prematurely. (Respo",
+  "GET /api/catalog/products/1049 → 500: System.Net.Http.HttpRequestException: An error occurred while sending the request.\n ---> System.Net.Http.HttpIOException: The response ended prematurely. (Respo"
+ ],
+ "primer_error_completo": "",
+ "fallas": [
+  "pedido 1: 502 None",
+  "pedido 24: 502 None",
+  "2 pedidos aceptados sin stock: se vendió de más",
+  "stock tras vender 0, esperado 2",
+  "20 lecturas del producto por el gateway fallaron",
+  "stock final 199, esperado 201",
+  "22 respuestas 5xx"
+ ],
+ "reintentos_misma_clave": 100,
+ "rechazados_sin_stock": 18,
+ "estados": {
+  "Created": 500,
+  "Paid": 200,
+  "Cancelled": 199,
+  "Completed": 99
+ },
+ "stock_final": 199,
+ "stock_esperado": 201,
+ "fallas_http": 7,
+ "outbox_pendientes": 0,
+ "colas_de_muertos": 0
+}

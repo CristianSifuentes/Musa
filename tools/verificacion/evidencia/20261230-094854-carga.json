@@ -1,0 +1,43 @@
+{
+ "herramienta": "carga",
+ "fecha_utc": "2026-12-30T09:48:55Z",
+ "commit": "71b1305",
+ "rama": "features/musa-v2",
+ "arbol_limpio": true,
+ "dotnet_sdk": "11.0.101",
+ "resultado": "FALLA",
+ "pedidos": 1000,
+ "hilos": 25,
+ "producto": 1048,
+ "creados": 1000,
+ "segundos": 36.5,
+ "pedidos_por_segundo": 27.4,
+ "p50_ms": 524,
+ "p95_ms": 1457,
+ "umbral_p95_ms": 2000,
+ "errores_servidor": 14,
+ "muestra_errores_servidor": [
+  "GET /api/catalog/products/1048 → 500: System.Net.Http.HttpRequestException: An error occurred while sending the request.\n ---> System.Net.Http.HttpIOException: The response ended prematurely. (Respo",
+  "GET /api/catalog/products/1048 → 500: System.Net.Http.HttpRequestException: An error occurred while sending the request.\n ---> System.Net.Http.HttpIOException: The response ended prematurely. (Respo",
+  "GET /api/catalog/products/1048 → 500: System.Net.Http.HttpRequestException: An error occurred while sending the request.\n ---> System.Net.Http.HttpIOException: The response ended prematurely. (Respo",
+  "GET /api/catalog/products/1048 → 500: System.Net.Http.HttpRequestException: An error occurred while sending the request.\n ---> System.Net.Http.HttpIOException: The response ended prematurely. (Respo",
+  "GET /api/catalog/products/1048 → 500: System.Net.Http.HttpRequestException: An error occurred while sending the request.\n ---> System.Net.Http.HttpIOException: The response ended prematurely. (Respo"
+ ],
+ "fallas": [
+  "14 lecturas del producto por el gateway fallaron",
+  "14 respuestas 5xx"
+ ],
+ "reintentos_misma_clave": 100,
+ "rechazados_sin_stock": 20,
+ "estados": {
+  "Created": 500,
+  "Cancelled": 200,
+  "Completed": 100,
+  "Paid": 200
+ },
+ "stock_final": 200,
+ "stock_esperado": 200,
+ "fallas_http": 2,
+ "outbox_pendientes": 0,
+ "colas_de_muertos": 0
+}

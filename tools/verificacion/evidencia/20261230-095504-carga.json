@@ -1,0 +1,44 @@
+{
+ "herramienta": "carga",
+ "fecha_utc": "2026-12-30T09:55:05Z",
+ "commit": "f1fdf4b",
+ "rama": "features/musa-v2",
+ "arbol_limpio": true,
+ "dotnet_sdk": "11.0.101",
+ "resultado": "FALLA",
+ "pedidos": 1000,
+ "hilos": 25,
+ "producto": 1050,
+ "creados": 1000,
+ "segundos": 22.5,
+ "pedidos_por_segundo": 44.5,
+ "p50_ms": 514,
+ "p95_ms": 1047,
+ "umbral_p95_ms": 2000,
+ "errores_servidor": 11,
+ "muestra_errores_servidor": [
+  "GET /api/catalog/products/1050 → 500: System.Net.Http.HttpRequestException: An error occurred while sending the request.\n ---> System.Net.Http.HttpIOException: The response ended prematurely. (Respo",
+  "GET /api/catalog/products/1050 → 500: System.Net.Http.HttpRequestException: An error occurred while sending the request.\n ---> System.Net.Http.HttpIOException: The response ended prematurely. (Respo",
+  "GET /api/catalog/products/1050 → 500: System.Net.Http.HttpRequestException: An error occurred while sending the request.\n ---> System.Net.Http.HttpIOException: The response ended prematurely. (Respo",
+  "GET /api/catalog/products/1050 → 500: System.Net.Http.HttpRequestException: An error occurred while sending the request.\n ---> System.Net.Http.HttpIOException: The response ended prematurely. (Respo",
+  "GET /api/catalog/products/1050 → 500: System.Net.Http.HttpRequestException: An error occurred while sending the request.\n ---> System.Net.Http.HttpIOException: The response ended prematurely. (Respo"
+ ],
+ "primer_error_completo": "System.Net.Http.HttpRequestException: An error occurred while sending the request.\n ---> System.Net.Http.HttpIOException: The response ended prematurely. (ResponseEnded)\n   at System.Net.Http.HttpConnection.SendAsync(HttpRequestMessage request, Boolean async, CancellationToken cancellationToken)\n   --- End of inner exception stack trace ---\n   at System.Net.Http.HttpConnection.SendAsync(HttpRequestMessage request, Boolean async, CancellationToken cancellationToken)\n   at System.Net.Http.HttpConnectionPool.SendWithVersionDetectionAndRetryAsync(HttpRequestMessage request, Boolean async, Boolean doRequestAuth, CancellationToken cancellationToken)\n   at System.Net.Http.DiagnosticsHandler.SendAsyncCore(HttpRequestMessage request, Boolean async, CancellationToken cancellationToken)\n   at System.Net.Http.RedirectHandler.SendAsync(HttpRequestMessage request, Boolean async, CancellationToken cancellationToken)\n   at System.Net.Http.SocketsHttpHandler.<SendAsync>g__CreateHandlerAndSendAsync|118_0(HttpRequestMessage request, CancellationToken cancellationToken)\n   at System.Net.Http.HttpClient.<SendAsync>g__Core|83_0(HttpRequestMessage request, HttpCompletionOption completionOption, CancellationTokenSource cts, Boolean disposeCts, CancellationTokenSource pendingRequestsCts, CancellationToken originalCancellationToken)\n   at VaultSharp.Core.Polymath.MakeRequestAsync[TResponse](String resourcePath, HttpMethod httpMethod, Object requestData, IDictionary`2 headers, Boolean rawResponse, Action`1 postResponseAction)\n   at VaultSharp.Core.Polymath.MakeVaultApiRequest[TResponse](String resourcePath, HttpMethod httpMethod, Object requestData, Boolean rawResponse, Action`1 postResponseAction, String wrapTimeToLive, Boolean unauthenticated)\n   at VaultSharp.Core.Polymath.MakeVaultApiRequest[TResponse](String mountPoint, String path, HttpMethod httpMethod, Object requestData, Boolean rawResponse, Action`1 postResponseAction, String wrapTimeToLive, Boolean unauthenticated)\n   at VaultSharp.V1.SecretsEngines.KeyValue.V2.KeyValueSecretsEngineV2Provider.ReadSecretAsync(String path, Nullable`1 version, String mountPoint, String wrapTimeToLive)\n   at Musa.Shared.Secrets.VaultSecretManager.Get[T](String path) in /Users/manuel/Documents/workspace/NET/Musa/src/Shared/Musa.Shared.Secrets/VaultSecretManager.cs:line 31\n   at Musa.Shared.Setup.Databases.SqlServer.GetConnectionString(IServiceProvider provider, String databaseName, String secretName) in /Users/manuel/Documents/workspace/NET/Musa/src/Shared/Musa.Shared.Setup/Databases/SqlServer.cs:line 26\n   at Musa.Shared.Setup.Databases.SqlServer.<>c__DisplayClass0_0`1.<AddSqlServer>b__0(IServiceProvider provider, DbContextOptionsBuilder options) in /Users/manuel/Documents/workspace/NET/Musa/src/Shared/Musa.Shared.Setup/Databases/SqlServer.cs:line 16\n   at Microsoft.Extensions.DependencyInjection.EntityFrameworkServiceCollectionExtensions.CreateDbContextOptions[TContext](IServiceProvider applicationServiceProvider)\n   at ResolveService(ILEmitResolverBuilderRuntimeContext, ServiceProviderEngineScope)\n   at ResolveService(ILEmitResolverBuilderRuntimeContext, ServiceProviderEngineScope)\n   at Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService(IServiceProvider provider, Type serviceType)\n   at lambda_method104(Closure, Object, HttpContext)\n   at Microsoft.AspNetCore.Routing.EndpointMiddleware.Invoke(HttpContext httpContext)\n   at Microsoft.AspNetCore.Authorization.AuthorizationMiddleware.Invoke(HttpContext context)\n   at Swashbuckle.AspNetCore.SwaggerUI.SwaggerUIMiddleware.Invoke(HttpContext httpContext)\n   at Swashbuckle.AspNetCore.Swagger.SwaggerMiddleware.Invoke(HttpContext httpContext, ISwaggerProvider swaggerProvider)\n   at Microsoft.AspNetCore.Authentication.AuthenticationMiddleware.Invoke(HttpContext context)\n   at Microsoft.AspNetCore.Diagnostics.DeveloperExceptionPageMiddlewareImpl.Invoke(HttpContext context)\n\nHEADERS\n=======\nHost: localhost:60330\nUser-Agent: Python-urllib/3.15\nAccept-Encoding: identity\nContent-Type: application/json\ntraceparent: 00-d1342ee7ddd8f87b8e712f97e8582258-909dde17361b6333-03\nContent-Length: 0\nx-forwarded-for: ::1\nx-forwarded-host: localhost:7283\nx-forwarded-proto: https\n",
+ "fallas": [
+  "11 lecturas del producto por el gateway fallaron",
+  "11 respuestas 5xx"
+ ],
+ "reintentos_misma_clave": 100,
+ "rechazados_sin_stock": 20,
+ "estados": {
+  "Created": 500,
+  "Paid": 200,
+  "Cancelled": 200,
+  "Completed": 100
+ },
+ "stock_final": 200,
+ "stock_esperado": 200,
+ "fallas_http": 2,
+ "outbox_pendientes": 0,
+ "colas_de_muertos": 0
+}

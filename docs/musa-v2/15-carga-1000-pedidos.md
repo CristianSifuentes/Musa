@@ -56,7 +56,36 @@ Lo que se decide empeorar: nada todavía. Si un umbral no se cumple, se corrige 
 
 ## Resultados
 
-*Se completa con la evidencia de cada corrida.*
+### 1 · El código tal como estaba (`aeaef6a`): el escenario C1 no se cumple
+
+| Corrida (evidencia) | Creados | 5xx | p95 al crear | Peticiones a Vault | Resultado |
+|---|---|---|---|---|---|
+| [`20261230-094635`](../../tools/verificacion/evidencia/20261230-094635-carga.json) | 1000 | 0 | 1 328 ms | sin medir | OK |
+| [`20261230-094854`](../../tools/verificacion/evidencia/20261230-094854-carga.json) | 1000 | 14 | 1 457 ms | 14 040 | **FALLA** |
+| [`20261230-095328`](../../tools/verificacion/evidencia/20261230-095328-carga.json) | **998** | 22 | 668 ms | 14 417 | **FALLA** |
+| [`20261230-095504`](../../tools/verificacion/evidencia/20261230-095504-carga.json) | 1000 | 11 | 1 047 ms | 13 999 | **FALLA** |
+
+Tres de cuatro corridas rompen el umbral de **0 errores de servidor**; en una, **2 clientes recibieron 502 al comprar** y su pedido no se creó. El fallo es intermitente: una corrida en verde no lo descartaba. Las invariantes de integridad se mantuvieron en todas: comprobado en las bases tras la corrida `095328`, Sales tiene 1000 pedidos del producto y Catalog 1000 reservas (801 confirmadas y 199 liberadas, una por cancelación), con el stock en 199 = 1000 − 801. Nada se vendió de más.
+
+Antes de esta tabla hubo una corrida exploratoria, sin el escenario escrito, que también dio 500 en una lectura y no dejó evidencia; por eso no cuenta y se rehízo el ciclo en orden.
+
+### 2 · Diagnóstico, con evidencia y no con suposiciones
+
+- **La traza completa** del primer 500 (guardada en la evidencia de `095504`): `VaultSharp … ReadSecretAsync` ← `VaultSecretManager.Get` ← `SqlServer.GetConnectionString` ← el `AddSqlServer` de Catalog. La llamada que se corta es la lectura del secreto en Vault al crear el `DbContext`.
+- **El volumen**: unas 14 000 peticiones a Vault por corrida (contador `vault_core_handle_request_count`). Cada `DbContext` —uno por petición y por mensaje— pide la dirección a Consul y la contraseña a Vault, con un `VaultClient` nuevo cada vez.
+- **Lo que no lo provoca**: 3000 lecturas concurrentes a Catalog, sin escrituras ni mensajería, dieron 0 errores. Hace falta la carga mezclada para que Vault corte respuestas.
+- **El 502 de las 2 compras** es coherente con la misma causa en Sales (también usa `AddSqlServer`), pero su traza no quedó registrada: es una inferencia, no un hecho comprobado.
+
+### 3 · Defectos de la propia herramienta, encontrados en el camino
+
+| Defecto | Cómo se vio | Corrección |
+|---|---|---|
+| La evidencia cortaba la traza a 160 caracteres | No se veía qué llamada fallaba | Guarda la traza completa del primer 5xx (`f1fdf4b`) |
+| Contaba como sobreventa que un pedido «extra» comprara una unidad que había quedado libre porque un pedido inicial falló | Corrida `095328`, desmentido por las bases | Sobreventa = vender más de N en total (`7e64c67`) |
+
+### 4 · La regla, vista fallar contra el código viejo
+
+`R-cadena-de-conexion-en-cache` prueba el comportamiento a través de `AddSqlServer`, como lo usa cada servicio. Contra `aeaef6a`: **mil contextos hicieron mil lecturas a Vault** (`Expected: 1, Actual: 1000`) y la contraseña no se guardaba ni dentro de la vigencia. La prueba «un fallo no se guarda» pasa también con el código viejo, como debe: no guardaba nada. La decisión que la origina es la [D25](04-decisiones.md), pendiente de firma.
 
 ## Puerta de salida
 
