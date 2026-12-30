@@ -1,0 +1,23 @@
+{
+ "herramienta": "caos",
+ "fecha_utc": "2026-12-30T05:41:23Z",
+ "commit": "ff75fb9",
+ "rama": "features/musa-v2",
+ "arbol_limpio": false,
+ "dotnet_sdk": "11.0.101",
+ "resultado": "OK",
+ "autoprueba": false,
+ "operaciones_por_fase": 20,
+ "mensajes_verificados": 120,
+ "productos": 20,
+ "pedidos": 40,
+ "productos_catalog": 20,
+ "clientes": 20,
+ "pedidos_sales": 20,
+ "perdidos": 0,
+ "duplicados": 0,
+ "pendientes_outbox": "0",
+ "en_colas_de_muertos": "0",
+ "fallas_al_crear": 0,
+ "detalle": []
+}

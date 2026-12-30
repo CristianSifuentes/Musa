@@ -1,0 +1,29 @@
+{
+ "herramienta": "caos-autoprueba",
+ "fecha_utc": "2026-12-30T06:15:09Z",
+ "commit": "b4b39f9",
+ "rama": "features/musa-v2",
+ "arbol_limpio": false,
+ "dotnet_sdk": "11.0.101",
+ "resultado": "OK",
+ "autoprueba": true,
+ "operaciones_por_fase": 6,
+ "mensajes_verificados": 66,
+ "productos": 6,
+ "pedidos": 12,
+ "productos_catalog": 12,
+ "clientes": 12,
+ "pedidos_sales": 12,
+ "copias_con_sales_caido": 12,
+ "rechazados_con_catalog_caido": 6,
+ "stock_final": "988",
+ "stock_esperado": 988,
+ "perdidos": 1,
+ "duplicados": 0,
+ "pendientes_outbox": "0",
+ "en_colas_de_muertos": "0",
+ "fallas_al_crear": 0,
+ "detalle": [
+  "PERDIDO producto 639"
+ ]
+}
