@@ -23,7 +23,7 @@ El trabajo sigue el *Plan estratégico FDE* (v4 desde el 29/12/2026, `Plan-estra
 | 8 · Evaluar y blindar | [Suite, invariantes y evidencia](12-estacion8-evaluar.md): funciones de aptitud con archivo de evidencia por corrida (anexo P): `verificar.sh` y `caos.sh`, las reglas activas como invariantes | **Cruzada** el 30/12/2026 sobre `983eb12` |
 | 9 · Integrar y desplegar | [Contracción por escalones](13-estacion9-desplegar.md) (anexo O): rutas por contexto en el gateway y aviso de obsolescencia, sombra, limitado y completo, con interruptor para volver | **Escalón 1 hecho**; 2 a 4 quedan para después (D24) |
 | 10 · Medir y cerrar | [El criterio de éxito contra la evidencia](14-estacion10-medir.md) (anexo M) | **v1 cerrada** el 30/12/2026: 5 de 5 condiciones con evidencia; D24 queda para después |
-| Nueva intención · Carga | [1000 pedidos a la vez](15-carga-1000-pedidos.md): escenario C1 con sus umbrales fijados antes de medir (anexos P y Q del plan v5) | **En curso** desde el 30/12/2026 |
+| Nueva intención · Carga | [1000 pedidos a la vez](15-carga-1000-pedidos.md): escenario C1 con sus umbrales fijados antes de medir (anexos P y Q del plan v5) | **En curso**: encontró y corrigió los cortes de Vault (D25, propuesta); puerta no cruzada por el p95 |
 
 ### Qué está demostrado hoy
 Lo comprobado, lo estimado y lo pendiente, por separado (regla del plan v4). Cada fila comprobada tiene su archivo en `tools/verificacion/evidencia/` (`evidencia.sh resumen`). Actualizada el 30/12/2026.
@@ -41,7 +41,9 @@ Lo comprobado, lo estimado y lo pendiente, por separado (regla del plan v4). Cad
 | Se reconstruye desde cero con un comando | Comprobado | 2 min 23 s en un clon vacío (ver abajo) |
 | El sistema es entendible por alguien ajeno | Pendiente | Prueba de lectura externa de la estación 6 |
 | Sales y Catalog pueden sustituir a Orders y Products | Pendiente | Estación 9, por escalones |
-| Rendimiento bajo carga | Estimado | Solo hay volúmenes de la auditoría (≈ 0,3 pedidos al día); no hay prueba de carga |
+| 1000 pedidos a la vez conservan las invariantes (sin sobreventa, idempotencia, estados, stock devuelto, mensajería limpia) | Comprobado | `carga.sh`, escenario C1: en todas las corridas, también antes de D25 (verificado en las bases) |
+| Bajo esa carga no hay errores de servidor | Comprobado desde D25 | 0 errores 5xx en 3 de 3 corridas (antes, 11 a 22 en 3 de 4) |
+| Tiempo de respuesta al crear: p95 < 2 s | Pendiente | 2 de 3 corridas lo cumplen; la variación no está diagnosticada |
 
 Reglas que gobiernan todo el recorrido:
 - **Diagnostica antes de recetar.**

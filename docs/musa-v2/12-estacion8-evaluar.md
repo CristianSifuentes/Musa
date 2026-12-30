@@ -16,6 +16,7 @@ Antes de retirar nada viejo (estación 9) se evalúa el camino, no solo la respu
 | Reglas (`reglas.sh`) | Que cada regla activa tenga prueba | Todas (hoy 29/29) | Cada commit de paso |
 | Entrega confiable (`caos.sh`) | Ni pérdida ni duplicado con RabbitMQ o un consumer caídos | 0 perdidos, 0 duplicados, 0 en outbox y en colas de muertos | Cada cambio de mensajería |
 | La prueba de la prueba (`caos.sh --autoprueba`) | Que `caos.sh` detecte de verdad una pérdida | La pérdida provocada se detecta | Cada cambio de `caos.sh` |
+| Carga concurrente (`carga.sh`, escenario C1) | Invariantes y servicio con 1000 pedidos a la vez ([nueva intención](15-carga-1000-pedidos.md)) | 0 sobreventa, 0 5xx, 0 en outbox y colas de muertos, p95 < 2 s | Cada cambio de acceso a datos, secretos o mensajería |
 
 ## Invariantes: una sola rota bloquea
 
@@ -37,4 +38,4 @@ Se cruza cuando, **sobre un mismo commit y con evidencia limpia**:
 2. la autoprueba de `caos.sh` detecta la pérdida provocada;
 3. el caos acumula al menos **300 mensajes** sin pérdida ni duplicado (límite de fallo ≤ 1 %), en varias corridas.
 
-Lo que esta estación **no** demuestra, y queda escrito para no confundirlo: rendimiento bajo carga (no hay prueba de carga; la auditoría mide ≈ 0,3 pedidos al día), comportamiento con datos de producción y la prueba de lectura externa de la estación 6.
+Lo que esta estación **no** demuestra, y queda escrito para no confundirlo: rendimiento bajo carga (no había prueba de carga; la auditoría mide ≈ 0,3 pedidos al día. Desde el 30/12/2026 la [nueva intención de carga](15-carga-1000-pedidos.md) lo mide con el escenario C1), comportamiento con datos de producción y la prueba de lectura externa de la estación 6.

@@ -87,6 +87,29 @@ Antes de esta tabla hubo una corrida exploratoria, sin el escenario escrito, que
 
 `R-cadena-de-conexion-en-cache` prueba el comportamiento a través de `AddSqlServer`, como lo usa cada servicio. Contra `aeaef6a`: **mil contextos hicieron mil lecturas a Vault** (`Expected: 1, Actual: 1000`) y la contraseña no se guardaba ni dentro de la vigencia. La prueba «un fallo no se guarda» pasa también con el código viejo, como debe: no guardaba nada. La decisión que la origina es la [D25](04-decisiones.md), pendiente de firma.
 
+### 5 · Con D25 (`86ce7d1`)
+
+| Corrida (evidencia) | Creados | 5xx | p95 al crear | Peticiones a Vault | Resultado |
+|---|---|---|---|---|---|
+| [`20261230-100300`](../../tools/verificacion/evidencia/20261230-100300-carga.json) | 1000 | 0 | **2 023 ms** | 2 820 | **FALLA** (p95) |
+| [`20261230-100415`](../../tools/verificacion/evidencia/20261230-100415-carga.json) | 1000 | 0 | 1 017 ms | 2 824 | OK |
+| [`20261230-100522`](../../tools/verificacion/evidencia/20261230-100522-carga.json) | 1000 | 0 | 972 ms | 2 821 | OK |
+
+- **Errores de servidor: de 11 a 22 por corrida a 0 en las tres.** Las invariantes se cumplen en todas: stock exacto, 20 de 20 extras rechazados, 100 de 100 reintentos idempotentes, 1000 de 1000 estados correctos, 0 en outbox y en colas de muertos.
+- **Peticiones a Vault: de unas 14 000 a unas 2 820 por corrida.** No bajan a casi cero porque hay **una segunda fuente del mismo patrón**: `MongoDbConnectionProvider` está registrado como *Scoped* y lee el secreto de MongoDB en cada scope (Sales guarda ahí sus eventos). Todas las lecturas que quedan son `read_secret`. No se corrigió aquí: entra como propuesta (D26, abajo).
+- **El p95 no se sostiene**: una de tres corridas lo rompe (2 023 ms frente a 2 000), y antes de D25 osciló entre 668 y 1 457 ms. La variación entre corridas en la misma Mac es grande y su causa no está diagnosticada. El umbral **no** se mueve: lo decide el decisor.
+- **Contrapeso**: [`verificar.sh`](../../tools/verificacion/evidencia/20261230-100811-verificar.json) todo en verde, con 149/149 pruebas, 30/30 reglas y el núcleo en 1 855 de 3 072 MiB.
+
+### Propuestas que quedan para el decisor
+
+| # | Propuesta | Por qué |
+|---|---|---|
+| Firma de D25 | Aceptar la caché de 5 minutos con su condición de revisión | Ya construida y medida; sin firma, la decisión sigue «propuesta» |
+| D26 | Llevar la misma caché a `MongoDbConnectionProvider` (singleton o caché con vigencia) | Las 2 820 lecturas restantes; mismo riesgo de cortes con más carga |
+| p95 | Decidir: diagnosticar la variación (nuevo ciclo, con más corridas y la medición por servicio) o aceptar el umbral con un número de corridas | Una de tres corridas lo rompe |
+
 ## Puerta de salida
+
+**No cruzada (30/12/2026).** Cumple: 0 errores de servidor e integridad en todas las corridas con D25, `verificar.sh` en verde, el fallo encontrado tiene su decisión, su regla y su prueba vista fallar. Falta: el p95 en todas las corridas y la firma de D25.
 
 Se cruza cuando, sobre un mismo commit y con evidencia: el escenario C1 cumple todos sus umbrales, `verificar.sh` está en verde, cada fallo encontrado tiene su decisión, su regla y su prueba vista fallar, y el README dice lo que quedó demostrado y lo que no.
