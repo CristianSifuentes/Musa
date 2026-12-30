@@ -213,7 +213,7 @@ Construido: `retire` y `reactivate` de países, sus dos eventos, la copia de Cus
 
 Repetidas tres veces. [`verificar.sh`](../../tools/verificacion/evidencia/20261230-214424-verificar.json) en verde sobre `da26b47`: 100 flujos, 235 pruebas, 37 reglas.
 
-**También:** Musa exige el motivo del ajuste, pero no lo guarda. El evento sale siempre con `Adjustment`.
+**También, corregido con D33 (`1ea1f63`):** Musa exigía el motivo del ajuste y lo descartaba. Ahora lo guarda con el stock de antes y el de después, y la ficha del producto enseña los últimos (`musa-web`, `fd29c74`). [`verificar.sh`](../../tools/verificacion/evidencia/20261230-221513-verificar.json) en verde: 238 pruebas, 38 reglas.
 
 ### Fase 5 · Pedidos (`musa-web`, `7b047a5`)
 
@@ -265,9 +265,7 @@ Las filas originales de SQLDeep se listan y no se editan (D29).
 
 ## Preguntas para el decisor
 
-1. **¿El motivo de un ajuste de stock se guarda?** Hoy Musa lo exige y lo descarta. Guardarlo cambia el contrato del evento.
-
-Respondidas el 30/12/2026: D28 a D32, firmadas; moneda, sin símbolo.
+Ninguna abierta. Respondidas el 30/12/2026: D28 a D33; moneda, sin símbolo.
 
 ## Estado
 
