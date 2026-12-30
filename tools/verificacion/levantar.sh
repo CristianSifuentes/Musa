@@ -46,7 +46,10 @@ sed 's/docker exec -it/docker exec/' tools/vault/config.sh | bash > "$LOGS/vault
 # las demás. La contraseña viaja por entorno (docker exec -e), no en la línea de comandos del Mac.
 ( set -a; . ./.env; set +a
   docker exec -e SCATTERED_SQL_CATALOG_PASSWORD vault sh -c \
-    'vault kv put secret/sqlserver-catalog username=musa_catalog_app password="$SCATTERED_SQL_CATALOG_PASSWORD"' >> "$LOGS/vault.log" 2>&1 )
+    'vault kv put secret/sqlserver-catalog username=musa_catalog_app password="$SCATTERED_SQL_CATALOG_PASSWORD"' >> "$LOGS/vault.log" 2>&1
+  docker exec -e SCATTERED_SQL_CUSTOMERS_PASSWORD -e SCATTERED_SQL_ORGANIZATION_PASSWORD vault sh -c \
+    'vault kv put secret/sqlserver-customers username=musa_customers_app password="$SCATTERED_SQL_CUSTOMERS_PASSWORD" &&
+     vault kv put secret/sqlserver-organization username=musa_organization_app password="$SCATTERED_SQL_ORGANIZATION_PASSWORD"' >> "$LOGS/vault.log" 2>&1 )
 bash tools/consul/config.sh > "$LOGS/consul.log" 2>&1
 
 echo "== Compilación"

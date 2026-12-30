@@ -1,0 +1,110 @@
+using Microsoft.EntityFrameworkCore;
+using Musa.Contracts.Customers;
+
+namespace Scattered.Services.Customers.Customers;
+
+/// <summary>musa_customers (D3): tipos de cliente y clientes. CountryId apunta a Organization: sin FK entre bases (D3).</summary>
+public class CustomersDb(DbContextOptions<CustomersDb> options) : ContextoConOutbox(options)
+{
+    public DbSet<CustomerType> CustomerTypes => Set<CustomerType>();
+    public DbSet<Customer> Customers => Set<Customer>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+        modelBuilder.Entity<CustomerType>(e => { e.ToTable("CustomerTypes"); e.HasKey(t => t.CustomerTypeId); });
+        modelBuilder.Entity<Customer>(e => { e.ToTable("Customers"); e.HasKey(c => c.CustomerId); });
+    }
+}
+
+public class CustomerType
+{
+    public int CustomerTypeId { get; set; }
+    public string Name { get; set; } = null!;
+    public string? Description { get; set; }
+}
+
+public class Customer
+{
+    public int CustomerId { get; set; }
+    public string FirstName { get; set; } = null!;
+    public string LastName { get; set; } = null!;
+    public string Email { get; set; } = null!;
+    public string? Phone { get; set; }
+    public int CountryId { get; set; }
+    public string City { get; set; } = null!;
+    public int CustomerTypeId { get; set; }
+    public DateOnly RegisteredOn { get; set; }
+    public bool IsActive { get; set; }
+}
+
+public record CustomerInput(string FirstName, string LastName, string Email, string? Phone, int CountryId, string City,
+    int CustomerTypeId, bool IsActive = true);
+
+/// <summary>Reglas puras de Customers (spec §4: emails únicos; nombres y ciudad obligatorios). Nunca se borra (spec §10).</summary>
+public static class ReglasDeClientes
+{
+    public static Dictionary<string, string[]> Validar(CustomerInput c)
+    {
+        var e = new Dictionary<string, string[]>();
+        Forma.Texto(e, "FirstName", c.FirstName, 60);
+        Forma.Texto(e, "LastName", c.LastName, 60);
+        Forma.Email(e, c.Email);
+        Forma.Texto(e, "Phone", c.Phone, 20, obligatorio: false);
+        Forma.Texto(e, "City", c.City, 60);
+        Forma.Id(e, "CountryId", c.CountryId);
+        Forma.Id(e, "CustomerTypeId", c.CustomerTypeId);
+        return e;
+    }
+}
+
+public static class CustomersEndpoints
+{
+    public static void MapCustomers(this WebApplication app)
+    {
+        app.MapGet("/api/customers/customers/{id:int}", async (int id, CustomersDb db) =>
+            await db.Customers.AsNoTracking().SingleOrDefaultAsync(c => c.CustomerId == id) is { } c
+                ? Results.Ok(c) : ContextoConOutbox.NoExiste("el cliente", id));
+
+        app.MapGet("/api/customers/customer-types", async (CustomersDb db) =>
+            await db.CustomerTypes.AsNoTracking().OrderBy(t => t.CustomerTypeId).ToListAsync());
+
+        app.MapPost("/api/customers/customers", async (CustomerInput input, CustomersDb db, ISerializer s) =>
+        {
+            var errores = ReglasDeClientes.Validar(input);
+            if (errores.Count > 0) return Results.ValidationProblem(errores);
+            return await db.EnTransaccion(async () =>
+            {
+                var c = new Customer { RegisteredOn = DateOnly.FromDateTime(DateTime.UtcNow) };
+                Copiar(input, c);
+                db.Customers.Add(c);
+                await db.SaveChangesAsync();
+                db.Anunciar(new CustomerRegistered(c.CustomerId, c.FirstName, c.LastName, c.Email, c.Phone, c.CountryId, c.City,
+                    c.CustomerTypeId, c.RegisteredOn, c.IsActive), s);
+                await db.SaveChangesAsync();
+                return Results.Created($"/api/customers/customers/{c.CustomerId}", c);
+            }, "el email");
+        });
+
+        app.MapPut("/api/customers/customers/{id:int}", async (int id, CustomerInput input, CustomersDb db, ISerializer s) =>
+        {
+            var errores = ReglasDeClientes.Validar(input);
+            if (errores.Count > 0) return Results.ValidationProblem(errores);
+            return await db.EnTransaccion(async () =>
+            {
+                if (await db.Customers.SingleOrDefaultAsync(x => x.CustomerId == id) is not { } c) return ContextoConOutbox.NoExiste("el cliente", id);
+                Copiar(input, c);
+                db.Anunciar(new CustomerUpdated(c.CustomerId, c.FirstName, c.LastName, c.Email, c.Phone, c.CountryId, c.City,
+                    c.CustomerTypeId, c.RegisteredOn, c.IsActive), s);
+                await db.SaveChangesAsync();
+                return Results.Ok(c);
+            }, "el email");
+        });
+    }
+
+    private static void Copiar(CustomerInput i, Customer c)
+    {
+        (c.FirstName, c.LastName, c.Email, c.Phone) = (i.FirstName.Trim(), i.LastName.Trim(), i.Email.Trim(), i.Phone?.Trim());
+        (c.CountryId, c.City, c.CustomerTypeId, c.IsActive) = (i.CountryId, i.City.Trim(), i.CustomerTypeId, i.IsActive);
+    }
+}

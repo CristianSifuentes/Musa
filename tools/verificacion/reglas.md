@@ -22,6 +22,10 @@ lista, no falla, y pasa a `activa` en el commit del paso que la construye.
 | R-reserva-atomica | Reservar todas las líneas o ninguna, idempotente por OrderId | D5 | 4 | activa |
 | R-reserva-vence | Una reserva sin confirmar vence a los 15 minutos | Anexo, saga | 4 | activa |
 | A-ultima-unidad | Dos compradores por la última unidad: uno gana, el otro 409 | Estación 6 §4 | 4 | activa |
+| R-emails-unicos | Email de cliente y de empleado bien formado y único (409 si se repite) | Spec §4 | 5 | activa |
+| R-datos-de-cliente | Nombre, apellido, ciudad, país y tipo obligatorios | Spec §4 | 5 | activa |
+| R-codigo-de-pais | Código de país ISO de 2 letras mayúsculas, único | Spec §4 | 5 | activa |
+| R-datos-de-empleado | La fecha de ingreso no es futura | Spec §4 | 5 | activa |
 | A-reserva-vence-al-confirmar | Vencer y confirmar son excluyentes (ReservationLost) | Estación 6 §5 | 6 | pendiente |
 | R-mostrador-o-en-linea | Sucursal y empleado los dos o ninguno; en línea, dirección completa | D15 | 6 | pendiente |
 | R-total-suma-lineas | El total de un pedido nuevo es la suma de sus líneas | D16 | 6 | pendiente |

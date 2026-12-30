@@ -37,3 +37,17 @@ CREATE TABLE dbo.Employees (                                         -- Empleado
     IsActive    BIT           NOT NULL CONSTRAINT DF_Employees_IsActive DEFAULT 1 -- Activo
 );
 GO
+-- Outbox del contexto (paso 5, D6): el cambio y el evento que lo anuncia, en la misma transacción; el relevo lo publica en
+-- musa.<context>. Misma forma que en musa_catalog.
+IF OBJECT_ID(N'dbo.Outbox', N'U') IS NULL
+CREATE TABLE dbo.Outbox (
+    Id           NVARCHAR(64)  NOT NULL CONSTRAINT PK_Outbox PRIMARY KEY,
+    MessageType  NVARCHAR(512) NOT NULL,
+    Payload      NVARCHAR(MAX) NOT NULL,
+    RoutingKey   NVARCHAR(100) NULL,
+    CreatedUtc   DATETIME2(6)  NOT NULL,
+    PublishedUtc DATETIME2(6)  NULL,
+    Attempts     INT           NOT NULL CONSTRAINT DF_Outbox_Attempts DEFAULT 0,
+    INDEX IX_Outbox_Pendientes (PublishedUtc, CreatedUtc)
+);
+GO

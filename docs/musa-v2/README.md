@@ -16,6 +16,7 @@ El trabajo sigue el *Plan estratégico FDE v2*: diez estaciones, cada una con su
 | 7 · Construir, paso 2 · Datos | [Plan](07-paso2-datos.md): 2.1 referencia y arnés de los 89 ejercicios · 2.2–2.5 tablas por contexto · 2.6 Reportes · 2.7 usuarios por contexto | **Paso 2 completo** (2.1 a 2.7) |
 | 7 · Construir, paso 3 · Mensajería | [Plan](08-paso3-mensajeria.md): sobre v2, contratos, inbox, outbox (D21), cola de muertos, `product-queue`, caos | **Paso 3 completo** (3.1 a 3.8): 0 perdidos y 0 duplicados con RabbitMQ y un consumer caídos |
 | 7 · Construir, paso 4 · Catalog | [Plan](09-paso4-catalogo.md): servicio nuevo (D22), escrituras con outbox, reserva atómica que vence | **Completo** (29/12/2026) |
+| 7 · Construir, paso 5 · Customers + Organization | [Resumen](10-paso5-clientes-organizacion.md): un proceso, dos contextos (D20), escrituras con outbox a su exchange | **Completo** (29/12/2026) |
 | 8–11 | Blindar, desplegar y medir | Pendiente |
 
 Reglas que gobiernan todo el recorrido:

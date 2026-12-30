@@ -132,6 +132,16 @@ pedir DELETE $C/reservations/$cat_pedido; esperado 204 "liberar → 204"
 pedir GET $C/products/$cat_id; [ "$(json 'd["stock"]')" = 2 ] && marcar OK "liberar devuelve el stock" || marcar FALLA "liberar devuelve el stock" "${ultimo:0:120}"
 pedir POST https://localhost:7022/api/catalog/reservations '{}' "apiKey: b92b0bdf-da95-42a8-a2b1-780ca461aaf3"; esperado 404 "la reserva NO está en el gateway → 404"
 
+echo "Customers + Organization (paso 5: un proceso, dos bases)"
+P=https://localhost:60340/api
+pedir GET $P/customers/customers/1; esperado 200 "leer un cliente de SQLDeep"
+pedir GET $P/organization/branches; [ "$codigo" = 200 ] && [ "$(json 'len(d)>=20')" = True ] && marcar OK "leer las sucursales" || marcar FALLA "leer las sucursales" "HTTP $codigo ${ultimo:0:80}"
+correo="flujo.$(date +%s)@musa.test"
+pedir POST $P/customers/customers "{\"firstName\":\"Flujo\",\"lastName\":\"Prueba\",\"email\":\"$correo\",\"countryId\":1,\"city\":\"Lima\",\"customerTypeId\":1}"; esperado 201 "registrar cliente → 201"
+pedir POST $P/customers/customers "{\"firstName\":\"Otro\",\"lastName\":\"Prueba\",\"email\":\"$correo\",\"countryId\":1,\"city\":\"Lima\",\"customerTypeId\":1}"; esperado 409 "email repetido → 409"
+pedir POST $P/organization/employees "{\"firstName\":\"Flujo\",\"lastName\":\"Prueba\",\"email\":\"$correo\",\"branchId\":1,\"hireDate\":\"2026-12-01\",\"jobTitle\":\"Vendedor\"}"; esperado 201 "contratar empleado → 201 (otra base: el email de cliente no choca)"
+pedir POST $P/organization/branches '{"name":"S","city":"C","countryId":99999,"address":"A"}'; esperado 400 "sucursal en un país inexistente → 400"
+
 echo "Gateway privado (API key)"
 pedir GET https://localhost:7022/; esperado 401 "sin API key → 401"
 pedir GET https://localhost:7022/ "" "apiKey: una-clave-falsa"; esperado 401 "API key falsa → 401"
