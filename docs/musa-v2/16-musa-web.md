@@ -2,7 +2,7 @@
 
 [← Musa v2](README.md) · [Spec](05-spec.md) · [Contratos](05-contratos.md) · Plan FDE v7, estaciones 1 a 6
 
-**Fase 0: intención y contrato, sin código.** Se escribe antes de construir. Nada de lo propuesto aquí existe todavía. **Estado: pendiente de firma.**
+**Fase 0: intención y contrato.** Se escribió antes de construir. **Estado:** el decisor pidió seguir el 30/12/2026 y la fase 1 está en marcha ([resultados](#resultados)). **D28 a D31, los umbrales y la moneda siguen pendientes de firma explícita.**
 
 ## Estación 1 · Intención
 
@@ -128,6 +128,23 @@ Entran en [reglas.md](../../tools/verificacion/reglas.md) en la fase 1. Cada una
 | 5 | Pedidos | W1 y el ciclo hasta `Completed` en verde |
 | 6 | Accesibilidad, README, `ARCHITECTURE.md` y CI | Tabla final por tabla y operación, con evidencia |
 
+## Resultados
+
+### Fase 1.1 · Organization (`78faee8` y su corrección)
+
+Construido: `retire` y `reactivate` de países, sus dos eventos, la copia de Customers y la regla `R-maestro-retirado`.
+
+| Comprobación | Resultado |
+|---|---|
+| La regla, vista fallar antes de construirla | 2 casos en rojo, los que debían; en vivo, las rutas daban `404` |
+| Pruebas de Customers y Organization, con las que van contra el servicio | 26 de 26 |
+| W3, para países | Alta con país retirado, `400` en `CountryId`; lo que ya lo usaba se edita, `200`; el retiro llega a Customers por evento |
+| W4 | [`verificar.sh`](../../tools/verificacion/evidencia/20261230-204157-verificar.json) en verde sobre `78faee8`: 100 flujos, 169 pruebas, 32 reglas |
+
+**Un defecto propio, encontrado al reiniciar.** SQL Server comprueba un `BULK INSERT` al compilar el lote, aunque el `IF` lo salte. Con la columna nueva, `organization/02_datos.sql` fallaba en cada arranque y los scripts siguientes no corrían. `verificar.sh` no lo vio, porque las bases ya estaban cargadas. Corregido y comprobado repitiendo la carga y con una instalación desde cero en una base temporal. **CustomerTypes y Categories tienen la misma carga: su columna necesita el mismo cuidado.**
+
+Pendiente en la fase 1: Customers (lista y tipos), Catalog, Sales y el escenario W2.
+
 ## Preguntas para el decisor
 
 1. **¿Se firma D29** (datos de SQLDeep en solo lectura), o prefieres editarlos y que `datos.sh` deje de ser una garantía?
@@ -140,4 +157,4 @@ Entran en [reglas.md](../../tools/verificacion/reglas.md) en la fase 1. Cada una
 |---|---|
 | Comprobado | Los huecos de la API, los conteos, los enlaces de las colas y `datos.sh` en 16 de 16 |
 | Estimado | Que un índice por fecha baste para W2 |
-| Pendiente | La firma y todo lo construido: fases 1 a 6 |
+| Pendiente | La firma, el resto de la fase 1 y las fases 2 a 6 |
