@@ -22,7 +22,7 @@ correr() {   # $1 nombre, resto: comando
   printf '%s\t%s\t%s\n' "$nombre" "$codigo" "$linea" >> "$FUNCIONES"
   if [ $codigo -eq 0 ]; then resumen="$resumen  OK     $nombre: $linea\n"; else resumen="$resumen  FALLA  $nombre: $linea\n"; fallas=$((fallas+1)); fi
 }
-correr "No disrupción (90 flujos)"          "$DIR/flujos.sh"
+correr "No disrupción (100 flujos)"         "$DIR/flujos.sh"
 correr "Pruebas unitarias"                  dotnet test Scattered.sln --no-build -nologo
 correr "Memoria (núcleo ≤ 3 GB)"            "$DIR/memoria.sh"
 correr "Datos fieles por tabla"             "$DIR/datos.sh"

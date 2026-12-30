@@ -245,6 +245,22 @@ for _ in $(seq 1 20); do pedir GET $O/$y; [ "$(json 'd["status"]')" = Failed ] &
 [ "$(json 'd["status"]')" = Failed ] && reserva_en "$z" Confirmed && [ "$(stock_de $perdido)" = 0 ] && marcar OK "vencida al confirmar y sin stock: ReservationLost y el pedido queda Failed" || marcar FALLA "vencida al confirmar y sin stock: ReservationLost y el pedido queda Failed" "pedido $y $(json 'd["status"]'), reserva de $z $r, stock $(stock_de $perdido)"
 trap - EXIT
 
+echo "Gateway público por contexto (estación 9, escalón 1; criterio de éxito 1 de punta a punta)"
+G=https://localhost:7283
+pedir POST $G/api/sales/orders "{\"customerId\":2,\"branchId\":1,\"employeeId\":1,\"lines\":[{\"productId\":$venta2_id,\"quantity\":1}]}" "Idempotency-Key: g-$clave"; esperado 201 "crear un pedido por el gateway público → Sales"
+gw_pedido=$(json 'd["orderId"]')
+pedir GET $G/api/sales/orders/$gw_pedido; esperado 200 "leer ese pedido por el gateway público"
+reserva_en "$gw_pedido" Confirmed && marcar OK "criterio 1: gateway → Sales → Catalog, con el cliente de Customers, confirmado de punta a punta" || marcar FALLA "criterio 1: gateway → Sales → Catalog, con el cliente de Customers, confirmado de punta a punta" "reserva $r"
+pedir GET $G/api/catalog/categories; esperado 200 "catálogo por el gateway público"
+pedir GET $G/api/customers/customer-types; esperado 200 "clientes por el gateway público"
+pedir GET $G/api/organization/countries; esperado 200 "organización por el gateway público"
+pedir POST $G/api/catalog/reservations '{}'; esperado 404 "la reserva NO está en el gateway público → 404"
+pedir GET $G/api/sales/copies; esperado 404 "las copias locales de Sales NO están en el gateway público → 404"
+cab=$(curl -sk -D - -o /dev/null --max-time 15 "$G/order-ms/order/$pedido" | tr -d '\r')
+echo "$cab" | grep -qi '^deprecation: @' && echo "$cab" | grep -qi '^link: </api/sales/orders>; rel="successor-version"' && marcar OK "order-ms/ avisa su obsolescencia y apunta a /api/sales/orders" || marcar FALLA "order-ms/ avisa su obsolescencia y apunta a /api/sales/orders" "$(echo "$cab" | head -1)"
+cab=$(curl -sk -D - -o /dev/null --max-time 15 "$G/product-ms/product/$producto" | tr -d '\r')
+echo "$cab" | grep -qi '^deprecation: @' && echo "$cab" | grep -qi '^link: </api/catalog/products>; rel="successor-version"' && marcar OK "product-ms/ avisa su obsolescencia y apunta a /api/catalog/products" || marcar FALLA "product-ms/ avisa su obsolescencia y apunta a /api/catalog/products" "$(echo "$cab" | head -1)"
+
 echo "Gateway privado (API key)"
 pedir GET https://localhost:7022/; esperado 401 "sin API key → 401"
 pedir GET https://localhost:7022/ "" "apiKey: una-clave-falsa"; esperado 401 "API key falsa → 401"
