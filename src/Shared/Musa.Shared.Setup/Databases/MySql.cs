@@ -10,9 +10,14 @@ public static class MySql
     public static IServiceCollection AddMySql<T>(this IServiceCollection serviceCollection, string databaseName)
         where T : DbContext
     {
+        // Misma caché que SqlServer: sin ella, cada DbContext llama a Consul y a Vault.
+        string clave = typeof(T).FullName!;
+        Func<IServiceProvider, Task<string>> cadena = serviceProvider => serviceProvider
+            .GetRequiredKeyedService<CadenaDeConexionEnCache>(clave).Obtener(() => GetConnectionString(serviceProvider, databaseName));
         return serviceCollection
-            .AddMySqlDbContext<T>(serviceProvider => GetConnectionString(serviceProvider, databaseName))
-            .AddMysqlHealthCheck(serviceProvider => GetConnectionString(serviceProvider, databaseName));
+            .AddKeyedSingleton<CadenaDeConexionEnCache>(clave)
+            .AddMySqlDbContext<T>(cadena)
+            .AddMysqlHealthCheck(cadena);
     }
 
     private static async Task<string> GetConnectionString(IServiceProvider serviceProvider, string databaseName)

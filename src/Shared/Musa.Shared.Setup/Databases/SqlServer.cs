@@ -12,8 +12,11 @@ public static class SqlServer
     public static IServiceCollection AddSqlServer<T>(this IServiceCollection services, string databaseName, string secretName)
         where T : DbContext
     {
+        // Una caché por contexto: la cadena se resuelve contra Consul y Vault como mucho cada 5 minutos, no en cada DbContext.
+        services.AddKeyedSingleton<CadenaDeConexionEnCache>(typeof(T).FullName);
         services.AddDbContext<T>((provider, options) =>
-            options.UseSqlServer(GetConnectionString(provider, databaseName, secretName).GetAwaiter().GetResult(),
+            options.UseSqlServer(provider.GetRequiredKeyedService<CadenaDeConexionEnCache>(typeof(T).FullName)
+                    .Obtener(() => GetConnectionString(provider, databaseName, secretName)).GetAwaiter().GetResult(),
                 sql => sql.EnableRetryOnFailure(5)));
         return services;
     }

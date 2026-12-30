@@ -38,4 +38,4 @@ lista, no falla, y pasa a `activa` en el commit del paso que la construye.
 | A-idempotency-key-repetida | La misma Idempotency-Key devuelve el mismo pedido | Estación 6 §4 | 6.2 | activa |
 | A-idempotency-key-24h | Una clave reusada después de 24 h crea un pedido nuevo | Estación 6 §4 | 6.2 | activa |
 | A-tarjeta-en-notas | Una tarjeta escondida en Notes no se guarda | Estación 6 §4 | 6.2 | activa |
-| R-cadena-de-conexion-en-cache | Cada contexto pide su cadena a Consul y a Vault como mucho una vez cada 5 minutos; un fallo no se guarda y una contraseña rotada se recoge al caducar | D25, escenario C1 | Carga | pendiente |
+| R-cadena-de-conexion-en-cache | Cada contexto pide su cadena a Consul y a Vault como mucho una vez cada 5 minutos; un fallo no se guarda y una contraseña rotada se recoge al caducar | D25, escenario C1 | Carga | activa |
