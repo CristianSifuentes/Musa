@@ -102,12 +102,16 @@ if malos: falla(f"{len(malos)} reintentos no devolvieron el mismo pedido")
 # 4 · sin stock: 20 pedidos más deben rechazarse
 with ThreadPoolExecutor(10) as ex: extra = list(ex.map(pedido, range(N, N + 20)))
 aceptados = [c for _, c, _, _ in extra if 200 <= c < 300]
-print(f"  pedidos sin stock rechazados: {20 - len(aceptados)} de 20 (códigos {sorted({c for _, c, _, _ in extra})})", flush=True)
-if aceptados: falla(f"{len(aceptados)} pedidos aceptados sin stock: se vendió de más")
+# Si algún pedido inicial falló, su unidad sigue libre y un «extra» puede comprarla con todo derecho. La sobreventa es
+# vender más de N en total, no que se acepte un extra (defecto corregido tras la corrida 20261230-095328, verificado en las bases).
+vendidos = len(ids) + len(aceptados)
+print(f"  pedidos extra: {20 - len(aceptados)} rechazados y {len(aceptados)} aceptados (quedaban {N - len(ids)} unidades) · códigos {sorted({c for _, c, _, _ in extra})}", flush=True)
+if vendidos > N: falla(f"se vendieron {vendidos} con stock {N}: sobreventa")
+if len(aceptados) != min(20, N - len(ids)): falla(f"{len(aceptados)} extras aceptados, quedaban {N - len(ids)} unidades")
 c, d, _ = http("GET", f"{GW}/api/catalog/products/{pid}")
 stock_tras_venta = d.get("stock") if c == 200 else None
-print(f"  stock tras vender: {stock_tras_venta} (esperado {N - len(ids)})", flush=True)
-if stock_tras_venta != N - len(ids): falla(f"stock tras vender {stock_tras_venta}, esperado {N - len(ids)}")
+print(f"  stock tras vender: {stock_tras_venta} (esperado {N - vendidos})", flush=True)
+if stock_tras_venta != N - vendidos: falla(f"stock tras vender {stock_tras_venta}, esperado {N - vendidos}")
 
 # 5 · ciclo de vida
 orden = sorted(ids); random.shuffle(orden)
@@ -132,7 +136,7 @@ fase("completados", completar, "complete", lambda i: None, "Completed")
 fase("cancelados", cancelar, "cancel", lambda i: {"reason": "Prueba de carga"}, "Cancelled")
 
 # 6 · cada cancelación devuelve su unidad por evento: el stock debe llegar a las cancelaciones
-canceladas = sum(1 for e in esperado.values() if e == "Cancelled"); objetivo = N - len(ids) + canceladas
+canceladas = sum(1 for e in esperado.values() if e == "Cancelled"); objetivo = N - vendidos + canceladas
 lecturas_fallidas = 0
 for _ in range(120):
     c, d, _ = http("GET", f"{GW}/api/catalog/products/{pid}")
@@ -165,7 +169,7 @@ if errores_servidor: falla(f"{len(errores_servidor)} respuestas 5xx")
 json.dump({"pedidos": N, "hilos": HILOS, "producto": pid, "creados": len(ids), "segundos": round(dur, 1),
            "pedidos_por_segundo": round(N / dur, 1), "p50_ms": round(statistics.median(lat) * 1000),
            "p95_ms": p95, "umbral_p95_ms": P95_MS, "errores_servidor": len(errores_servidor), "muestra_errores_servidor": errores_servidor[:5], "primer_error_completo": primer_error.get("traza"), "fallas": fallas[:20], "reintentos_misma_clave": len(rep),
-           "rechazados_sin_stock": 20 - len(aceptados), "estados": cuenta, "stock_final": stock, "stock_esperado": objetivo,
+           "rechazados_sin_stock": 20 - len(aceptados), "extras_aceptados": len(aceptados), "vendidos": vendidos, "estados": cuenta, "stock_final": stock, "stock_esperado": objetivo,
            "fallas_http": len(fallas)}, open(os.environ["RESUMEN"], "w"))
 sys.exit(1 if fallas else 0)
 PY
