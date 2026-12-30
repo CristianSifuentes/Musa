@@ -178,11 +178,21 @@ public class ServicioDeReservas(CatalogDb db, ISerializer serializer, IOptions<R
         await db.ReservationLines.AsNoTracking().Where(l => l.OrderId == r.OrderId).OrderBy(l => l.ProductId)
             .Select(l => new LineaReservada(l.ProductId, l.Quantity, l.UnitPrice)).ToListAsync());
 
+    private Task<(int anterior, int nuevo, decimal precio)?> Mover(IDbContextTransaction transaccion, int productId, int delta,
+        bool soloActivos = true) => MovimientoDeStock.Mover(db, transaccion, productId, delta, soloActivos);
+}
+
+/// <summary>
+/// El ÚNICO sitio que cambia el stock: lo usan las reservas y el ajuste manual (D32, R-ajuste-atomico). La suma la hace la
+/// base dentro del UPDATE; leer, sumar en memoria y escribir el total perdía los cambios que entraban en medio.
+/// </summary>
+public static class MovimientoDeStock
+{
     /// <summary>
     /// Mueve el stock de un producto en la transacción en curso, con un UPDATE condicional (nunca negativo). Devuelve stock
     /// anterior, nuevo y precio del día, o null si no se pudo (sin stock suficiente, o retirado al reservar).
     /// </summary>
-    private async Task<(int anterior, int nuevo, decimal precio)?> Mover(IDbContextTransaction transaccion, int productId, int delta,
+    public static async Task<(int anterior, int nuevo, decimal precio)?> Mover(CatalogDb db, IDbContextTransaction transaccion, int productId, int delta,
         bool soloActivos = true)
     {
         DbConnection conexion = db.Database.GetDbConnection();

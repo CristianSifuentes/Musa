@@ -45,3 +45,4 @@ lista, no falla, y pasa a `activa` en el commit del paso que la construye.
 | R-datos-de-tipo | Un tipo de cliente tiene nombre (≤ 30) y descripción opcional (≤ 255) | Esquema de SQLDeep | Musa Web 1 | activa |
 | R-reactivado-se-vende | Un producto reactivado vuelve a poder pedirse cuando su evento llega a Sales | D28 | Musa Web 1 | activa |
 | R-motivo-visible | Un pedido cancelado o fallido devuelve su motivo | Musa Web, estación 2 | Musa Web 1 | activa |
+| R-ajuste-atomico | Los ajustes de stock simultáneos se suman todos, no pisan las reservas y nunca dejan un negativo | D32, D5 | Musa Web 4 | activa |

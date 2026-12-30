@@ -75,14 +75,20 @@ public static class Escrituras
     }
 
     private static async Task<IResult> AjustarStock(int id, StockAdjustment a, CatalogDb db, ISerializer s) =>
-        await ConProducto(id, db, async p =>
+        await EnTransaccion(db, async () =>
         {
+            Task<Product?> Leer() => db.Products.AsNoTracking().SingleOrDefaultAsync(p => p.ProductId == id);
+            if (await Leer() is not { } p) return Results.Problem(statusCode: 404, title: $"No existe el producto {id}");
             var errores = Reglas.Validar(a, p.Stock);
             if (errores.Count > 0) return Results.ValidationProblem(errores);
-            int anterior = p.Stock;
-            p.Stock += a.Delta;
-            db.Outbox.Add(Mensaje(new StockChanged(p.ProductId, anterior, p.Stock, "Adjustment", null), s));
+
+            // D32: lo leído arriba solo sirve para explicar un error. La suma, y que no quede negativa, las decide la base.
+            if (await MovimientoDeStock.Mover(db, db.Database.CurrentTransaction!, id, a.Delta, soloActivos: false) is not { } m)
+                return Results.ValidationProblem(Reglas.Validar(a, (await Leer())!.Stock) is { Count: > 0 } ahora
+                    ? ahora : new() { ["Delta"] = ["El stock cambió a la vez: vuelve a intentarlo."] });
+            db.Outbox.Add(Mensaje(new StockChanged(id, m.anterior, m.nuevo, "Adjustment", null), s));
             await db.SaveChangesAsync();
+            (p.Stock, p.Price) = (m.nuevo, m.precio);
             return Results.Ok(p);
         });
 

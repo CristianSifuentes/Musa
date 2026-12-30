@@ -62,4 +62,39 @@ public class TestReservasEnVivo
         Assert.Equal(HttpStatusCode.NoContent, (await Http.DeleteAsync($"/api/catalog/reservations/{pedido}")).StatusCode);
         Assert.Equal(3, await Stock(id));   // liberar dos veces devuelve el stock una sola vez
     }
+
+    private static Task<HttpResponseMessage> Ajustar(int id, int delta) =>
+        Http.PutAsJsonAsync($"/api/catalog/products/{id}/stock", new { delta, reason = "Prueba" });
+
+    [Fact]
+    public async Task R_ajuste_atomico_cien_ajustes_a_la_vez_suman_cien()
+    {
+        int id = await Producto(stock: 0);
+        HttpResponseMessage[] r = await Task.WhenAll(Enumerable.Range(0, 100).Select(_ => Ajustar(id, 1)));
+        Assert.All(r, x => Assert.Equal(HttpStatusCode.OK, x.StatusCode));
+        Assert.Equal(100, await Stock(id));
+    }
+
+    [Fact]
+    public async Task R_ajuste_atomico_ajustar_mientras_se_reserva_no_pierde_ni_inventa_unidades()
+    {
+        int id = await Producto(stock: 50), primero = OrderIdNuevo();
+        var reservas = Enumerable.Range(0, 50).Select(i => Reservar(primero + i, (id, 1))).ToList();
+        var ajustes = Enumerable.Range(0, 50).Select(_ => Ajustar(id, 1)).ToList();
+        await Task.WhenAll(ajustes);
+        int reservadas = (await Task.WhenAll(reservas)).Count(x => x.StatusCode == HttpStatusCode.Created);
+        Assert.All(ajustes, x => Assert.Equal(HttpStatusCode.OK, x.Result.StatusCode));
+        Assert.Equal(50 + 50 - reservadas, await Stock(id));
+        await Task.WhenAll(Enumerable.Range(0, 50).Select(i => Http.DeleteAsync($"/api/catalog/reservations/{primero + i}")));
+    }
+
+    [Fact]
+    public async Task R_ajuste_atomico_restar_a_la_vez_nunca_deja_el_stock_negativo()
+    {
+        int id = await Producto(stock: 10);
+        HttpResponseMessage[] r = await Task.WhenAll(Enumerable.Range(0, 30).Select(_ => Ajustar(id, -1)));
+        Assert.Equal(10, r.Count(x => x.StatusCode == HttpStatusCode.OK));
+        Assert.Equal(20, r.Count(x => x.StatusCode == HttpStatusCode.BadRequest));
+        Assert.Equal(0, await Stock(id));
+    }
 }
