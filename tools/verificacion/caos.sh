@@ -60,7 +60,10 @@ sano() { [ "$(curl -sk -o /dev/null -w '%{http_code}' --max-time 5 "$1/health")"
 # Un producto propio con stock para los pedidos de Sales (el stock de SQLDeep es historia), ya en la copia de Sales.
 producto_venta=$(curl -sk -X POST https://localhost:60330/api/catalog/products -H 'Content-Type: application/json' \
   -d "{\"productCode\":\"CZV-$marca\",\"name\":\"Caos ventas\",\"categoryId\":1,\"price\":1,\"stock\":1000}" | python3 -I -c 'import json,sys;print(json.load(sys.stdin)["productId"])')
-for _ in $(seq 1 20); do [ "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost:60350/api/sales/copies/products/$producto_venta)" = 200 ] && break; sleep 1; done
+copia=0; for _ in $(seq 1 90); do [ "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost:60350/api/sales/copies/products/$producto_venta)" = 200 ] && { copia=1; break; }; sleep 1; done
+# Si la copia no llega en 90 s, la cola sales-copies no tiene quien la consuma: es una falla, y se dice cuál (antes se
+# seguía en silencio y los pedidos de Sales fallaban todos, sin explicar por qué).
+[ "$copia" = 1 ] || { echo "  FALLA  el producto $producto_venta no llegó a la copia de Sales en 90 s (¿sales-copies sin consumer?)"; fallas=$((fallas+1)); }
 echo "== Fase A · RabbitMQ caído a mitad de $((2*N)) operaciones"
 for i in $(seq 1 "$N"); do
   [ "$i" -eq $((N/2+1)) ] && { docker stop rabbitmq >/dev/null; echo "  RabbitMQ apagado tras $((i-1)) productos y pedidos"; }
@@ -99,10 +102,10 @@ pendientes_outbox() {
 inicio=$(date +%s)
 while :; do
   faltan=0
-  for p in "${productos[@]}"; do [ "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost:60321/product/$p)" = 200 ] || faltan=$((faltan+1)); done
+  for p in ${productos[@]+"${productos[@]}"}; do [ "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost:60321/product/$p)" = 200 ] || faltan=$((faltan+1)); done
   cat "$LOG_ORDERS.antes-caos" "$LOG_ORDERS" > "$LOG_ORDERS.caos" 2>/dev/null
-  for o in "${pedidos[@]}"; do grep -q "Order $o created" "$LOG_ORDERS.caos" || faltan=$((faltan+1)); done
-  for v in "${ventas[@]}"; do [ "$(sql_catalogo "SELECT Status FROM dbo.Reservations WHERE OrderId = $v")" = Confirmed ] || faltan=$((faltan+1)); done
+  for o in ${pedidos[@]+"${pedidos[@]}"}; do grep -q "Order $o created" "$LOG_ORDERS.caos" || faltan=$((faltan+1)); done
+  for v in ${ventas[@]+"${ventas[@]}"}; do [ "$(sql_catalogo "SELECT Status FROM dbo.Reservations WHERE OrderId = $v")" = Confirmed ] || faltan=$((faltan+1)); done
   [ "$faltan" -eq 0 ] && [ "$(pendientes_outbox)" = "0" ] && break
   [ $(( $(date +%s) - inicio )) -ge $ESPERA_MAXIMA ] && break
   sleep 3
@@ -114,23 +117,23 @@ DETALLE=$(mktemp)   # cada pérdida o duplicado, con su id, para la evidencia
 perdido()   { echo "  PERDIDO  $1";  echo "PERDIDO $1"  >> "$DETALLE"; }
 duplicado() { echo "  DUPLICADO $1"; echo "DUPLICADO $1" >> "$DETALLE"; }
 perdidos=0; duplicados=0
-for p in "${productos[@]}"; do
+for p in ${productos[@]+"${productos[@]}"}; do
   [ "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost:60321/product/$p)" = 200 ] || { perdidos=$((perdidos+1)); perdido "producto $p"; }
 done
-for c in "${catalogo[@]}"; do
+for c in ${catalogo[@]+"${catalogo[@]}"}; do
   [ "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost:60330/api/catalog/products/$c)" = 200 ] || { perdidos=$((perdidos+1)); perdido "producto de Catalog $c"; }
   n=$(sql_catalogo "SELECT COUNT(*) FROM dbo.Outbox WHERE RoutingKey = 'ProductCreated.v1' AND PublishedUtc IS NOT NULL AND JSON_VALUE(Payload, '\$.Content.ProductId') = $c")
   [ "$n" = 1 ] || { perdidos=$((perdidos+1)); perdido "evento ProductCreated de $c (publicados: $n)"; }
 done
-for v in "${ventas[@]}"; do   # el OrderCreated llegó a Catalog exactamente una vez: su reserva quedó confirmada
+for v in ${ventas[@]+"${ventas[@]}"}; do   # el OrderCreated llegó a Catalog exactamente una vez: su reserva quedó confirmada
   e=$(sql_catalogo "SELECT Status FROM dbo.Reservations WHERE OrderId = $v")
   [ "$e" = Confirmed ] || { perdidos=$((perdidos+1)); perdido "OrderCreated del pedido de Sales $v (reserva: $e)"; }
 done
-for c in "${clientes[@]}"; do
+for c in ${clientes[@]+"${clientes[@]}"}; do
   n=$(sql_base musa_customers "SELECT COUNT(*) FROM dbo.Outbox WHERE RoutingKey = 'CustomerRegistered.v1' AND PublishedUtc IS NOT NULL AND JSON_VALUE(Payload, '\$.Content.CustomerId') = $c")
   [ "$n" = 1 ] || { perdidos=$((perdidos+1)); perdido "evento CustomerRegistered de $c (publicados: $n)"; }
 done
-for o in "${pedidos[@]}"; do
+for o in ${pedidos[@]+"${pedidos[@]}"}; do
   n=$(grep -c "Order $o created" "$LOG_ORDERS.caos")
   [ "$n" -eq 0 ] && { perdidos=$((perdidos+1)); perdido "pedido $o"; }
   [ "$n" -gt 1 ] && { duplicados=$((duplicados+1)); duplicado "pedido $o ($n veces)"; }
