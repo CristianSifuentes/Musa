@@ -1,0 +1,19 @@
+{
+  "contrato": "CustomerTypeReactivated.integracion.v1",
+  "origen": "musa.customers · CustomerTypeReactivated.v1",
+  "type": "Musa.Shared.Communication.Messages.IntegrationMessage`1[[Musa.Contracts.Customers.CustomerTypeReactivated, Musa.Contracts.Customers, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]], Musa.Shared.Communication, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+  "nota": "Tomado del outbox (lo que el relevo publicó) el 30/12/2026, Musa Web fase 1. Datos de prueba, sin datos personales ni de pago.",
+  "cuerpo": {
+    "Content": {
+      "CustomerTypeId": 1001
+    },
+    "Metadata": {
+      "CorrelationId": "22a20fa3-2d2a-4e48-8034-b1949e6ad183",
+      "CreatedUtc": "2026-12-30T20:50:56.90191Z",
+      "Traceparent": "00-2f2ae2764f47f85684e2cc645815d8a4-b4a0d42ed9a90f03-03"
+    },
+    "MessageIdentifier": "39a5916b-e5ef-4747-8b51-71fa4505aa0b",
+    "Name": "CustomerTypeReactivated",
+    "Version": 1
+  }
+}

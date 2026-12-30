@@ -1,6 +1,7 @@
 using Musa.Services.Customers;
 using Musa.Services.Customers.Customers;
 using Musa.Services.Customers.Organization;
+using Musa.Shared.Setup.API;
 using Xunit;
 
 namespace Musa.Tests.Services.Customers;
@@ -60,6 +61,31 @@ public class TestReglas
         Forma.NoRetirado(errores, "CountryId", "El país", 5, anterior, activo);
         Assert.Equal(valido, !errores.ContainsKey("CountryId"));
     }
+
+    [Theory]
+    [InlineData(null, null, true)]
+    [InlineData(1, 100, true)]
+    [InlineData(0, 20, false)]
+    [InlineData(1, 0, false)]
+    [InlineData(1, 101, false)]
+    [InlineData(int.MaxValue, 100, false)]   // el salto no cabe en un entero: 400, no un 500
+    public void R_lista_paginada_respeta_los_limites(int? page, int? pageSize, bool valido) =>
+        Assert.Equal(valido, Paginado.De(page, pageSize).Validar().Count == 0);
+
+    [Fact]
+    public void R_lista_paginada_la_primera_pagina_no_salta_nada_y_la_tercera_salta_dos()
+    {
+        Assert.Equal((1, 20, 0), (Paginado.De(null, null).Page, Paginado.De(null, null).PageSize, Paginado.De(null, null).Saltar));
+        Assert.Equal(50, Paginado.De(3, 25).Saltar);
+    }
+
+    [Theory]
+    [InlineData("Mayorista", 0, true)]
+    [InlineData(" ", 0, false)]
+    [InlineData("Un nombre de más de treinta letras", 0, false)]
+    [InlineData("Mayorista", 256, false)]
+    public void R_datos_de_tipo_nombre_obligatorio_y_largos_de_la_base(string nombre, int largoDescripcion, bool valido) =>
+        Assert.Equal(valido, ReglasDeTipos.Validar(new CustomerTypeInput(nombre, new string('x', largoDescripcion))).Count == 0);
 
     [Fact]
     public void R_datos_de_empleado_la_fecha_de_ingreso_no_es_futura()

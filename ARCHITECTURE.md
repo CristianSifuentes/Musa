@@ -24,7 +24,7 @@ Un estilo mixto, el más simple coherente con el objetivo:
 |---|---|---|---|---|
 | Catálogo | `Services/Catalog` (D22, paso 4; convive con `Services/Products` hasta que Sales use Catalog) | Categorías + Productos (escritura relacional, vista Mongo) | `musa_catalog` + Mongo | `ProductCreated`, `ProductUpdated`, `PriceChanged`, `StockChanged`, `ProductRetired`, `CategoryCreated` |
 | Ventas | `Services/Orders` (event store en Mongo) | Pedidos de Musa con saga, estados validados y proyección relacional | event store Mongo + `musa_sales` (proyección) | `OrderCreated`, `OrderPaid`, `OrderDispatched`, `OrderCompleted`, `OrderCancelled`, `OrderFailed` (contratos de integración; el event store guarda sus propios `OrderCreated` v1 y v2) |
-| Clientes | `Services/Customers` (paso 5) | Tipos de cliente + clientes; comparte proceso con Organización (D20) | `musa_customers` | `CustomerRegistered`, `CustomerUpdated`, `CustomerTypeCreated` |
+| Clientes | `Services/Customers` (paso 5) | Tipos de cliente + clientes; comparte proceso con Organización (D20) | `musa_customers` | `CustomerRegistered`, `CustomerUpdated`, `CustomerTypeCreated`, `CustomerTypeUpdated`, `CustomerTypeRetired`, `CustomerTypeReactivated` |
 | Organización | `Services/Customers` (paso 5) | Países, sucursales y empleados; comparte proceso con Clientes (D20) | `musa_organization` | `CountryCreated`, `CountryUpdated`, `CountryRetired`, `CountryReactivated`, `BranchOpened`, `BranchUpdated`, `EmployeeHired`, `EmployeeUpdated` |
 | Notificaciones | `Services/Emails` (stub) | Recibos y avisos a partir de los eventos de Ventas | inbox propio | — |
 | Reportes | — | Proyección de las 9 tablas, solo lectura | `musa_reportes` | — |

@@ -41,3 +41,5 @@ lista, no falla, y pasa a `activa` en el commit del paso que la construye.
 | R-cadena-de-conexion-en-cache | Cada contexto (SQL Server, MySQL y MongoDB) pide su cadena a Consul y a Vault como mucho una vez cada 5 minutos por proceso; un fallo no se guarda y una contraseña rotada se recoge al caducar | D25, D26, escenario C1 | Carga | activa |
 | R-reserva-liberada-al-rendirse | Si Sales se rinde al reservar (sin respuesta o 5xx de Catalog), pide liberar la reserva antes de responder 503; con 409 o 400 no libera nada | D27, escenario C1 | Carga | activa |
 | R-maestro-retirado | Lo retirado no se acepta en un alta ni al cambiar la referencia; lo que ya lo usaba sigue siendo válido. Retirar no borra y se puede deshacer | D28, escenario W3 | Musa Web 1 | activa |
+| R-lista-paginada | Una lista paginada respeta el máximo de 100, su total es exacto y recorrer sus páginas no repite ni salta filas | D30 | Musa Web 1 | activa |
+| R-datos-de-tipo | Un tipo de cliente tiene nombre (≤ 30) y descripción opcional (≤ 255) | Esquema de SQLDeep | Musa Web 1 | activa |

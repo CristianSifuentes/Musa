@@ -106,6 +106,74 @@ public class TestEnVivo
         await Http.PostAsync($"/api/organization/countries/{pais}/retire", null);   // no deja un país de prueba activo
     }
 
+    [Fact]
+    public async Task R_lista_paginada_recorrer_los_clientes_no_repite_ni_salta_y_el_total_es_exacto()
+    {
+        var ids = new List<int>();
+        int total = 0;
+        for (int page = 1; page == 1 || ids.Count < total; page++)
+        {
+            JsonElement p = await Http.GetFromJsonAsync<JsonElement>($"/api/customers/customers?page={page}&pageSize=40&isActive=true&countryId=1");
+            total = p.GetProperty("total").GetInt32();
+            var estos = p.GetProperty("items").EnumerateArray().ToList();
+            if (estos.Count == 0) break;
+            Assert.True(estos.Count <= 40);
+            Assert.All(estos, c => Assert.Equal((1, true), (c.GetProperty("countryId").GetInt32(), c.GetProperty("isActive").GetBoolean())));
+            ids.AddRange(estos.Select(c => c.GetProperty("customerId").GetInt32()));
+        }
+        Assert.NotEmpty(ids);
+        Assert.Equal(total, ids.Count);
+        Assert.Equal(ids.Distinct().Order(), ids);
+    }
+
+    [Theory]
+    [InlineData("pageSize=101")]
+    [InlineData("page=0")]
+    [InlineData("page=2147483647&pageSize=100")]
+    [InlineData("page=abc")]
+    public async Task R_lista_paginada_fuera_de_rango_es_400(string consulta) =>
+        Assert.Equal(HttpStatusCode.BadRequest, (await Http.GetAsync($"/api/customers/customers?{consulta}")).StatusCode);
+
+    [Fact]
+    public async Task R_lista_paginada_busca_por_nombre_completo_y_por_email_y_trata_los_comodines_como_texto()
+    {
+        string marca = Guid.NewGuid().ToString("N")[..12];
+        object cliente = new { firstName = "E2E", lastName = marca, email = $"e2e.{marca}@musa.test", countryId = 1, city = "Lima", customerTypeId = 1, isActive = false };
+        Assert.Equal(HttpStatusCode.Created, (await Http.PostAsJsonAsync("/api/customers/customers", cliente)).StatusCode);
+        async Task<int> Cuantos(string texto) => (await Http.GetFromJsonAsync<JsonElement>(
+            $"/api/customers/customers?search={Uri.EscapeDataString(texto)}")).GetProperty("total").GetInt32();
+        Assert.Equal(1, await Cuantos($"E2E {marca}"));
+        Assert.Equal(1, await Cuantos($"e2e.{marca}@"));
+        Assert.Equal(0, await Cuantos($"%{marca}%"));
+    }
+
+    [Fact]
+    public async Task R_maestro_retirado_un_tipo_de_cliente_se_crea_se_edita_se_retira_y_se_reactiva()
+    {
+        const string tipos = "/api/customers/customer-types";
+        var alta = await Http.PostAsJsonAsync(tipos, new { name = "E2E-Tipo", description = "Prueba" });
+        Assert.Equal(HttpStatusCode.Created, alta.StatusCode);
+        int tipo = (await alta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("customerTypeId").GetInt32();
+        var editado = await Http.PutAsJsonAsync($"{tipos}/{tipo}", new { name = "E2E-Tipo editado" });
+        Assert.Equal("E2E-Tipo editado", (await editado.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("name").GetString());
+
+        object Cliente(string email, string ciudad = "Lima") => new { firstName = "E2E", lastName = "Prueba", email, countryId = 1, city = ciudad, customerTypeId = tipo, isActive = false };
+        string suEmail = $"e2e.{Guid.NewGuid():N}@musa.test";
+        var cliente = await Http.PostAsJsonAsync("/api/customers/customers", Cliente(suEmail));
+        int id = (await cliente.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("customerId").GetInt32();
+
+        for (int i = 0; i < 2; i++) Assert.Equal(HttpStatusCode.OK, (await Http.PostAsync($"{tipos}/{tipo}/retire", null)).StatusCode);
+        var rechazado = await Http.PostAsJsonAsync("/api/customers/customers", Cliente($"e2e.{Guid.NewGuid():N}@musa.test"));
+        Assert.Equal(HttpStatusCode.BadRequest, rechazado.StatusCode);
+        Assert.True((await rechazado.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors").TryGetProperty("CustomerTypeId", out _));
+        Assert.Equal(HttpStatusCode.OK, (await Http.PutAsJsonAsync($"/api/customers/customers/{id}", Cliente(suEmail, "Cusco"))).StatusCode);
+
+        Assert.Equal(HttpStatusCode.OK, (await Http.PostAsync($"{tipos}/{tipo}/reactivate", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await Http.PostAsJsonAsync("/api/customers/customers", Cliente($"e2e.{Guid.NewGuid():N}@musa.test"))).StatusCode);
+        await Http.PostAsync($"{tipos}/{tipo}/retire", null);   // no deja un tipo de prueba activo
+        Assert.Equal(HttpStatusCode.NotFound, (await Http.PutAsJsonAsync($"{tipos}/999999", new { name = "X" })).StatusCode);
+    }
+
     /// <summary>Un país nuevo con un código libre: hay 676 posibles y otras corridas ya usaron algunos.</summary>
     private static async Task<int> PaisNuevo()
     {

@@ -20,7 +20,7 @@ TABLAS=(
   "musa_organization|Countries|CountryId||Paises|PaisID|CountryId, CountryCode, Name, Continent"   # + IsActive (D28)
   "musa_organization|Branches|BranchId||Sucursales|SucursalID"
   "musa_organization|Employees|EmployeeId||Empleados|EmpleadoID"
-  "musa_customers|CustomerTypes|CustomerTypeId||TiposCliente|TipoClienteID"
+  "musa_customers|CustomerTypes|CustomerTypeId||TiposCliente|TipoClienteID|CustomerTypeId, Name, Description"   # + IsActive (D28)
   "musa_customers|Customers|CustomerId||Clientes|ClienteID"
   "musa_catalog|Categories|CategoryId||Categorias|CategoriaID"
   "musa_catalog|Products|ProductId||Productos|ProductoID"

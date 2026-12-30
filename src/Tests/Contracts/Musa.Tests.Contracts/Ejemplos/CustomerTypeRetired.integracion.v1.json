@@ -1,0 +1,19 @@
+{
+  "contrato": "CustomerTypeRetired.integracion.v1",
+  "origen": "musa.customers · CustomerTypeRetired.v1",
+  "type": "Musa.Shared.Communication.Messages.IntegrationMessage`1[[Musa.Contracts.Customers.CustomerTypeRetired, Musa.Contracts.Customers, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]], Musa.Shared.Communication, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+  "nota": "Tomado del outbox (lo que el relevo publicó) el 30/12/2026, Musa Web fase 1. Datos de prueba, sin datos personales ni de pago.",
+  "cuerpo": {
+    "Content": {
+      "CustomerTypeId": 1001
+    },
+    "Metadata": {
+      "CorrelationId": "b0eb7ab8-1b72-4da1-8e59-43e2f337d205",
+      "CreatedUtc": "2026-12-30T20:50:56.921768Z",
+      "Traceparent": "00-8aba33eb138a0b9b94a2c42d465e76d9-7fe6eb0e67b37ab2-03"
+    },
+    "MessageIdentifier": "0cee1742-aeb1-4728-80a0-ecdda129e4f4",
+    "Name": "CustomerTypeRetired",
+    "Version": 1
+  }
+}

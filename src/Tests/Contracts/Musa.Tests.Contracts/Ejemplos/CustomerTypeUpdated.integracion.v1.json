@@ -1,0 +1,21 @@
+{
+  "contrato": "CustomerTypeUpdated.integracion.v1",
+  "origen": "musa.customers · CustomerTypeUpdated.v1",
+  "type": "Musa.Shared.Communication.Messages.IntegrationMessage`1[[Musa.Contracts.Customers.CustomerTypeUpdated, Musa.Contracts.Customers, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]], Musa.Shared.Communication, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+  "nota": "Tomado del outbox (lo que el relevo publicó) el 30/12/2026, Musa Web fase 1. Datos de prueba, sin datos personales ni de pago.",
+  "cuerpo": {
+    "Content": {
+      "CustomerTypeId": 1001,
+      "Name": "E2E-Tipo editado",
+      "Description": null
+    },
+    "Metadata": {
+      "CorrelationId": "1d2b9cd2-7e52-4aa2-ad50-2102179bdabb",
+      "CreatedUtc": "2026-12-30T20:50:56.768561Z",
+      "Traceparent": "00-812ab471ad9123c2f12e67ef2dc1bdcf-a3509d7f1f70fed3-03"
+    },
+    "MessageIdentifier": "12b00893-76a6-4d82-8881-2058f6f8e073",
+    "Name": "CustomerTypeUpdated",
+    "Version": 1
+  }
+}

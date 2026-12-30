@@ -70,7 +70,8 @@ Cada contexto publica en su exchange `musa.<context>` (tipo *topic*), con la cla
 | Organization | `CountryRetired`, `CountryReactivated` *(Musa Web, D28)* | `CountryId` | Customers (copia) |
 | | `BranchOpened`, `BranchUpdated` | `BranchId`, `Name`, `City`, `CountryId`, `Address`, `IsActive` | Sales (copia), Reportes |
 | | `EmployeeHired`, `EmployeeUpdated` | `EmployeeId`, `FirstName`, `LastName`, `Email`, `BranchId`, `HireDate`, `JobTitle`, `IsActive` | Sales (copia), Reportes |
-| Customers | `CustomerTypeCreated` | `CustomerTypeId`, `Name`, `Description?` | Reportes |
+| Customers | `CustomerTypeCreated`, `CustomerTypeUpdated` *(Musa Web)* | `CustomerTypeId`, `Name`, `Description?` | Reportes |
+| | `CustomerTypeRetired`, `CustomerTypeReactivated` *(Musa Web, D28)* | `CustomerTypeId` | Nadie todavía |
 | | `CustomerRegistered`, `CustomerUpdated` | `CustomerId`, `FirstName`, `LastName`, `Email`, `Phone?`, `CountryId`, `City`, `CustomerTypeId`, `RegisteredOn`, `IsActive` | Sales (copia), Notifications, Reportes |
 | Catalog | `CategoryCreated` | `CategoryId`, `Name`, `Description?` | Reportes |
 | | `ProductCreated` | `ProductId`, `ProductCode`, `Name`, `CategoryId`, `Price`, `Stock`, `Description?`, `IsActive` (la foto inicial) | Sales (copia), Reportes |
@@ -112,7 +113,7 @@ El `AggregateId` (Guid) de un pedido v2 se deriva de su `OrderId` (D8); los pedi
 |---|---|---|
 | Catalog | `GET /api/catalog/products`, `/products/{id}`, `/categories` | `POST`/`PUT /api/catalog/products`, `PUT …/{id}/price`, `PUT …/{id}/stock` (ajuste con motivo), `POST …/{id}/retire`, `POST /api/catalog/categories` |
 | Sales | `GET /api/sales/orders/{id}` | `POST /api/sales/orders` (con la cabecera `Idempotency-Key`), `POST …/{id}/pay`, `…/dispatch` (cuerpo `{ TrackingNumber }`, obligatorio), `…/complete`, `…/cancel` |
-| Customers | `GET /api/customers/customers/{id}`, `/customer-types` | `POST`/`PUT /api/customers/customers` |
+| Customers | `GET /api/customers/customers` (paginada, D30), `/customers/{id}`, `/customer-types` | `POST`/`PUT` de `/customers` y `/customer-types`; `POST …/customer-types/{id}/retire` y `…/reactivate` (D28) |
 | Organization | `GET /api/organization/countries`, `/branches`, `/employees` | `POST`/`PUT` de cada uno; `POST …/countries/{id}/retire` y `…/reactivate` (D28) |
 | Reports | `GET /api/reports/…` por el gateway privado | Ninguna |
 
