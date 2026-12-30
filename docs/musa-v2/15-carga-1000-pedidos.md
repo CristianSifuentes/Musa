@@ -34,6 +34,7 @@ Seis partes (plan v5, anexo Q.2): **quién** lo provoca, **qué** ocurre, **en q
 | La mensajería queda limpia | 0 pendientes en los outbox y 0 en las colas de muertos | Entrega confiable (D6) |
 | **Ningún error de servidor** | **0 respuestas 5xx** en cualquier llamada, también en las lecturas | Disponibilidad |
 | Tiempo de respuesta al crear | **p95 < 2 s** (decisor, 30/12/2026) | Rendimiento |
+| **Peticiones a Vault por corrida** | **≤ 100** (añadido el 30/12/2026 con D26, antes de medirlo con `carga.sh`) | Disponibilidad (una dependencia que no debe estar en cada petición) |
 | Contrapeso | `memoria.sh` y `verificar.sh` siguen en verde después | Lo demás no empeora |
 
 Lo que se decide empeorar: nada todavía. Si un umbral no se cumple, se corrige la causa con un solo cambio y se repite todo; nunca se ajusta el umbral para que pase.
@@ -99,6 +100,10 @@ Antes de esta tabla hubo una corrida exploratoria, sin el escenario escrito, que
 - **Peticiones a Vault: de unas 14 000 a unas 2 820 por corrida.** No bajan a casi cero porque hay **una segunda fuente del mismo patrón**: `MongoDbConnectionProvider` está registrado como *Scoped* y lee el secreto de MongoDB en cada scope (Sales guarda ahí sus eventos). Todas las lecturas que quedan son `read_secret`. No se corrigió aquí: entra como propuesta (D26, abajo).
 - **El p95 no se sostiene**: una de tres corridas lo rompe (2 023 ms frente a 2 000), y antes de D25 osciló entre 668 y 1 457 ms. La variación entre corridas en la misma Mac es grande y su causa no está diagnosticada. El umbral **no** se mueve: lo decide el decisor.
 - **Contrapeso**: [`verificar.sh`](../../tools/verificacion/evidencia/20261230-100811-verificar.json) todo en verde, con 149/149 pruebas, 30/30 reglas y el núcleo en 1 855 de 3 072 MiB.
+
+### 6 · D26: la segunda fuente, diagnosticada antes de tocarla
+
+Las ≈ 2 820 peticiones que quedaban con D25 coinciden **exactamente** con las llamadas a Sales de una corrida: 1000 pedidos, 100 reintentos, 20 extras, 300 pagos, 100 despachos, 100 completados, 200 cancelaciones y 1000 lecturas suman 2 820 (las corridas dieron 2 820, 2 824 y 2 821; el resto son chequeos de salud). En el código: `MongoEventStoreManager` es *Transient* y crea su `MongoClient` desde `MongoDbConnectionProvider`, que es *Scoped* y lee el secreto de MongoDB en Vault. Una petición a Sales, una lectura de Vault. Decisión: [D26](04-decisiones.md). Umbral nuevo del escenario, fijado antes de medir: ≤ 100 peticiones a Vault por corrida.
 
 ### Propuestas que quedan para el decisor
 

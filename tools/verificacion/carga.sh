@@ -11,11 +11,12 @@
 #      Cada cancelación devuelve su unidad a Catalog por evento (OrderCancelled): el stock final debe ser igual a las cancelaciones.
 #   5. Cada pedido quedó en el estado esperado, los outbox están vacíos y no hay nada en las colas de muertos.
 #   6. Ninguna llamada, tampoco una lectura, recibe un error de servidor (5xx), y el p95 al crear es menor que P95_MS (2000).
+#   7. Vault recibe como mucho VAULT_MAX (100) peticiones en toda la corrida (D25, D26): no está en el camino de cada petición.
 # Es el escenario C1 de docs/musa-v2/15-carga-1000-pedidos.md: sus umbrales se fijaron antes de medir.
 # Deja un archivo de evidencia en tools/verificacion/evidencia/.
 set -u
 cd "$(dirname "$0")/../.."
-N=${1:-1000}; HILOS=${2:-25}; P95_MS=${P95_MS:-2000}
+N=${1:-1000}; HILOS=${2:-25}; P95_MS=${P95_MS:-2000}; VAULT_MAX=${VAULT_MAX:-100}
 GW=https://localhost:7283
 sql_base() { docker exec musa-v2-sqlserver bash -c "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"\$MSSQL_SA_PASSWORD\" -d $1 -h -1 -W -Q \"SET NOCOUNT ON; $2\"" 2>/dev/null | head -1 | tr -d ' \r'; }
 pendientes_outbox() {
@@ -34,6 +35,8 @@ for p in 7283 60330 60350; do
   [ "$(curl -sk -o /dev/null -w '%{http_code}' --max-time 5 https://localhost:$p/health)" = 200 ] || { echo "El puerto $p no responde: levanta el sistema con tools/verificacion/levantar.sh"; exit 2; }
 done
 
+vault_peticiones() { docker exec vault sh -c 'wget -qO- --header "X-Vault-Token: $VAULT_TOKEN" "http://127.0.0.1:8200/v1/sys/metrics?format=prometheus"' 2>/dev/null | sed -n 's/^vault_core_handle_request_count //p'; }
+vault_antes=$(vault_peticiones)
 RESUMEN=$(mktemp)
 N=$N HILOS=$HILOS GW=$GW P95_MS=$P95_MS RESUMEN=$RESUMEN python3 -I - <<'PY'
 import json, os, random, ssl, statistics, sys, threading, time, urllib.request, urllib.error
@@ -181,10 +184,14 @@ for _ in $(seq 1 60); do [ "$(pendientes_outbox)" = 0 ] && break; sleep 1; done
 outbox=$(pendientes_outbox)
 muertos=$(tools/operacion/cola-muertos.sh listar | sed -n 's/^Total en colas de muertos: //p')
 echo "  pendientes en outbox: $outbox · en colas de muertos: ${muertos:-?}"
+vault_despues=$(vault_peticiones); vault=$(( ${vault_despues:-0} - ${vault_antes:-0} ))
+[ -n "$vault_antes" ] && [ -n "$vault_despues" ] || vault=-1
+echo "== Vault: $vault peticiones durante la corrida (umbral $VAULT_MAX)"
 
-ok=1; [ "$py" = 0 ] && [ "$outbox" = 0 ] && [ "${muertos:-1}" = 0 ] && ok=0
+ok=1; [ "$py" = 0 ] && [ "$outbox" = 0 ] && [ "${muertos:-1}" = 0 ] && [ "$vault" -ge 0 ] && [ "$vault" -le "$VAULT_MAX" ] && ok=0
+[ "$vault" -gt "$VAULT_MAX" ] && echo "  FALLA  Vault recibió $vault peticiones, umbral $VAULT_MAX"
 source tools/verificacion/evidencia.sh
-guardar_evidencia carga "$ok" "$(python3 -I -c 'import json,sys;d=json.load(open(sys.argv[1]));d.update(outbox_pendientes=int(sys.argv[2]),colas_de_muertos=int(sys.argv[3]));print(json.dumps(d))' "$RESUMEN" "$outbox" "${muertos:-99}")"
+guardar_evidencia carga "$ok" "$(python3 -I -c 'import json,sys;d=json.load(open(sys.argv[1]));d.update(outbox_pendientes=int(sys.argv[2]),colas_de_muertos=int(sys.argv[3]),vault_peticiones=int(sys.argv[4]),umbral_vault=int(sys.argv[5]));print(json.dumps(d))' "$RESUMEN" "$outbox" "${muertos:-99}" "$vault" "$VAULT_MAX")"
 rm -f "$RESUMEN"
 [ "$ok" = 0 ] && echo "Resultado: carga OK" || echo "Resultado: FALLA"
 exit $ok
