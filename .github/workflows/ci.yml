@@ -37,7 +37,7 @@ jobs:
         with:
           fetch-depth: 0   # todo el historial
       - name: Buscar secretos nuevos (gitleaks)
-        # .github/gitleaks-baseline.json: los 22 hallazgos conocidos al 29/12/2026, todos credenciales de desarrollo de
+        # .github/gitleaks-baseline.json: los 26 hallazgos conocidos al 30/12/2026 (4 son las mismas credenciales tras el cambio de nombre a Musa), todos credenciales de desarrollo de
         # localhost (RabbitMQ, Graylog, la API key del gateway privado, que pasa a Vault antes de la nube) y un falso
         # positivo (la clave de enrutado ReservationLost.v1 en definitions.json). Cualquier otro hallazgo rompe el CI.
         run: |
