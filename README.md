@@ -53,13 +53,13 @@ Es importante saber estos conceptos ya que cada día las empresas están migrand
 
 Vamos a ver un sistema distribuido con múltiples características, como pueden ser patrón consumer/publisher, sagas, service discovery, Eventual consistency, etc.
 
-Esta es la arquitectura planteada en el capítulo 1, marcada con lo que ya existe en esta rama (`features/flow16`):
+Esta es la arquitectura de Musa hoy (Musa v2, v1 cerrada el 30/12/2026):
 
 ![MusaDiagram](assets/diagram.png)
 
-- Las cajas con borde continuo existen en el código; las de borde discontinuo son el objetivo y todavía no existen.
-- Las flechas continuas son conexiones que ya funcionan: grises para HTTP (rutas de los gateways), ámbar para mensajes por RabbitMQ, violetas para la lectura de secretos en Vault, verdes para las consultas a Consul y rosas para el envío de logs a Graylog. Las discontinuas son conexiones planificadas.
-- Las etiquetas amarillas representan el código ya implementado; las grises indican en qué capítulo llega cada pieza.
+- Las cajas cian son los contextos de Musa construidos (Sales, Catalog, Customers + Organization); las grises, los servicios del curso que siguen vivos hasta retirarse con la decisión D24; las de borde discontinuo, lo planificado (Reportes alimentado por eventos, Notificaciones).
+- Flechas grises: HTTP por los gateways. Cian: la reserva de stock, síncrona y con compensación. Ámbar: eventos por RabbitMQ, siempre del outbox de quien publica al inbox de quien consume.
+- El detalle de cada pieza, sus decisiones y sus riesgos está en [ARCHITECTURE.md](ARCHITECTURE.md).
 - La fuente editable del diagrama es [`assets/architecture.svg`](assets/architecture.svg).
 
 Puedes encontrar el proceso de creación del sistema en [el curso de YouTube del autor original](https://www.youtube.com/playlist?list=PLesmOrW3mp4jpSbdFMtVWINJZ7OLdSASS).

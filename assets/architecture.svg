@@ -1,279 +1,228 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1090" width="1400" height="1090" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
-  <title>Musa - Arquitectura (features/flow16 · 17-Aspire-version2023)</title>
+  <title>Musa - Arquitectura (Musa v2 · v1 cerrada el 30/12/2026)</title>
   <defs>
-    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-      <path d="M0 0 L10 5 L0 10 z" fill="#64748b"/>
-    </marker>
-    <marker id="arrow-async" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-      <path d="M0 0 L10 5 L0 10 z" fill="#f59e0b"/>
-    </marker>
-    <marker id="arrow-live" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-      <path d="M0 0 L10 5 L0 10 z" fill="#9fb0c8"/>
-    </marker>
-    <marker id="arrow-discovery" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-      <path d="M0 0 L10 5 L0 10 z" fill="#34d399"/>
-    </marker>
-    <marker id="arrow-log" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-      <path d="M0 0 L10 5 L0 10 z" fill="#f472b6"/>
-    </marker>
-    <marker id="arrow-secret" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-      <path d="M0 0 L10 5 L0 10 z" fill="#c084fc"/>
-    </marker>
-    <linearGradient id="svc" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0e7490"/>
-      <stop offset="1" stop-color="#155e75"/>
-    </linearGradient>
-    <g id="db-live">
-      <path d="M0 10 v50 a100 10 0 0 0 200 0 v-50" fill="#2e1065" stroke="#c084fc" stroke-width="2"/>
-      <ellipse cx="100" cy="10" rx="100" ry="10" fill="#3b0764" stroke="#c084fc" stroke-width="2"/>
-    </g>
-    <g id="db-data">
-      <path d="M0 10 v50 a100 10 0 0 0 200 0 v-50" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2"/>
-      <ellipse cx="100" cy="10" rx="100" ry="10" fill="#075985" stroke="#38bdf8" stroke-width="2"/>
-    </g>
-    <g id="db">
-      <path d="M0 10 v50 a100 10 0 0 0 200 0 v-50" fill="#131c31" stroke="#64748b" stroke-width="2" stroke-dasharray="6 5"/>
-      <ellipse cx="100" cy="10" rx="100" ry="10" fill="#1a2438" stroke="#64748b" stroke-width="2" stroke-dasharray="6 5"/>
-    </g>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#64748b"/></marker>
+    <marker id="arrow-live" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#9fb0c8"/></marker>
+    <marker id="arrow-async" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#f59e0b"/></marker>
+    <marker id="arrow-sync" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#22d3ee"/></marker>
+    <linearGradient id="svc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0e7490"/><stop offset="1" stop-color="#155e75"/></linearGradient>
   </defs>
-
   <style>
-    .plan { fill: none; stroke: #64748b; stroke-width: 2; stroke-dasharray: 7 6; stroke-linejoin: round; marker-end: url(#arrow); }
-    .async-live { fill: none; stroke: #f59e0b; stroke-width: 2.5; stroke-linejoin: round; marker-end: url(#arrow-async); }
-    .tag-warn { fill: #f87171; }
-    .secret-live { fill: none; stroke: #c084fc; stroke-width: 2.5; stroke-linejoin: round; marker-end: url(#arrow-secret); }
-    .discovery-live { fill: none; stroke: #34d399; stroke-width: 2.5; stroke-linejoin: round; marker-end: url(#arrow-discovery); }
-    .log-live { fill: none; stroke: #f472b6; stroke-width: 2.5; stroke-linejoin: round; marker-end: url(#arrow-log); }
-    .logs { fill: #500724; stroke: #f472b6; stroke-width: 2; }
-    .registry { fill: #022c22; stroke: #34d399; stroke-width: 2; }
-    .line { fill: none; stroke: #9fb0c8; stroke-width: 2.5; stroke-linejoin: round; marker-end: url(#arrow-live); }
-    .join { fill: none; stroke: #9fb0c8; stroke-width: 2.5; stroke-linejoin: round; }
-    .plan-join { fill: none; stroke: #64748b; stroke-width: 2; stroke-dasharray: 7 6; stroke-linejoin: round; }
+    .bg { fill: #0b1120; }
+    .title { fill: #f8fafc; font-size: 24px; font-weight: 700; }
+    .subtitle { fill: #94a3b8; font-size: 16px; }
+    .legend { fill: #cbd5e1; font-size: 13px; }
+    .section { fill: #e2e8f0; font-size: 15px; font-weight: 600; }
+    .small { fill: #94a3b8; font-size: 12.5px; }
     .gateway { fill: #1a1f3d; stroke: #818cf8; stroke-width: 2; }
-    .gateway-title { fill: #e0e7ff; font-size: 18px; font-weight: 600; }
+    .gateway-title { fill: #e0e7ff; font-size: 17px; font-weight: 600; }
     .endpoint { fill: #312e81; stroke: #818cf8; stroke-width: 1.5; }
-    .endpoint-text { fill: #eef2ff; font-size: 15px; text-anchor: middle; }
+    .endpoint-text { fill: #eef2ff; font-size: 14px; text-anchor: middle; }
+    .old { fill: #1e293b; stroke: #94a3b8; stroke-width: 1.5; }
+    .old-text { fill: #cbd5e1; font-size: 13.5px; text-anchor: middle; }
     .planned { fill: none; stroke: #64748b; stroke-width: 1.5; stroke-dasharray: 6 5; }
-    .planned-text { fill: #94a3b8; font-size: 15px; text-anchor: middle; }
+    .planned-text { fill: #94a3b8; font-size: 14px; text-anchor: middle; }
     .service { fill: url(#svc); stroke: #22d3ee; stroke-width: 2; }
     .service-text { fill: #ecfeff; font-size: 17px; font-weight: 600; text-anchor: middle; }
-    .code { fill: #a5f3fc; font-size: 13px; text-anchor: middle; font-family: 'SFMono-Regular', Menlo, Consolas, monospace; }
-    .db-text { fill: #94a3b8; font-size: 15px; text-anchor: middle; }
-    .external { fill: none; stroke: #64748b; stroke-width: 2; stroke-dasharray: 6 5; }
+    .legacy { fill: #172033; stroke: #64748b; stroke-width: 1.5; }
+    .legacy-text { fill: #cbd5e1; font-size: 14.5px; font-weight: 600; text-anchor: middle; }
+    .code { fill: #a5f3fc; font-size: 12.5px; text-anchor: middle; font-family: 'SFMono-Regular', Menlo, Consolas, monospace; }
+    .code-muted { fill: #94a3b8; font-size: 12px; text-anchor: middle; font-family: 'SFMono-Regular', Menlo, Consolas, monospace; }
+    .data { fill: #0c4a6e; stroke: #38bdf8; stroke-width: 2; }
+    .data-old { fill: #131c31; stroke: #64748b; stroke-width: 1.5; }
+    .data-text { fill: #e0f2fe; font-size: 15px; font-weight: 600; text-anchor: middle; }
+    .bus { fill: #2a1a05; stroke: #f59e0b; stroke-width: 2; }
+    .bus-text { fill: #fde68a; font-size: 15px; font-weight: 600; }
+    .platform { fill: #1e1b2e; stroke: #c084fc; stroke-width: 1.5; }
+    .registry { fill: #022c22; stroke: #34d399; stroke-width: 1.5; }
     .tag { fill: #fbbf24; }
-    .tag-next { fill: #475569; }
-    .tag-text { fill: #1c1917; font-size: 12px; font-weight: 700; text-anchor: middle; }
-    .tag-next-text { fill: #e2e8f0; font-size: 12px; font-weight: 700; text-anchor: middle; }
-    .panel { fill: #131c31; stroke: #334155; stroke-width: 1.5; }
-    .card { fill: #1e293b; stroke: #475569; stroke-width: 1.5; }
-    .card-text { fill: #e2e8f0; font-size: 15px; font-weight: 600; text-anchor: middle; }
-    .card-note { fill: #cbd5e1; font-size: 13px; text-anchor: middle; }
-    .muted { fill: #94a3b8; }
-    .legend { fill: #cbd5e1; font-size: 13px; }
+    .tag-text { fill: #1f2937; font-size: 12px; font-weight: 700; text-anchor: middle; }
+    .tag-old { fill: #475569; }
+    .tag-old-text { fill: #f1f5f9; font-size: 12px; font-weight: 700; text-anchor: middle; }
+    .line { fill: none; stroke: #9fb0c8; stroke-width: 2.2; stroke-linejoin: round; marker-end: url(#arrow-live); }
+    .line-old { fill: none; stroke: #64748b; stroke-width: 2; stroke-linejoin: round; marker-end: url(#arrow); }
+    .plan { fill: none; stroke: #64748b; stroke-width: 2; stroke-dasharray: 7 6; marker-end: url(#arrow); }
+    .async { fill: none; stroke: #f59e0b; stroke-width: 2.5; stroke-linejoin: round; marker-end: url(#arrow-async); marker-start: url(#arrow-async); }
+    .sync { fill: none; stroke: #22d3ee; stroke-width: 2.5; marker-end: url(#arrow-sync); marker-start: url(#arrow-sync); }
+    .common { fill: #111827; stroke: #334155; stroke-width: 1.5; }
   </style>
 
-  <rect width="1400" height="1090" rx="18" fill="#0f172a"/>
-  <text x="40" y="50" fill="#f8fafc" font-size="24" font-weight="700">Musa</text>
-  <text x="158" y="50" fill="#94a3b8" font-size="16">arquitectura · features/flow16 (17-Aspire): .NET 8 y .NET Aspire</text>
+  <rect class="bg" width="1400" height="1090" rx="18"/>
 
-  <!-- Leyenda -->
-  <rect x="40" y="72" width="34" height="20" rx="5" class="service"/>
-  <text class="legend" x="82" y="87">Existe en el código (esqueleto)</text>
-  <rect x="300" y="72" width="34" height="20" rx="5" class="planned"/>
-  <text class="legend" x="342" y="87">Planificado: todavía no existe</text>
-  <rect class="tag" x="560" y="71" width="80" height="22" rx="11"/>
-  <text class="tag-text" x="600" y="86">Hecho</text>
-  <text class="legend" x="648" y="87">Implementado hasta esta rama</text>
-  <rect class="tag-next" x="840" y="71" width="80" height="22" rx="11"/>
-  <text class="tag-next-text" x="880" y="86">cap. N</text>
-  <text class="legend" x="928" y="87">Llega en un capítulo posterior</text>
-  <path class="line" d="M1135 82 H1175"/>
-  <text class="legend" x="1185" y="87">Conexión activa</text>
-  <path class="async-live" d="M1135 52 H1175"/>
-  <text class="legend" x="1185" y="57">Mensaje RabbitMQ</text>
-  <path class="secret-live" d="M1135 112 H1175"/>
-  <text class="legend" x="1185" y="117">Lee secretos</text>
-  <path class="discovery-live" d="M935 52 H975"/>
-  <text class="legend" x="985" y="57">Consulta Consul</text>
-  <path class="log-live" d="M935 22 H975"/>
-  <text class="legend" x="985" y="27">Logs, trazas y métricas</text>
+  <!-- encabezado y leyenda -->
+  <text class="title" x="40" y="48">Musa</text>
+  <text class="subtitle" x="118" y="48">arquitectura · Musa v2 (v1 cerrada el 30/12/2026) · .NET 10 · el dominio de 9 tablas de SQLDeep</text>
+  <rect x="40" y="70" width="30" height="18" rx="4" class="service"/><text class="legend" x="80" y="84">Construido</text>
+  <rect x="175" y="70" width="30" height="18" rx="4" class="legacy"/><text class="legend" x="215" y="84">Del curso: convive hasta retirarse (D24)</text>
+  <rect x="475" y="70" width="30" height="18" rx="4" class="planned"/><text class="legend" x="515" y="84">Planificado</text>
+  <line x1="630" y1="79" x2="670" y2="79" class="line"/><text class="legend" x="680" y="84">HTTP</text>
+  <line x1="740" y1="79" x2="780" y2="79" class="sync"/><text class="legend" x="790" y="84">Reserva síncrona</text>
+  <line x1="925" y1="79" x2="965" y2="79" class="async"/><text class="legend" x="975" y="84">Eventos: outbox → RabbitMQ → inbox</text>
 
-  <!-- Conexiones planificadas (ninguna existe aún) -->
-  <path class="async-live" d="M340 288 H400 V175 H560"/>
-  <path class="plan-join" d="M340 342 H400 V288"/>
-  <path class="line" d="M340 406 H560"/>
-  <path class="line" d="M340 470 H450 V540 H560"/>
-  <path class="join" d="M340 524 H450"/>
-  <path class="line" d="M340 754 H710 V590"/>
-  <path class="plan" d="M710 220 V260"/>
-  <path class="secret-live" d="M860 205 H1000 V282 H1118"/>
-  <path class="secret-live" d="M200 120 V104 H1030 V268 H1118"/>
-  <path class="plan" d="M710 490 V460"/>
-  <path class="plan" d="M860 440 H890 V510 H860"/>
-  <path class="plan" d="M860 530 H940 V310 H860"/>
-  <path class="plan" d="M860 175 H1120"/>
-  <path class="plan" d="M860 295 H1120"/>
-  <path class="line" d="M860 405 H1118"/>
-  <path class="line" d="M860 570 H1040 V500 H1118"/>
-  <path class="plan" d="M1040 570 V590 H1120"/>
-  <path class="plan" d="M800 590 V685 H1120"/>
-  <path class="plan" d="M760 590 V800 H1100"/>
-  <path class="discovery-live" d="M545 860 V722"/>
-  <path class="log-live" d="M840 590 V640 H878"/>
+  <!-- clientes -->
+  <text class="small" x="40" y="122">Cliente o sucursal (sin autenticación en la v1)</text>
 
-  <!-- Public API -->
-  <rect class="gateway" x="40" y="120" width="320" height="440" rx="16"/>
-  <text class="gateway-title" x="62" y="155">public facing API</text>
-  <rect class="tag" x="62" y="170" width="86" height="24" rx="12"/>
-  <text class="tag-text" x="105" y="186">Minimal API</text>
-  <rect class="tag" x="156" y="170" width="142" height="24" rx="12"/>
-  <text class="tag-text" x="227" y="186">Api Gateway · YARP</text>
+  <!-- gateway público -->
+  <rect x="40" y="132" width="320" height="380" rx="14" class="gateway"/>
+  <text class="gateway-title" x="60" y="162">Gateway público · YARP</text>
+  <rect x="260" y="146" width="84" height="22" rx="11" class="tag"/><text class="tag-text" x="302" y="162">:7283</text>
+  <rect x="60" y="180" width="280" height="38" rx="19" class="endpoint"/><text class="endpoint-text" x="200" y="204">/api/sales/orders</text>
+  <rect x="60" y="228" width="280" height="38" rx="19" class="endpoint"/><text class="endpoint-text" x="200" y="252">/api/catalog/products · categories</text>
+  <rect x="60" y="276" width="280" height="38" rx="19" class="endpoint"/><text class="endpoint-text" x="200" y="300">/api/customers · /api/organization</text>
+  <rect x="60" y="324" width="280" height="38" rx="19" class="endpoint"/><text class="endpoint-text" x="200" y="348">POST /subscribe (publica)</text>
+  <rect x="60" y="372" width="280" height="38" rx="19" class="old"/><text class="old-text" x="200" y="396">/order-ms/* · Deprecation</text>
+  <rect x="60" y="420" width="280" height="38" rx="19" class="old"/><text class="old-text" x="200" y="444">/product-ms/* · Deprecation</text>
+  <text class="small" x="60" y="490">La reserva de stock y las copias locales</text>
+  <text class="small" x="60" y="505">nunca se exponen en un gateway.</text>
 
-  <rect class="endpoint" x="70" y="210" width="270" height="44" rx="22"/>
-  <text class="endpoint-text" x="205" y="237">GET /  →  "Hello World!"</text>
-  <rect class="endpoint" x="70" y="266" width="270" height="44" rx="22"/>
-  <text class="endpoint-text" x="205" y="293">Suscribirse · POST /subscribe</text>
-  <rect class="planned" x="70" y="320" width="270" height="44" rx="22"/>
-  <text class="planned-text" x="205" y="347">unsuscribe</text>
-  <rect class="endpoint" x="70" y="384" width="270" height="44" rx="22"/>
-  <text class="endpoint-text" x="205" y="411">Update product · /product-ms/*</text>
-  <rect class="endpoint" x="70" y="448" width="270" height="44" rx="22"/>
-  <text class="endpoint-text" x="205" y="475">Create order · /order-ms/*</text>
-  <rect class="endpoint" x="70" y="502" width="270" height="44" rx="22"/>
-  <text class="endpoint-text" x="205" y="529">GetOrder · /order-ms/*</text>
+  <!-- gateway privado -->
+  <text class="small" x="40" y="542">Job o sistema interno</text>
+  <rect x="40" y="552" width="320" height="196" rx="14" class="gateway"/>
+  <text class="gateway-title" x="60" y="582">Gateway privado · YARP</text>
+  <rect x="260" y="566" width="84" height="22" rx="11" class="tag"/><text class="tag-text" x="302" y="582">:7022</text>
+  <text class="small" x="60" y="606">cabecera apiKey · rate limiting</text>
+  <rect x="60" y="620" width="280" height="38" rx="19" class="old"/><text class="old-text" x="200" y="644">/reports/* → Orders (hoy)</text>
+  <rect x="60" y="668" width="280" height="38" rx="19" class="planned"/><text class="planned-text" x="200" y="692">/reports/* → Reportes</text>
+  <text class="small" x="60" y="730">/rate-limiting-test · 2 por hora · 429</text>
 
-  <!-- Private API -->
-  <rect class="gateway" x="40" y="590" width="320" height="200" rx="16"/>
-  <text class="gateway-title" x="62" y="625">Private api for Tenants</text>
-  <rect class="tag" x="62" y="640" width="86" height="24" rx="12"/>
-  <text class="tag-text" x="105" y="656">Minimal API</text>
-  <rect class="tag" x="156" y="640" width="142" height="24" rx="12"/>
-  <text class="tag-text" x="227" y="656">Api Gateway · YARP</text>
-  <rect class="tag" x="306" y="640" width="48" height="24" rx="12"/>
-  <text class="tag-text" x="330" y="656">apiKey</text>
-  <text class="code" x="205" y="818" style="fill:#c7d2fe">/rate-limiting-test · 2/h · 429</text>
+  <!-- contextos de Musa -->
+  <text class="section" x="430" y="122">Contextos de Musa · un servicio, una base y un usuario por contexto</text>
 
-  <rect class="endpoint" x="70" y="676" width="270" height="44" rx="22"/>
-  <text class="endpoint-text" x="205" y="703">GET /  →  "Hello World!"</text>
-  <rect class="endpoint" x="70" y="732" width="270" height="44" rx="22"/>
-  <text class="endpoint-text" x="205" y="759">Reports? · /reports/*</text>
+  <rect x="430" y="132" width="440" height="122" rx="14" class="service"/>
+  <rect x="788" y="142" width="72" height="22" rx="11" class="tag"/><text class="tag-text" x="824" y="158">:60350</text>
+  <text class="service-text" x="650" y="162">Sales · pedidos</text>
+  <text class="code" x="650" y="186">saga: reserva → total → outbox · Idempotency-Key</text>
+  <text class="code" x="650" y="206">Created → Paid → Dispatched → Completed · Cancelled</text>
+  <text class="code" x="650" y="226">event store + proyección · copias locales con inbox</text>
+  <text class="code" x="650" y="244">(clientes, sucursales, empleados, productos)</text>
 
-  <!-- Microservicios: existen, con endpoints que devuelven datos fijos -->
-  <rect class="service" x="560" y="130" width="300" height="90" rx="12"/>
-  <text class="service-text" x="710" y="160">Subscription Microservice</text>
-  <text class="code" x="710" y="184">API · POST/DELETE /subscription</text>
-  <text class="code" x="710" y="204">Consumer :7073 ← cola</text>
-  <rect class="tag" x="742" y="118" width="118" height="24" rx="12"/>
-  <text class="tag-text" x="801" y="134">Web API · :60420</text>
+  <rect x="430" y="300" width="440" height="104" rx="14" class="service"/>
+  <rect x="788" y="310" width="72" height="22" rx="11" class="tag"/><text class="tag-text" x="824" y="326">:60330</text>
+  <text class="service-text" x="650" y="330">Catalog · productos y categorías</text>
+  <text class="code" x="650" y="354">reserva atómica, idempotente, vence a los 15 min</text>
+  <text class="code" x="650" y="374">confirma o libera con los eventos de Sales</text>
+  <text class="code" x="650" y="394">ReservationLost si vence sin stock</text>
 
-  <rect class="service" x="560" y="260" width="300" height="70" rx="12"/>
-  <text class="service-text" x="710" y="290">Email Microservice</text>
-  <text class="code" x="710" y="314">POST /email → true</text>
-  <rect class="tag" x="742" y="248" width="118" height="24" rx="12"/>
-  <text class="tag-text" x="801" y="264">Web API · :60120</text>
+  <rect x="430" y="420" width="440" height="92" rx="14" class="service"/>
+  <rect x="788" y="430" width="72" height="22" rx="11" class="tag"/><text class="tag-text" x="824" y="446">:60340</text>
+  <text class="service-text" x="650" y="450">Customers + Organization</text>
+  <text class="code" x="650" y="474">un proceso, dos contextos, dos bases, dos outbox</text>
+  <text class="code" x="650" y="494">clientes · países, sucursales y empleados</text>
 
-  <rect class="service" x="560" y="370" width="300" height="90" rx="12"/>
-  <text class="service-text" x="710" y="400">Products Microservice · CQRS</text>
-  <text class="code" x="710" y="424">Write :60320 → MySQL → evento</text>
-  <text class="code" x="710" y="444">Consumer :60322 → Mongo + Orders</text>
-  <rect class="tag" x="712" y="358" width="148" height="24" rx="12"/>
-  <text class="tag-text" x="786" y="374">CQRS · Aspire AppHost</text>
+  <!-- Sales reserva en Catalog (HTTP síncrono, con compensación) -->
+  <line x1="480" y1="258" x2="480" y2="296" class="sync"/>
+  <text class="small" x="490" y="282">reservar · liberar (síncrono, con compensación)</text>
 
-  <rect class="service" x="560" y="490" width="300" height="100" rx="12"/>
-  <text class="service-text" x="710" y="522">Orders · Event Sourcing</text>
-  <text class="code" x="710" y="546">create · paid · dispatched (PUT)</text>
-  <text class="code" x="710" y="566">ResultDto · nombres desde Products</text>
-  <rect class="tag" x="742" y="478" width="118" height="24" rx="12"/>
-  <text class="tag-text" x="801" y="494">Web API · :60220</text>
-  <rect class="tag" x="572" y="478" width="160" height="24" rx="12"/>
-  <text class="tag-text" x="652" y="494">dominio · :7225 consumer</text>
+  <!-- gateway público → contextos -->
+  <path d="M340 199 H428" class="line"/>
+  <path d="M340 247 H385 V352 H428" class="line"/>
+  <path d="M340 295 H400 V466 H428" class="line"/>
 
-  <rect class="tag" x="406" y="163" width="148" height="24" rx="12"/>
-  <text class="tag-text" x="480" y="179">publisher · consumer</text>
-  <text class="code" x="480" y="206" style="fill:#fcd34d">subscription-queue</text>
+  <!-- del curso: conviven hasta D24 -->
+  <rect x="430" y="560" width="440" height="190" rx="14" fill="none" stroke="#475569" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <text class="small" x="446" y="764">Del curso: siguen vivos y en la línea base; retirarlos es la D24 (diferida)</text>
+  <rect x="446" y="574" width="200" height="76" rx="10" class="legacy"/>
+  <text class="legacy-text" x="546" y="598">Products · CQRS</text>
+  <text class="code-muted" x="546" y="618">Write :60320 · MySQL</text>
+  <text class="code-muted" x="546" y="636">Read :60321 · Cons. :60322</text>
+  <rect x="654" y="574" width="200" height="76" rx="10" class="legacy"/>
+  <text class="legacy-text" x="754" y="598">Orders · event sourcing</text>
+  <text class="code-muted" x="754" y="618">API :60220 · Cons. :7225</text>
+  <text class="code-muted" x="754" y="636">eventos en MongoDB</text>
+  <rect x="446" y="660" width="200" height="76" rx="10" class="legacy"/>
+  <text class="legacy-text" x="546" y="684">Subscriptions</text>
+  <text class="code-muted" x="546" y="704">API :60420 · Cons. :7073</text>
+  <text class="code-muted" x="546" y="722">subscription-queue</text>
+  <rect x="654" y="660" width="200" height="76" rx="10" class="legacy"/>
+  <text class="legacy-text" x="754" y="684">Emails</text>
+  <text class="code-muted" x="754" y="704">:60120 · POST /email</text>
+  <text class="code-muted" x="754" y="722">(stub del curso)</text>
 
-  <!-- Graylog: logs centralizados -->
-  <rect class="logs" x="880" y="605" width="200" height="78" rx="12"/>
-  <text class="service-text" x="980" y="632" style="fill:#fce7f3">Observabilidad</text>
-  <text class="code" x="980" y="652" style="fill:#f9a8d4">Graylog · Zipkin</text>
-  <text class="code" x="980" y="670" style="fill:#f9a8d4">Prometheus · Grafana</text>
-  <rect class="tag" x="905" y="593" width="150" height="22" rx="11"/>
-  <text class="tag-text" x="980" y="608">OTel collector · :4317</text>
+  <!-- rutas viejas y /subscribe -->
+  <path d="M340 391 H372 V528 H750 V572" class="line-old"/>
+  <path d="M340 439 H360 V532 H546 V572" class="line-old"/>
+  <path d="M340 343 H415 V698 H444" class="line"/>
+  <path d="M340 639 H352 V524 H770 V572" class="line-old"/>
 
-  <!-- Consul: registro de servicios -->
-  <rect class="registry" x="410" y="615" width="270" height="105" rx="12"/>
-  <text class="service-text" x="545" y="645" style="fill:#d1fae5">Consul (service registry)</text>
-  <text class="code" x="545" y="670" style="fill:#6ee7b7">RabbitMQ · Vault · Graylog · DBs</text>
-  <text class="code" x="545" y="690" style="fill:#6ee7b7">EmailsApi · OrdersApi · …</text>
-  <text class="code" x="545" y="710" style="fill:#94a3b8">(YARP aún no los usa)</text>
-  <rect class="tag" x="485" y="603" width="120" height="22" rx="11"/>
-  <text class="tag-text" x="545" y="618">Docker · :8500</text>
-  <text class="legend" x="555" y="800" style="fill:#6ee7b7">al arrancar: ¿dónde está</text>
-  <text class="legend" x="555" y="818" style="fill:#6ee7b7">Vault? ¿y RabbitMQ?</text>
+  <!-- planificado -->
+  <rect x="430" y="776" width="214" height="62" rx="12" class="planned"/>
+  <text class="planned-text" x="537" y="801">Reportes</text>
+  <text class="small" x="537" y="820" text-anchor="middle">proyección de las 9 tablas</text>
+  <rect x="656" y="776" width="214" height="62" rx="12" class="planned"/>
+  <text class="planned-text" x="763" y="801">Notificaciones</text>
+  <text class="small" x="763" y="820" text-anchor="middle">recibos a partir de Sales</text>
 
-  <!-- Almacenamiento y externos: planificados -->
-  <use href="#db" x="1120" y="140"/>
-  <text class="db-text" x="1220" y="187">subs DB</text>
-  <use href="#db-live" x="1120" y="260"/>
-  <text class="db-text" x="1220" y="307" style="fill:#f3e8ff">Vault (secrets)</text>
-  <rect class="tag" x="1160" y="232" width="120" height="22" rx="11"/>
-  <text class="tag-text" x="1220" y="247">Docker · :8200</text>
-  <use href="#db-data" x="1120" y="370"/>
-  <text class="db-text" x="1220" y="403" style="fill:#e0f2fe">MySQL (escritura)</text>
-  <text class="db-text" x="1220" y="423" style="fill:#e0f2fe">MongoDB (lectura)</text>
-  <rect class="tag" x="1150" y="344" width="140" height="22" rx="11"/>
-  <text class="tag-text" x="1220" y="359">Docker · :3307 · :27017</text>
-  <use href="#db-data" x="1120" y="465"/>
-  <text class="db-text" x="1220" y="498" style="fill:#e0f2fe">Event store (MongoDB)</text>
-  <text class="db-text" x="1220" y="518" style="fill:#e0f2fe">EventsOrders</text>
-  <use href="#db" x="1120" y="555"/>
-  <text class="db-text" x="1220" y="602">Orders Db read</text>
-  <use href="#db" x="1120" y="650"/>
-  <text class="db-text" x="1220" y="697">Redis</text>
+  <!-- datos -->
+  <text class="section" x="960" y="122">Datos</text>
+  <rect x="960" y="132" width="400" height="190" rx="14" class="data"/>
+  <rect x="1240" y="120" width="112" height="22" rx="11" class="tag"/><text class="tag-text" x="1296" y="136">Docker :1434</text>
+  <text class="data-text" x="1160" y="160">SQL Server · musa-v2-sqlserver</text>
+  <text class="code" x="1160" y="186">musa_catalog · musa_sales</text>
+  <text class="code" x="1160" y="206">musa_customers · musa_organization</text>
+  <text class="code" x="1160" y="226">musa_reportes · musa_referencia</text>
+  <text class="small" x="1160" y="254" text-anchor="middle">un usuario por contexto: nadie lee la base de otro</text>
+  <text class="small" x="1160" y="274" text-anchor="middle">outbox e inbox en la misma base que los datos</text>
+  <text class="small" x="1160" y="294" text-anchor="middle">los 89 ejercicios de SQLDeep: referencia = reportes</text>
 
-  <rect class="external" x="1100" y="760" width="250" height="80" rx="12"/>
-  <text class="db-text" x="1225" y="786">3rd party api</text>
-  <text class="db-text" x="1225" y="806">when the product is</text>
-  <text class="db-text" x="1225" y="826">not managed by us</text>
+  <rect x="960" y="340" width="400" height="90" rx="14" class="data"/>
+  <rect x="1240" y="328" width="112" height="22" rx="11" class="tag"/><text class="tag-text" x="1296" y="344">Docker :27017</text>
+  <text class="data-text" x="1160" y="368">MongoDB</text>
+  <text class="code" x="1160" y="392">EventsSales (event store de Sales, con outbox)</text>
+  <text class="code-muted" x="1160" y="412">EventsOrders · vista de lectura de Products</text>
 
-  <!-- Común: src/Shared -->
-  <rect class="panel" x="40" y="860" width="1320" height="200" rx="16"/>
-  <text x="62" y="892" fill="#f8fafc" font-size="18" font-weight="600">Común</text>
-  <text x="132" y="892" fill="#94a3b8" font-size="14">src/Shared · lo usan los 10 proyectos ejecutables</text>
-  <text x="1340" y="892" fill="#94a3b8" font-size="13" text-anchor="end">curso completo · Aspire: AppHost + dashboard para Products</text>
+  <rect x="960" y="448" width="400" height="64" rx="14" class="data-old"/>
+  <rect x="1240" y="436" width="112" height="22" rx="11" class="tag-old"/><text class="tag-old-text" x="1296" y="452">Docker :3307</text>
+  <text class="legacy-text" x="1160" y="476">MySQL</text>
+  <text class="code-muted" x="1160" y="496">escritura de Products, con outbox (sale con la D24)</text>
 
-  <rect class="card" x="60" y="910" width="330" height="130" rx="12"/>
-  <text class="card-text" x="225" y="942">Musa.Shared.Setup</text>
-  <rect class="tag" x="115" y="955" width="220" height="24" rx="12"/>
-  <text class="tag-text" x="225" y="971">DefaultMusaWebApplication</text>
-  <text class="card-note" x="225" y="1003">Create() · ROP · /health · AddServiceDefaults</text>
-  <text class="card-note" x="225" y="1023">Services/ · Databases/ · + Shared.EventSourcing</text>
+  <!-- contextos → datos -->
+  <path d="M870 160 H930 V200 H958" class="line"/>
+  <path d="M870 240 H920 V385 H958" class="line"/>
+  <path d="M870 352 H940 V240 H958" class="line"/>
+  <path d="M870 466 H948 V280 H958" class="line"/>
 
-  <rect class="card" x="405" y="910" width="250" height="130" rx="12" style="stroke:#34d399"/>
-  <text class="card-text" x="530" y="942">Musa.Shared.Discovery</text>
-  <rect class="tag" x="460" y="955" width="140" height="24" rx="12"/>
-  <text class="tag-text" x="530" y="971">Consul · catálogo</text>
-  <text class="card-note" x="530" y="1003">IServiceDiscovery: nombre →</text>
-  <text class="card-note" x="530" y="1023">dirección[:puerto] + caché</text>
+  <!-- plataforma -->
+  <text class="section" x="960" y="552">Plataforma</text>
+  <rect x="960" y="562" width="195" height="80" rx="12" class="platform"/>
+  <text class="data-text" x="1057" y="588">Vault :8200</text>
+  <text class="small" x="1057" y="610" text-anchor="middle">secretos de RabbitMQ, MySQL,</text>
+  <text class="small" x="1057" y="626" text-anchor="middle">Mongo y SQL por contexto</text>
+  <rect x="1165" y="562" width="195" height="80" rx="12" class="registry"/>
+  <text class="data-text" x="1262" y="588">Consul :8500</text>
+  <text class="small" x="1262" y="610" text-anchor="middle">registro: dónde está</text>
+  <text class="small" x="1262" y="626" text-anchor="middle">cada servicio y cada base</text>
+  <rect x="960" y="654" width="400" height="94" rx="12" fill="none" stroke="#64748b" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <text class="planned-text" x="1160" y="680">Perfiles opcionales (no se levantan por defecto)</text>
+  <text class="small" x="1160" y="702" text-anchor="middle">observabilidad: OpenTelemetry · Zipkin · Prometheus · Grafana</text>
+  <text class="small" x="1160" y="722" text-anchor="middle">logs: Graylog · Elasticsearch</text>
+  <text class="small" x="1160" y="740" text-anchor="middle">el núcleo cabe en 3 GB (Mac de 8 GB)</text>
 
-  <rect class="card" x="670" y="910" width="230" height="130" rx="12" style="stroke:#c084fc"/>
-  <text class="card-text" x="785" y="942">Musa.Shared.Secrets</text>
-  <rect class="tag" x="725" y="955" width="120" height="24" rx="12"/>
-  <text class="tag-text" x="785" y="971">Vault · VaultSharp</text>
-  <text class="card-note" x="785" y="1003">ISecretManager: secretos KV</text>
-  <text class="card-note" x="785" y="1023">rabbitmq · mysql · mongodb</text>
+  <!-- bus de eventos -->
+  <rect x="40" y="852" width="1320" height="104" rx="14" class="bus"/>
+  <text class="bus-text" x="60" y="880">RabbitMQ :5672 · outbox → exchange → cola con inbox</text>
+  <text class="small" x="490" y="880">reintentos 1, 2, 4 y 8 s · cola de muertos por cola · reenvío con aprobación humana · consumers que se reconectan solos</text>
+  <text class="code" x="700" y="906">exchanges: musa.sales · musa.catalog · musa.customers · musa.organization · order.exchange · products.exchange · subscription.exchange</text>
+  <text class="code" x="700" y="928">colas: sales-copies · catalog-sales · customers-countries · order-queue · order-domain-queue · product-domain-queue · subscription-queue</text>
+  <text class="small" x="700" y="948" text-anchor="middle">contratos versionados (src/Contracts) · los nombres de tipo viejos Scattered.* se siguen leyendo</text>
 
-  <rect class="card" x="915" y="910" width="205" height="130" rx="12"/>
-  <text class="card-text" x="1017" y="942">Service bus</text>
-  <rect class="tag" x="937" y="955" width="160" height="24" rx="12"/>
-  <text class="tag-text" x="1017" y="971">RabbitMQ 3.8 · Docker</text>
-  <text class="card-note" x="1017" y="1003">Shared.Communication</text>
-  <text class="card-note" x="1017" y="1023">(.RabbitMQ) + Serialization</text>
+  <!-- contextos ↔ bus -->
+  <path d="M870 190 H890 V850" class="async"/>
+  <path d="M870 322 H900 V850" class="async"/>
+  <path d="M870 490 H910 V850" class="async"/>
+  <path d="M854 612 H880 V850" class="async"/>
+  <path d="M537 838 V850" class="plan"/>
+  <path d="M763 850 V840" class="plan"/>
 
-  <rect class="card" x="1135" y="910" width="205" height="130" rx="12" style="stroke:#f472b6"/>
-  <text class="card-text" x="1237" y="942">Musa.Shared.Logging</text>
-  <rect class="tag" x="1167" y="955" width="140" height="24" rx="12"/>
-  <text class="tag-text" x="1237" y="971">Serilog · Graylog</text>
-  <text class="card-note" x="1237" y="1003">sinks Console y Graylog</text>
-  <text class="card-note" x="1237" y="1023">Graylog desde Consul</text>
+  <!-- común -->
+  <rect x="40" y="970" width="1320" height="100" rx="14" class="common"/>
+  <text class="section" x="60" y="996">Común</text>
+  <text class="small" x="125" y="996">src/Shared y tools/verificacion · lo usan los 13 servicios</text>
+  <text class="code" x="210" y="1024">Musa.Shared.Setup</text>
+  <text class="code-muted" x="210" y="1044">DefaultMusaWebApplication</text>
+  <text class="code" x="480" y="1024">Musa.Shared.Communication</text>
+  <text class="code-muted" x="480" y="1044">outbox · inbox · cola de muertos</text>
+  <text class="code" x="760" y="1024">Discovery · Secrets · EventSourcing</text>
+  <text class="code-muted" x="760" y="1044">Consul · Vault · agregados</text>
+  <text class="code" x="1095" y="1024">funciones de aptitud con evidencia</text>
+  <text class="code-muted" x="1095" y="1044">100 flujos · caos · 89 ejercicios · fronteras · reglas</text>
 </svg>
