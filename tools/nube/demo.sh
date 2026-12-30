@@ -14,8 +14,13 @@ gh codespace list --json name >/dev/null 2>&1 || { echo "✗ Falta el permiso de
 CS=$(gh codespace list --json name,displayName -q ".[]|select(.displayName==\"$NOMBRE\")|.name" | head -1)
 dentro() { gh codespace ssh -c "$CS" -- "cd $EN && $1"; }
 hay() { [ -n "$CS" ] || { echo "✗ No hay máquina: tools/nube/demo.sh crear"; exit 1; }; }
+lista() {   # GitHub da la máquina por creada antes de terminar de prepararla
+  for _ in $(seq 1 40); do dentro 'docker info >/dev/null 2>&1 && dotnet --version >/dev/null' >/dev/null 2>&1 && break; sleep 10; done
+  dentro 'bash tools/nube/preparar-linux.sh' || { echo "✗ La máquina no quedó preparada"; exit 1; }
+}
 levantar() {   # la web se compila en la Mac y se copia: su repositorio es privado
   [ -f "$WEB/index.html" ] || { echo "✗ Compila antes la web: npm run build en musa-web"; exit 1; }
+  lista
   dentro "rm -rf web && mkdir -p web" && gh codespace cp -c "$CS" -r "$WEB" "remote:$EN/web/" >/dev/null || { echo "✗ No se pudo copiar la web"; exit 1; }
   dentro "MUSA_WEB_DIST=$EN/web/browser tools/verificacion/levantar.sh | tail -16 && tools/verificacion/puertos.sh && tools/verificacion/puerta.sh" || { echo "✗ Musa no quedó bien: no se publica"; exit 1; }
 }
