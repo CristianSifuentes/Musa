@@ -9,9 +9,9 @@
     "ghcr.io/devcontainers/features/sshd:1": {}   // por aquí la maneja demo.sh
   },
   "hostRequirements": { "cpus": 2, "memory": "8gb", "storage": "32gb" },
-  "forwardPorts": [7283],
+  "forwardPorts": [5187],
   "portsAttributes": {
-    "7283": { "label": "Musa", "protocol": "https", "onAutoForward": "silent" }
+    "5187": { "label": "Musa", "onAutoForward": "silent" }
   },
   // Los demás puertos se quedan dentro: solo se reenvía el del gateway, y su puerta exterior pide el código.
   "otherPortsAttributes": { "onAutoForward": "ignore" },

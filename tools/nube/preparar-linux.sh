@@ -5,6 +5,9 @@ set -euo pipefail
 falta=(); for c in lsof jq curl openssl; do command -v $c >/dev/null || falta+=($c); done
 command -v pgrep >/dev/null || falta+=(procps)
 [ ${#falta[@]} -eq 0 ] || { sudo apt-get update -qq; sudo apt-get install -y -qq "${falta[@]}"; }
+# Los puertos de Musa caen en el rango que Linux usa para conexiones salientes: sin reservarlos, una puede quitarle el suyo a un
+# servicio («address already in use»), y solo a veces. Se pierde al reiniciar; demo.sh lo repite cada vez.
+sudo sysctl -q -w net.ipv4.ip_local_reserved_ports=60120-60420 || { echo "✗ No se pudieron reservar los puertos"; exit 1; }
 dotnet dev-certs https >/dev/null 2>&1 || true
 dotnet dev-certs https --trust >/dev/null 2>&1 || true   # en Linux avisa de lo que no pudo tocar y sale con error; basta la carpeta
 [ -n "$(ls -A "$HOME/.aspnet/dev-certs/trust" 2>/dev/null)" ] || { echo "✗ .NET no dejó su certificado de confianza"; exit 1; }

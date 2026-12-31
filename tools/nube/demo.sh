@@ -9,11 +9,12 @@
 set -uo pipefail
 source "$(dirname "$0")/../verificacion/servicios.sh"; cd "$RAIZ"
 REPO=CristianSifuentes/Musa; NOMBRE=musa-demo; EN=/workspaces/Musa
+PUERTO=5187   # el http del gateway: GitHub reenvía por http y pone él el https
 WEB="${MUSA_WEB_DIST:-$RAIZ/../../angular/musa-web/dist/musa-web/browser}"
 gh codespace list --json name >/dev/null 2>&1 || { echo "✗ Falta el permiso de Codespaces: gh auth refresh -h github.com -s codespace"; exit 1; }
 CS=$(gh codespace list --json name,displayName -q ".[]|select(.displayName==\"$NOMBRE\")|.name" | head -1)
 dentro() {   # por ssh no se cargan las rutas de la imagen (dotnet): se pide un intérprete de sesión y se le pasa la orden
-  printf 'export PATH="$PATH:/usr/share/dotnet:/usr/local/bin"; cd %s && %s\n' "$EN" "$1" | gh codespace ssh -c "$CS" -- bash -l -s
+  printf 'export PATH="$PATH:/usr/share/dotnet:/usr/local/bin"; set -o pipefail; cd %s && %s\n' "$EN" "$1" | gh codespace ssh -c "$CS" -- bash -l -s
 }
 hay() { [ -n "$CS" ] || { echo "✗ No hay máquina: tools/nube/demo.sh crear"; exit 1; }; }
 lista() {   # GitHub da la máquina por creada antes de terminar de prepararla
@@ -24,22 +25,24 @@ lista() {   # GitHub da la máquina por creada antes de terminar de prepararla
 levantar() {   # la web se compila en la Mac y se copia: su repositorio es privado
   [ -f "$WEB/index.html" ] || { echo "✗ Compila antes la web: npm run build en musa-web"; exit 1; }
   lista
-  dentro "rm -rf web && mkdir -p web" && gh codespace cp -c "$CS" -r "$WEB" "remote:$EN/web/" >/dev/null || { echo "✗ No se pudo copiar la web"; exit 1; }
-  dentro "MUSA_WEB_DIST=$EN/web/browser tools/verificacion/levantar.sh | tail -16 && tools/verificacion/puertos.sh && tools/verificacion/puerta.sh" || { echo "✗ Musa no quedó bien: no se publica"; exit 1; }
+  # Por tar y no con «gh codespace cp», que entrecomilla mal la ruta de destino.
+  dentro "rm -rf web && mkdir -p web" && COPYFILE_DISABLE=1 tar --no-xattrs -cz -C "$(dirname "$WEB")" "$(basename "$WEB")" | gh codespace ssh -c "$CS" -- "tar -xz -C $EN/web" \
+    && dentro "test -f web/browser/index.html" || { echo "✗ No se pudo copiar la web"; exit 1; }
+  dentro "git pull -q --ff-only; tools/verificacion/detener.sh; MUSA_WEB_DIST=$EN/web/browser tools/verificacion/levantar.sh | tail -16 && tools/verificacion/puertos.sh && tools/verificacion/puerta.sh" || { echo "✗ Musa no quedó bien: no se publica"; exit 1; }
 }
 case "${1:-}" in
   crear) [ -z "$CS" ] || { echo "Ya existe: $CS"; exit 1; }
     CS=$(gh codespace create -R "$REPO" -b "${2:-main}" -m basicLinux32gb -d "$NOMBRE" --idle-timeout 60m --retention-period 168h --default-permissions) || exit 1
     levantar; echo "Creada y levantada, privada. Para enseñarla: tools/nube/demo.sh publicar" ;;
   publicar) hay; levantar
-    gh codespace ports visibility 7283:public -c "$CS" || exit 1
-    URL=$(gh codespace ports -c "$CS" --json sourcePort,browseUrl -q '.[]|select(.sourcePort==7283)|.browseUrl')
+    gh codespace ports visibility $PUERTO:public -c "$CS" || exit 1
+    URL=$(gh codespace ports -c "$CS" --json sourcePort,browseUrl -q '.[]|select(.sourcePort=='$PUERTO')|.browseUrl')
     for ruta in / /api/catalog/categories /swagger/index.html; do   # la prueba que decide: sin código no se ve nada
       e=$(curl -s -m 30 -o /dev/null -w '%{http_code}' "${URL%/}$ruta"); echo "  sin código, $ruta → $e"
-      [ "$e" = 401 ] || { echo "✗ Se esperaba 401: se cierra."; gh codespace ports visibility 7283:private -c "$CS"; exit 1; }
+      [ "$e" = 401 ] || { echo "✗ Se esperaba 401: se cierra."; gh codespace ports visibility $PUERTO:private -c "$CS"; exit 1; }
     done
     echo "Enlace: $URL"; echo "El código está en la máquina: gh codespace ssh -c $CS -- grep MUSA_CODIGO_ACCESO $EN/.env"; echo "Al terminar: tools/nube/demo.sh apagar" ;;
-  apagar) hay; gh codespace ports visibility 7283:private -c "$CS" 2>/dev/null; gh codespace stop -c "$CS" && echo "Apagada: ya no gasta horas." ;;
+  apagar) hay; gh codespace ports visibility $PUERTO:private -c "$CS" 2>/dev/null; gh codespace stop -c "$CS" && echo "Apagada: ya no gasta horas." ;;
   borrar) hay; gh codespace delete -c "$CS" ;;
   estado) gh codespace list ;;
   *) sed -n '2,9p' "$0"; exit 2 ;;
