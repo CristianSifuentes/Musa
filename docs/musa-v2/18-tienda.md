@@ -1,8 +1,8 @@
 # Nueva intención · Musa como tienda en línea
 
-[← Musa v2](README.md) · [Musa Web](16-musa-web.md) · [La demostración en la nube](17-tunel.md) · Plan FDE v8, estaciones 1 a 5
+[← Musa v2](README.md) · [Musa Web](16-musa-web.md) · [La demostración en la nube](17-tunel.md) · Plan FDE v8, estaciones 1 a 6
 
-**Estado:** estaciones 1 a 4 **firmadas** el 30/12/2026. Estación 5, spec **por firmar**. Todavía no hay diseño ni código.
+**Estado:** estaciones 1 a 5 **firmadas** el 30/12/2026. Estación 6, diseño **por firmar**. Todavía no hay código.
 
 ## Estación 1 · Intención
 
@@ -258,7 +258,7 @@ Cero en dinero: sin servicios de pago ni procesos nuevos.
 
 ## Estación 5 · Spec de una página
 
-**Por firmar.** Lo que no está aquí queda fuera.
+**Firmada por Cristian Sifuentes el 30/12/2026.** Lo que no está aquí queda fuera.
 
 **1 · Propósito.** Que alguien que no conoce Musa encuentre una obra, confíe en ella y la compre en menos de 5 minutos, sin ayuda.
 
@@ -304,3 +304,85 @@ El comprador envía el total que vio. Si el precio cambió entretanto, no se com
 **9 · Fallos.** Catálogo caído: se dice y se puede reintentar. Una pieza se agota en la bolsa: se señala y no se cobra. Se corta la red al comprar: al reintentar, el mismo pedido. Falta una imagen: la pieza no se muestra.
 
 **10 · Lo que NO hace.** No cobra ni pide tarjeta. No envía correos: el enlace de seguimiento se ve en pantalla. Sin cuentas, devoluciones, cancelación por el comprador, rebajas, cupones, reseñas, recomendaciones con IA, otras monedas ni otros vendedores. No vende los productos de SQLDeep. No es producción.
+
+## Estación 6 · Arquitectura
+
+**Por firmar.**
+
+### Cómo se conecta
+
+```mermaid
+flowchart LR
+    C[Comprador] -->|código de comprador| P[Puerta exterior del gateway]
+    O[Operador] -->|código de operador| P
+    P -->|comprador| T[musa-online, en archivos]
+    P -->|comprador| S["/api/shop"]
+    P -->|operador| W[Musa Web y las rutas del panel]
+    S -->|colección, precio y stock| K[Catalog]
+    S -->|busca o crea al cliente| U[Customers]
+    S -->|crea y lee el pedido| V[Sales]
+    U -.->|evento| V
+    V -->|reserva| K
+```
+
+### Dónde vive cada cosa
+
+| Pieza | Lugar | Contiene |
+|---|---|---|
+| La puerta y sus dos códigos | `Musa.API.Public`, junto a la actual | Qué abre cada código |
+| `/api/shop` | `Musa.API.Public/Tienda` | Reglas puras (colección, firma, qué responder) separadas de las llamadas a los servicios, para probarlas sin levantar nada |
+| La lista de los 24 códigos que se venden | Configuración del gateway | Lo que el servidor permite |
+| Fichas e imágenes | `musa-online` | Lo que la web enseña. Una comprobación compara las dos listas |
+| La colección en Musa | Un guion que usa las rutas de hoy y se puede repetir | La categoría y las 24 piezas, también en una máquina nueva |
+
+Catalog y Customers no cambian. **Sales gana un campo:** hoy responde `409` tanto si no hay stock como si la misma compra está en curso, y solo se distinguen por el texto. Se añade un código al error; nadie pierde nada.
+
+### La compra, por dentro
+
+1. Se validan los datos y que todas las piezas sean de la colección.
+2. Se busca al cliente por su correo exacto; si no está, se crea. Si dos peticiones lo crean a la vez, la segunda usa el de la primera.
+3. Se pide el pedido a Sales con la clave del comprador. Si aún no conoce al cliente, se repite cada 250 ms, 5 segundos como mucho.
+4. Sales reserva el stock y guarda el pedido, como hoy.
+5. Si el total no es el que vio el comprador, se cancela al momento, el stock vuelve y se responde `409` con el precio nuevo.
+6. Se devuelve el número y el enlace firmado.
+
+**Aclaración a la spec:** los 5 segundos son la espera a que Ventas conozca al cliente. La compra entera tiene un tope de 15, porque la reserva tiene sus propios reintentos.
+
+### Comprobado antes de decidir
+
+En una copia temporal de Vestra, el 30/12/2026:
+
+| Duda | Resultado |
+|---|---|
+| ¿Compila sin su servidor, solo como archivos? | Sí: 1,3 MB en total, 117 kB transferidos al abrir (estimación de la compilación) |
+| ¿Español al abrir e inglés aparte? | Sí: español en `/` e inglés en `/en/` |
+| ¿Qué pasa con las 13 dependencias vulnerables? | Sin el servidor quedan 7. Hay versión corregida; se suben al crear `musa-online` |
+
+Al leer cómo el gateway sirve Musa Web aparecieron dos cosas que hay que cambiar para la tienda:
+- Guarda un año todo archivo con un guion en el nombre. `PINT-101.webp` lo tiene: si se cambia una foto, no se vería. Solo deben guardarse los que llevan huella.
+- Devuelve siempre la misma página de inicio. En `/en/` tiene que ser la inglesa.
+
+### Orden de construcción
+
+Una fase no empieza sin cruzar la puerta de la anterior.
+
+| Fase | Se construye | Puerta |
+|---|---|---|
+| 1 | La colección: categoría y 24 piezas en Musa | Repetir el guion no duplica nada; `datos.sh`, 16 de 16 |
+| 2 | Los dos códigos y las lecturas de `/api/shop` | R-coleccion y R-puerta-de-la-tienda, vistas fallar y en verde; O4 para lecturas |
+| 3 | La compra y el seguimiento | R-compra-de-invitado y R-seguimiento-propio; O2, O3 y O5 |
+| 4 | `musa-online`: la copia de Vestra con el catálogo de Musa | Las 24 piezas se ven; mismo diseño, comparado pantalla por pantalla |
+| 5 | Formulario de compra y seguimiento | Una compra completa en el navegador, en español e inglés; accesibilidad |
+| 6 | La demostración en la nube, con un enlace y dos códigos | O1: tres personas, las tres en menos de 5 minutos |
+
+Las imágenes hacen falta en la fase 4. Hasta entonces, las piezas sin foto usan un recuadro gris **solo en desarrollo**.
+
+### Riesgos
+
+| Riesgo | Severidad | Respuesta |
+|---|---|---|
+| La puerta de la tienda deja pasar algo del panel | Alta | Lista de lo permitido, como en D34, y `puerta.sh` con el código de comprador |
+| Las imágenes no llegan o no combinan | Alta | Tres de prueba antes de las 24 |
+| La Mac se queda sin memoria al levantar todo | Media | No hay procesos nuevos; no se tiene Musa Web y la tienda en desarrollo a la vez |
+| La máquina de la nube no aguanta | Media | Ya levantó los 13 servicios; se vuelve a medir en la fase 6 |
+| Dos aplicaciones parecidas se separan | Baja | Aceptado: Vestra es una muestra y `musa-online`, un producto |
