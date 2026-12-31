@@ -2,7 +2,7 @@
 
 [← Musa v2](README.md) · [Musa Web](16-musa-web.md) · [La demostración en la nube](17-tunel.md) · Plan FDE v8, estaciones 1 a 6
 
-**Estado:** estaciones 1 a 5 **firmadas** el 30/12/2026. Estación 6, diseño **por firmar**. Todavía no hay código.
+**Estado:** estaciones 1 a 6 **firmadas** el 30/12/2026. En construcción: **fase 1 de 6 completa** ([resultados](#resultados)).
 
 ## Estación 1 · Intención
 
@@ -307,7 +307,7 @@ El comprador envía el total que vio. Si el precio cambió entretanto, no se com
 
 ## Estación 6 · Arquitectura
 
-**Por firmar.**
+**Firmada por Cristian Sifuentes el 30/12/2026.**
 
 ### Cómo se conecta
 
@@ -386,3 +386,20 @@ Las imágenes hacen falta en la fase 4. Hasta entonces, las piezas sin foto usan
 | La Mac se queda sin memoria al levantar todo | Media | No hay procesos nuevos; no se tiene Musa Web y la tienda en desarrollo a la vez |
 | La máquina de la nube no aguanta | Media | Ya levantó los 13 servicios; se vuelve a medir en la fase 6 |
 | Dos aplicaciones parecidas se separan | Baja | Aceptado: Vestra es una muestra y `musa-online`, un producto |
+
+## Resultados
+
+### Fase 1 · La colección en Musa
+
+Construido: [`tools/tienda/coleccion.sh`](../../tools/tienda/coleccion.sh), con sus datos en `coleccion.json`. Usa las rutas de Catalog de siempre; ningún servicio cambió.
+
+| Comprobación | Resultado |
+|---|---|
+| Vista fallar antes de crear nada | 25 fallas: la categoría y las 24 piezas |
+| Después de crearla | 24 piezas, 0 fallas |
+| Repetir el guion | 0 creadas, 0 fallas; la categoría sigue una sola vez |
+| Ventas las conoce | Las 24, por evento |
+| Datos de SQLDeep (D29) | `datos.sh`, 16 de 16 |
+| Colas de muertos | 0 mensajes |
+
+**Límites.** El guion no corrige precio ni stock de una pieza que ya existe: solo avisa, porque pueden haber cambiado al vender. Se probó en esta Mac; en una máquina nueva, en la fase 6.

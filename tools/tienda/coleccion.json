@@ -1,0 +1,29 @@
+{
+  "newCategory": {"name": "Hogar y Diseño", "description": "Textiles, espejos y piezas de autor para la casa"},
+  "products": [
+    {"code": "PINT-101", "name": "Lluvia sobre Coyoacán", "category": "Pintura", "price": 1450, "stock": 1, "description": "Óleo sobre lienzo, 100 × 70 cm. Original."},
+    {"code": "PINT-102", "name": "Barrio Alto de noche", "category": "Pintura", "price": 980, "stock": 1, "description": "Óleo sobre lienzo, 80 × 60 cm. Original."},
+    {"code": "PINT-103", "name": "Desierto en rojo", "category": "Pintura", "price": 620, "stock": 1, "description": "Acrílico sobre lienzo, 90 × 90 cm. Original."},
+    {"code": "PINT-104", "name": "Jacarandas", "category": "Pintura", "price": 240, "stock": 1, "description": "Acuarela sobre papel, 40 × 30 cm. Original."},
+    {"code": "ESC-101", "name": "Ave en reposo", "category": "Escultura", "price": 890, "stock": 5, "description": "Bronce, 32 × 18 × 14 cm. Edición de 5."},
+    {"code": "ESC-102", "name": "Raíz", "category": "Escultura", "price": 540, "stock": 1, "description": "Madera de mezquite, 45 × 20 × 20 cm. Original."},
+    {"code": "ESC-103", "name": "Luna partida", "category": "Escultura", "price": 380, "stock": 3, "description": "Piedra volcánica, 25 × 25 × 12 cm. Edición de 3."},
+    {"code": "FOTO-101", "name": "Niebla en el Ajusco", "category": "Fotografía", "price": 320, "stock": 15, "description": "Impresión de pigmento, 60 × 45 cm. Edición de 15."},
+    {"code": "FOTO-102", "name": "Sal y cielo", "category": "Fotografía", "price": 280, "stock": 15, "description": "Impresión de pigmento, 60 × 45 cm. Edición de 15."},
+    {"code": "FOTO-103", "name": "Mercado al amanecer", "category": "Fotografía", "price": 190, "stock": 25, "description": "Impresión de pigmento, 50 × 40 cm. Edición de 25."},
+    {"code": "FOTO-104", "name": "Azotea azul", "category": "Fotografía", "price": 140, "stock": 25, "description": "Impresión de pigmento, 40 × 30 cm. Edición de 25."},
+    {"code": "CER-101", "name": "Barro oscuro", "category": "Cerámica", "price": 260, "stock": 1, "description": "Vasija de barro bruñido, 28 × 22 cm. Original."},
+    {"code": "CER-102", "name": "Marea", "category": "Cerámica", "price": 180, "stock": 8, "description": "Jarrón de gres esmaltado, 30 × 14 cm. Hecho a mano."},
+    {"code": "CER-103", "name": "Arena", "category": "Cerámica", "price": 75, "stock": 20, "description": "Cuenco de gres, 9 × 18 cm. Hecho a mano."},
+    {"code": "CER-104", "name": "Humo", "category": "Cerámica", "price": 58, "stock": 30, "description": "Par de tazas de gres, 8 × 8 cm. Hecho a mano."},
+    {"code": "GRAB-101", "name": "Colibrí negro", "category": "Grabado y Serigrafía", "price": 120, "stock": 30, "description": "Linograbado, 40 × 30 cm. Edición de 30."},
+    {"code": "GRAB-102", "name": "Sol de papel", "category": "Grabado y Serigrafía", "price": 95, "stock": 50, "description": "Serigrafía a dos tintas, 50 × 35 cm. Edición de 50."},
+    {"code": "GRAB-103", "name": "Monte", "category": "Grabado y Serigrafía", "price": 150, "stock": 20, "description": "Xilografía, 45 × 30 cm. Edición de 20."},
+    {"code": "GRAB-104", "name": "Tranvía", "category": "Grabado y Serigrafía", "price": 170, "stock": 20, "description": "Litografía, 50 × 35 cm. Edición de 20."},
+    {"code": "ILUS-101", "name": "Plantas de patio", "category": "Ilustración y Láminas", "price": 38, "stock": 100, "description": "Lámina en papel de algodón, 40 × 30 cm. Lámina."},
+    {"code": "ILUS-102", "name": "Ciudad de agua", "category": "Ilustración y Láminas", "price": 42, "stock": 100, "description": "Lámina en papel de algodón, 40 × 30 cm. Lámina."},
+    {"code": "HOG-101", "name": "Horizonte", "category": "Hogar y Diseño", "price": 460, "stock": 2, "description": "Tapiz de lana tejido a mano, 120 × 80 cm. Edición de 2."},
+    {"code": "HOG-102", "name": "Telar gris", "category": "Hogar y Diseño", "price": 210, "stock": 10, "description": "Manta de lana, 180 × 130 cm. Hecho a mano."},
+    {"code": "HOG-103", "name": "Cobre", "category": "Hogar y Diseño", "price": 330, "stock": 4, "description": "Espejo con marco de cobre martillado, 60 cm. Hecho a mano."}
+  ]
+}
