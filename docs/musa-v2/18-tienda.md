@@ -2,7 +2,7 @@
 
 [← Musa v2](README.md) · [Musa Web](16-musa-web.md) · [La demostración en la nube](17-tunel.md) · Plan FDE v8, estaciones 1 a 6
 
-**Estado:** estaciones 1 a 6 **firmadas** el 30/12/2026. En construcción: **fases 1 a 3 de 6 completas; la 4, construida y a falta de 21 imágenes** ([resultados](#resultados)).
+**Estado:** estaciones 1 a 6 **firmadas** el 30/12/2026. En construcción: **fases 1 a 3 y 5 de 6 completas; la 4, construida y a falta de 21 imágenes** ([resultados](#resultados)).
 
 ## Estación 1 · Intención
 
@@ -469,4 +469,25 @@ Construida en `workspace/angular/musa-online`, solo en esta Mac. **Su puerta no 
 
 **Las tres primeras imágenes** (`PINT-101`, `ESC-101` y `CER-101`) se generaron con Gemini y combinan entre sí. Miden 864 × 1 152 px, menos de lo pedido: se ven bien, pero no admiten ampliarse.
 
-**Límites.** El botón «Continuar» de la bolsa está apagado hasta la fase 5. No se ha probado con un lector de pantalla ni en otro navegador que Chrome.
+**Límites.** No se ha probado con un lector de pantalla ni en otro navegador que Chrome.
+
+### Fase 5 · El formulario de compra y el seguimiento (`musa-online`)
+
+Se adelantó a la puerta de la fase 4, por decisión del decisor (30/12/2026): no depende de las imágenes.
+
+| Comprobación | Resultado |
+|---|---|
+| Compra completa en el navegador, contra Musa real | De la pieza al pedido, en español. En inglés, desde fuera y con el código de comprador |
+| El operador avanza el pedido | La página abierta del comprador lo muestra sola, en unos 10 segundos |
+| Doble clic | Una petición, un pedido y una unidad |
+| Se corta la red después de comprar, y se recarga la página | Al reintentar, el mismo pedido |
+| Alguien se lleva la única pieza | Se dice cuál, y no hay pedido |
+| Cambia el precio | No hay pedido y se enseña el nuevo total |
+| Falta un dato | Se dice en su campo, el foco va ahí y no se envía nada |
+| Pedido ajeno | «No encontramos ese pedido» |
+| Pruebas | 35 unitarias y 21 en el navegador; accesibilidad en claro y oscuro, y 360 px |
+| Después de probar | 24 piezas con sus unidades; `datos.sh`, 16 de 16; colas de muertos en 0 |
+
+**Encontrado al probar:** si se agotaba la única pieza de la bolsa al confirmar, la página decía que la bolsa estaba vacía y no el motivo. Corregido, con su prueba.
+
+**Añadido al construir, por decidir:** un botón «Poner datos de ejemplo». La spec pide datos inventados, y así nadie tiene que escribir los suyos. Acorta la compra, y eso influye en O1: conviene decidir si se queda antes de la prueba con las tres personas.
