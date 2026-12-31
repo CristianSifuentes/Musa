@@ -29,6 +29,7 @@ El trabajo sigue el *Plan estratégico FDE* (v4 desde el 29/12/2026, `Plan-estra
 | Nueva intención · Tienda | [Musa como tienda en línea](18-tienda.md): que alguien que no conoce Musa compre una obra en menos de 5 minutos y sin ayuda | **En construcción**: estaciones 1 a 6 firmadas el 30/12/2026 (D36 a D40); fases 1 a 5 de 6 completas; la 6, ensayada en la nube; falta [la prueba con tres personas](18-tienda-prueba.md) |
 | Nueva intención · Un solo diseño | [La tienda y Musa Web se ven como un solo producto](19-un-solo-diseno.md) | **Completa**: construida y aprobada el 31/12/2026 (D41 a D45) |
 | Nueva intención · El HTML en su propio archivo | [Musa Web y la tienda con `templateUrl`](20-template-url.md) | **Construida** el 31/12/2026 (D46) |
+| Nueva intención · Arquitectura por funcionalidades | [El mismo árbol en Musa Web y la tienda](21-feature-based.md) | **Construida** el 31/12/2026 (D47 a D49) |
 
 ### Qué está demostrado hoy
 Lo comprobado, lo estimado y lo pendiente, por separado (regla del plan v4). Cada fila comprobada tiene su archivo en `tools/verificacion/evidencia/` (`evidencia.sh resumen`). Actualizada el 30/12/2026.

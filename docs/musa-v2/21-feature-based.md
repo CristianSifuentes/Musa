@@ -2,7 +2,7 @@
 
 [← Musa v2](README.md) · [Musa Web](16-musa-web.md) · [La tienda](18-tienda.md) · [El HTML en su propio archivo](20-template-url.md) · Plan FDE v8, estaciones 1 a 6
 
-**Estado:** estación 1 **firmada** el 31/12/2026; estaciones 2 a 6 **propuestas**. No se ha cambiado código.
+**Estado:** estaciones 1 a 6 **firmadas** el 31/12/2026. **Construido** en la rama `features/feature-based` de cada proyecto ([resultados](#resultados)).
 
 ## Estación 1 · Intención
 
@@ -189,4 +189,24 @@ En cada proyecto, dos commits: **primero mover, después cambiar lógica.** Si a
 | Se pierde un favorito o la bolsa | Las claves guardadas no cambian; A7 |
 | **No se ha ensayado en una copia**, a diferencia de `templateUrl` | Cada paso se prueba entero antes del siguiente |
 
-**Pendiente de la firma de Cristian Sifuentes.**
+**Firmado por Cristian Sifuentes, 31/12/2026.**
+
+## Resultados
+
+Comprobado el 31/12/2026, contra Musa real.
+
+| # | Resultado |
+|---|---|
+| A1 | Las dos siguen el árbol de D47. Todas las direcciones se cargan con `loadChildren` |
+| A2 | `npm run boundaries` en las dos y en su CI. Se vieron fallar las 8 reglas de Musa Web y las 7 de la tienda |
+| A3 | En el navegador, 45 en Musa Web y 28 en la tienda (21 de antes y 7 nuevas). Unitarias, 73 y 35. En las de antes solo cambiaron rutas de importación |
+| A4 | 30 direcciones de Musa Web y 21 de la tienda: mismo destino, mismo título del navegador y mismo encabezado |
+| A5 | Primera carga: Musa Web, 328,5 kB (antes 326,3; +0,7 %). La tienda, 390,4 kB (antes 391,1) |
+| A6 | En lo compilado y desde fuera: una compra en español, cobrada, despachada y completada desde Musa Web, con el comprador viéndola entregada; y otra en inglés, cancelada. Sin errores |
+| A7 | Bolsa, favoritos y tema guardados antes siguen ahí. Una compra a medias, también después de recargar, devuelve el mismo pedido |
+
+Al terminar: 24 piezas con sus unidades, 16 de 16 tablas iguales y 0 mensajes muertos.
+
+**Lo que se añadió sobre lo firmado:** `e2e/pieces.spec.ts`. Desde D49, una página que olvide atender un botón lo dejaría sin efecto, y nada avisaba. La prueba pulsa los dos botones en cada página con piezas; se vio fallar quitando uno.
+
+**Un tropiezo que conviene recordar.** Al mover los archivos, el servidor de desarrollo de Musa Web se quedó en la versión anterior y **todas las pruebas salieron en verde sin probar nada nuevo**. Se detectó, se reinició y se repitieron. Después de mover carpetas, hay que reiniciar `ng serve`.
