@@ -2,7 +2,7 @@
 
 [← Musa v2](README.md) · [Musa Web](16-musa-web.md) · [La demostración en la nube](17-tunel.md) · Plan FDE v8, estaciones 1 y 2
 
-**Estado:** estación 1 **firmada** el 30/12/2026. Estación 2, bitácora **por confirmar**. Todavía no hay diseño ni código.
+**Estado:** estaciones 1 y 2 **firmadas** el 30/12/2026. Sigue la estación 3. Todavía no hay diseño ni código.
 
 ## Estación 1 · Intención
 
@@ -56,7 +56,7 @@ Reseñas públicas de Farfetch y de tiendas de arte, leídas a través de un bus
 
 ## Estación 2 · Descubrimiento
 
-**Bitácora por confirmar.** Lo que dijo el decisor el 30/12/2026: «Sí, las 24 piezas, quiero web e invitado, Vestra respeta con los estilos, y las imágenes las vamos a tomar del proyecto web nuevo de Angular llamado musa-online, solo para estas 24 piezas; el llamado sí se realizará a Musa, pero las imágenes se tomarán del nuevo proyecto.»
+**Bitácora confirmada el 30/12/2026.** Lo que dijo el decisor el 30/12/2026: «Sí, las 24 piezas, quiero web e invitado, Vestra respeta con los estilos, y las imágenes las vamos a tomar del proyecto web nuevo de Angular llamado musa-online, solo para estas 24 piezas; el llamado sí se realizará a Musa, pero las imágenes se tomarán del nuevo proyecto.»
 
 ### Lo que hay hoy
 
@@ -85,7 +85,7 @@ Comprobado el 30/12/2026, solo leyendo.
 ### Restricciones del decisor
 
 - **Web:** pensada primero para computadora. En celular tiene que poder usarse, pero no es la prioridad.
-- **Aplicación nueva:** `musa-online`, en Angular, con los estilos de Vestra.
+- **Aplicación nueva:** `musa-online`, en Angular. **Prioridad del decisor: que sea una copia de Vestra**, con su misma arquitectura, estilos y diseño. Lo que cambie respecto a Vestra tiene que justificarse.
 - **De dónde sale cada cosa:** productos, precios, stock y pedidos, de Musa. Las imágenes, de `musa-online`, y solo para estas 24 piezas.
 
 ### La colección: 24 piezas nuevas
@@ -125,9 +125,24 @@ Nombres y artistas inventados. Precios en la escala actual de Musa, sin símbolo
 |---|---|---|
 | Portada, listado, ficha, bolsa, compra como invitado con pago simulado y seguimiento del pedido | Cuentas, favoritos guardados, devoluciones, correos reales, varios idiomas y monedas | Vendedores, cobro real, ropa y tallas |
 
+### Lo que la copia trae y hay que decidir en la estación 4
+
+| En Vestra | La pregunta |
+|---|---|
+| Mujer, Hombre y Niños; tallas; diseñadores | A qué corresponden en una tienda de arte |
+| Cuentas simuladas, favoritos y rebajas | Qué se queda y qué se oculta, si se compra como invitado |
+| Seis idiomas y 12 monedas | Musa no dice su moneda, y cada texto nuevo pide cinco traducciones |
+| Fotos anchas en la portada | Las 24 imágenes son verticales: hay que recortarlas o hacer alguna más |
+| Defectos medidos el 30/12/2026: 13 dependencias con vulnerabilidades, el catálogo guardado un año en el navegador, páginas inexistentes que responden 200 | No se copian: se corrigen al nacer |
+
+### Respondido
+
+**Las 24 imágenes** se generan con una IA de imágenes, todas con el mismo estilo: [fichas y textos](18-tienda-imagenes.md).
+
 ### Falta por responder
 
 | Pregunta | Quién |
 |---|---|
-| ¿De dónde salen las 24 imágenes, y con qué permiso de uso? | El decisor |
 | ¿Quiénes serán las tres personas de la prueba? | El decisor, antes de la estación 8 |
+
+**Confirmada por Cristian Sifuentes, 30/12/2026.**
