@@ -2,7 +2,7 @@
 
 [← Musa v2](README.md) · [Musa Web](16-musa-web.md) · [La demostración en la nube](17-tunel.md) · Plan FDE v8, estaciones 1 a 6
 
-**Estado:** estaciones 1 a 6 **firmadas** el 30/12/2026. En construcción: **fases 1 a 3 de 6 completas** ([resultados](#resultados)).
+**Estado:** estaciones 1 a 6 **firmadas** el 30/12/2026. En construcción: **fases 1 a 3 de 6 completas; la 4, construida y a falta de 21 imágenes** ([resultados](#resultados)).
 
 ## Estación 1 · Intención
 
@@ -451,3 +451,22 @@ En vivo lo comprueba [`tools/tienda/compras.py`](../../tools/tienda/compras.py),
 - O2 se midió con compras seguidas, no simultáneas, en esta Mac.
 - Cada corrida deja pedidos cancelados y clientes `e2e-tienda-…` retirados: Musa no borra.
 - **Sin comprobar, anterior a la tienda:** si MongoDB guarda un pedido pero su respuesta se pierde, Sales libera el stock y olvida la clave. Leído en el código de `Pedidos.cs`; no se ha provocado.
+
+### Fase 4 · `musa-online`, la copia de Vestra
+
+Construida en `workspace/angular/musa-online`, solo en esta Mac. **Su puerta no está cruzada:** faltan 21 de las 24 imágenes, y que el decisor compare el diseño.
+
+| Comprobación | Resultado |
+|---|---|
+| Las 24 piezas, con el nombre, el precio y el orden de Musa | Sí, en desarrollo. Compilada enseña 3: las que tienen foto |
+| Departamentos | Arte 11, Ediciones 6, Hogar 7 |
+| Pruebas | 27 unitarias y 12 en el navegador contra Musa real |
+| Accesibilidad (axe, WCAG 2.2 A y AA) | Sin fallos en 10 páginas, en claro y oscuro |
+| Celular (360 px) | Nada se desborda en esas 10 páginas |
+| Desde fuera, con el código de comprador | Entra a la tienda; español en `/` e inglés en `/en/` |
+| Dependencias que llegan a la tienda | 0 vulnerabilidades (Vestra tenía 13). Quedan 24 avisos en las herramientas de compilación |
+| Defectos medidos en Vestra | No se copiaron: ver su `ARCHITECTURE.md` |
+
+**Las tres primeras imágenes** (`PINT-101`, `ESC-101` y `CER-101`) se generaron con Gemini y combinan entre sí. Miden 864 × 1 152 px, menos de lo pedido: se ven bien, pero no admiten ampliarse.
+
+**Límites.** El botón «Continuar» de la bolsa está apagado hasta la fase 5. No se ha probado con un lector de pantalla ni en otro navegador que Chrome.
