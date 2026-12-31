@@ -2,7 +2,7 @@
 
 [← Musa v2](README.md) · [Musa Web](16-musa-web.md) · [La tienda](18-tienda.md) · [Lint](23-lint.md) · Plan FDE v8, estaciones 1 a 6
 
-**Estado:** estación 1 **firmada** el 31/12/2026; estaciones 2 a 6 **propuestas**, con un prototipo probado en una copia ya borrada. Los dos proyectos siguen sin cambios.
+**Estado:** estaciones 1 a 6 **firmadas** el 31/12/2026. **Construido** en la rama `features/signal-forms` de cada proyecto ([resultados](#resultados)).
 
 ## Estación 1 · Intención
 
@@ -142,4 +142,33 @@ Cada paso es un commit y no se sigue sin todas las pruebas en verde.
 
 **Dónde se pararía:** si en el paso 6 o en el 7 algo no puede quedar igual que hoy, se deja ese formulario como está y se decide.
 
-**Pendiente de la firma de Cristian Sifuentes.**
+**Firmado por Cristian Sifuentes, 31/12/2026.**
+
+## Resultados
+
+Comprobado el 31/12/2026, contra Musa real. Cada paso fue un commit con todas las pruebas en verde.
+
+| # | Resultado |
+|---|---|
+| G1 | 13 de 13: 12 en Musa Web y 1 en la tienda. El lint falla en las dos si se importa `@angular/forms`; se vio fallar |
+| G2 | Las 45 y 30 de antes pasan sin tocarlas. Con las nuevas son **55 y 32** |
+| G3 | Reintentar sin editar nada, tras una caída y tras un rechazo: maestros, despachar, cancelar, pedido nuevo y tienda |
+| G4 | Los mismos casos y mensajes. Unitarias: 85 y 35 (antes 73 y 35) |
+| G5 | 0 `effect` para llenar formularios (eran 7) |
+| G6 | En lo compilado y desde fuera: una compra en español hasta la entrega y otra en inglés, cancelada. Sin errores |
+| G7 | Musa Web, 326,5 kB (antes 328,5). La tienda, 399,4 kB (antes 390,4; +2,3 %) |
+
+Al terminar: 24 piezas con sus unidades, 16 de 16 tablas iguales y 0 mensajes muertos. La tienda está en Angular 22.3, como Musa Web.
+
+**Cómo se cuidó lo delicado.** Antes de convertir el pedido nuevo y la compra, se escribieron pruebas de sus rincones y se corrieron contra el formulario **viejo**. En el pedido, 6 de 7 pasaron; la séptima falló donde hoy se bloquea el reintento. Después, las 7 tenían que pasar con el nuevo.
+
+**Lo que esas pruebas atraparon:**
+
+| Fallo | Causa |
+|---|---|
+| El foco iba al Cliente en vez de a la Sucursal | Tres errores compartían un mismo objeto, y Angular escribe en él a qué campo pertenece: todos apuntaban al último. No está en la guía |
+| 13 pruebas pasaron con código que no compilaba | El servidor seguía con la versión anterior. Desde entonces se compila y se reinicia antes de cada prueba |
+
+**Lo que cambia para quien opera:** si Musa rechaza un campo, el botón vuelve a enviar aunque no se cambie nada. Antes no hacía nada y no lo decía. Y un número a medio escribir, como «1e», ahora se explica como no válido.
+
+Los tropiezos de Signal Forms quedan escritos en la `ARCHITECTURE.md` de Musa Web.
