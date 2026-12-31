@@ -2,7 +2,7 @@
 
 [← Musa v2](README.md) · [Arquitectura por funcionalidades](21-feature-based.md) · [El HTML en su propio archivo](20-template-url.md) · Plan FDE v8, estaciones 1 a 6
 
-**Estado:** **propuesta**, sin firmar. Se ensayó en una copia; los dos proyectos siguen sin cambios. Va en una sola ficha porque es un cambio pequeño y mecánico.
+**Estado:** **firmada** el 31/12/2026 y **construida** en la rama `features/component-folders` de cada proyecto ([resultados](#resultados)). Va en una sola ficha porque es un cambio pequeño y mecánico.
 
 ## Estación 1 · Intención
 
@@ -72,4 +72,17 @@ Descartado: agrupar también cada servicio con su prueba. Son dos archivos segui
 
 Musa Web y después la tienda, un commit cada una. **Después de mover se reinicia `ng serve`** y se comprueba que sirve lo nuevo antes de creer una prueba.
 
-**Pendiente de la firma de Cristian Sifuentes.**
+**Firmado por Cristian Sifuentes, 31/12/2026.**
+
+## Resultados
+
+Comprobado el 31/12/2026, contra Musa real y con los servidores reiniciados.
+
+| # | Resultado |
+|---|---|
+| C1 | 65 de 65: 33 en Musa Web y 32 en la tienda. La regla se vio fallar en las dos, con un `.html` suelto y con un archivo ajeno en la carpeta |
+| C2 | 45 y 28 en el navegador, 73 y 35 unitarias. No se modificó ninguna prueba |
+| C3 | 30 y 21 direcciones, con sus títulos, iguales |
+| C4 | 302 de 302 |
+
+En lo compilado y desde fuera: una compra en español llevada hasta la entrega y otra en inglés, cancelada. Sin errores.
