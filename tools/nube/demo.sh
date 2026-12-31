@@ -35,6 +35,8 @@ levantar() {   # las dos webs se compilan en la Mac y se copian: sus repositorio
   [ -f "$TIENDA/index.html" ] || { echo "✗ Compila antes la tienda: npm run build en musa-online"; exit 1; }
   git fetch -q origin "$RAMA" && [ "$(git rev-parse HEAD)" = "$(git rev-parse FETCH_HEAD)" ] || echo "⚠ Esta carpeta y origin/$RAMA no son iguales: la máquina usa lo que hay en GitHub."
   lista
+  # Los registros que dejaron allí otras pruebas se apartan: si ya están en el repositorio, git no podría actualizarse.
+  dentro 'mkdir -p ~/evidencia && git ls-files -o --exclude-standard tools/verificacion/evidencia | xargs -r mv -t ~/evidencia' || { echo "✗ No se pudieron apartar los registros"; exit 1; }
   dentro "git fetch -q origin $RAMA && git switch -q $RAMA && git merge -q --ff-only FETCH_HEAD && git log --oneline -1" || { echo "✗ La máquina no pudo pasar a $RAMA"; exit 1; }
   copiar "$WEB" panel; copiar "$TIENDA" tienda
   dentro "tools/verificacion/detener.sh; MUSA_WEB_DIST=$EN/web/panel MUSA_ONLINE_DIST=$EN/web/tienda tools/verificacion/levantar.sh | tail -22 && tools/verificacion/puertos.sh && tools/verificacion/puerta.sh" || { echo "✗ Musa no quedó bien: no se publica"; exit 1; }
