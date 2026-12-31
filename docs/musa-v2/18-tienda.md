@@ -1,8 +1,8 @@
 # Nueva intención · Musa como tienda en línea
 
-[← Musa v2](README.md) · [Musa Web](16-musa-web.md) · [La demostración en la nube](17-tunel.md) · Plan FDE v8, estaciones 1 y 2
+[← Musa v2](README.md) · [Musa Web](16-musa-web.md) · [La demostración en la nube](17-tunel.md) · Plan FDE v8, estaciones 1 a 3
 
-**Estado:** estaciones 1 y 2 **firmadas** el 30/12/2026. Sigue la estación 3. Todavía no hay diseño ni código.
+**Estado:** estaciones 1 y 2 **firmadas** el 30/12/2026. Estación 3, auditoría **por confirmar**. Todavía no hay diseño ni código.
 
 ## Estación 1 · Intención
 
@@ -146,3 +146,51 @@ Nombres y artistas inventados. Precios en la escala actual de Musa, sin símbolo
 | ¿Quiénes serán las tres personas de la prueba? | El decisor, antes de la estación 8 |
 
 **Confirmada por Cristian Sifuentes, 30/12/2026.**
+
+## Estación 3 · Auditoría
+
+**Por confirmar.** Qué hace el visitante en cada paso, qué se le pide a Musa y qué falta. Comprobado el 30/12/2026 leyendo el código y con lecturas al gateway; no se escribió nada.
+
+### El recorrido, paso a paso
+
+El reparto del tiempo es una estimación, no una medición: suma unos 4 minutos y deja 1 de margen.
+
+| # | Paso | Tiempo | Qué se pide a Musa | ¿Existe hoy? | Criticidad |
+|---|---|---|---|---|---|
+| 1 | Abre el enlace y escribe el código de acceso | 20 s | La puerta exterior (D35) | Sí | Importante |
+| 2 | Ve la portada y elige una categoría | 30 s | Productos y categorías | Sí. La foto la pone `musa-online` | Importante |
+| 3 | Recorre el listado y filtra | 45 s | Nada más: ya tiene los productos | Sí | Importante |
+| 4 | Abre una pieza y decide si confía en ella | 50 s | Precio y stock del momento | Sí. **Faltan** artista, técnica, medidas y tipo | **Crítica** |
+| 5 | La agrega a la bolsa | 10 s | Nada: la bolsa vive en su navegador | No hace falta | Importante |
+| 6 | Escribe sus datos: nombre, apellido, correo, calle, ciudad y país | 60 s | Países activos | Sí | Importante |
+| 7 | Confirma la compra, con el aviso de que no se cobra | 15 s | Cliente y pedido | **Solo por partes** (ver huecos 2 y 3) | **Crítica** |
+| 8 | Ve su confirmación y abre su seguimiento | 10 s | Su pedido, y solo el suyo | **No** (ver hueco 1) | **Crítica** |
+
+Los pasos 2 a 4 se responden en unos 20 a 30 ms de mediana en esta Mac (10 lecturas por ruta, una a la vez). **La espera no será de Musa, sino de las decisiones de la persona.**
+
+### Volumen
+
+Tres personas en la prueba, una compra cada una, y visitas sueltas en las demostraciones. No hay un problema de carga: el escenario C1 ya probó 1 000 pedidos a la vez ([15](15-carga-1000-pedidos.md)).
+
+### Escalón
+
+**Ningún paso necesita inteligencia artificial.** Todas las entradas se pueden ordenar con listas, filtros y un formulario, así que todo se resuelve con reglas fijas. Un asistente que recomiende obras sería otra intención.
+
+### Lo que le falta a Musa
+
+| # | Hueco | Consecuencia si no se resuelve | Gravedad |
+|---|---|---|---|
+| 1 | **Las rutas del panel son las mismas que usaría la tienda.** Quien pasa el código puede leer todos los clientes y pedidos, y también **cambiar precios, stock o retirar productos**. Los pedidos llevan números seguidos: con el 16 930 se adivina el 16 931 | Un comprador vería datos de otros, o cambiaría un precio antes de comprar | **Alta** |
+| 2 | Comprar exige crear antes el cliente, y Ventas lo conoce por un evento que sale como mucho una vez por segundo | Comprar enseguida puede dar «Sales no conoce: cliente» | **Alta** |
+| 3 | El correo es único: el segundo pedido del mismo invitado se rechaza al crear el cliente | Quien repite no puede comprar | Media |
+| 4 | Un producto no guarda artista, técnica, medidas ni tipo | Falta lo que da confianza | Media |
+| 5 | El listado de Musa devuelve los 319 productos | La tienda tiene que mostrar solo sus 24 | Media |
+| 6 | Las 24 piezas y la categoría Hogar y Diseño no existen | No hay qué vender | Media: se crean con las rutas de hoy |
+
+El hueco 1 existe desde la demostración de Musa Web, donde se aceptó porque quien entra hace de operador (D35). **Con compradores deja de ser aceptable.**
+
+### Lo que dice la auditoría
+
+- La mayor parte del recorrido ya existe: navegar no necesita nada nuevo.
+- El trabajo de verdad está en los pasos 7 y 8: **una compra en una sola petición y un seguimiento que solo enseñe lo propio.**
+- La tienda necesita su propia puerta, con lo mínimo permitido, separada de la del panel.
