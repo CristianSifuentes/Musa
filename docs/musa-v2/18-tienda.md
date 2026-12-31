@@ -1,8 +1,8 @@
 # Nueva intención · Musa como tienda en línea
 
-[← Musa v2](README.md) · [Musa Web](16-musa-web.md) · [La demostración en la nube](17-tunel.md) · Plan FDE v8, estación 1
+[← Musa v2](README.md) · [Musa Web](16-musa-web.md) · [La demostración en la nube](17-tunel.md) · Plan FDE v8, estaciones 1 y 2
 
-**Estado:** estación 1 **firmada** el 30/12/2026. Sigue la estación 2. Todavía no hay diseño ni código.
+**Estado:** estación 1 **firmada** el 30/12/2026. Estación 2, bitácora **por confirmar**. Todavía no hay diseño ni código.
 
 ## Estación 1 · Intención
 
@@ -53,3 +53,81 @@ Reseñas públicas de Farfetch y de tiendas de arte, leídas a través de un bus
 | Reembolsos que no llegan | Musa no cobra ni gestiona devoluciones: aquí queda fuera |
 
 **Firmado por Cristian Sifuentes, 30/12/2026.** El cómo no se decide aquí: es la estación 4.
+
+## Estación 2 · Descubrimiento
+
+**Bitácora por confirmar.** Lo que dijo el decisor el 30/12/2026: «Sí, las 24 piezas, quiero web e invitado, Vestra respeta con los estilos, y las imágenes las vamos a tomar del proyecto web nuevo de Angular llamado musa-online, solo para estas 24 piezas; el llamado sí se realizará a Musa, pero las imágenes se tomarán del nuevo proyecto.»
+
+### Lo que hay hoy
+
+Comprobado el 30/12/2026, solo leyendo.
+
+| # | Hallazgo | Por qué importa |
+|---|---|---|
+| T1 | Un producto de Musa tiene código, nombre, categoría, precio, stock y descripción. No tiene foto, artista ni moneda | Es lo primero que se mira para confiar en una obra |
+| T2 | Los 39 productos de SQLDeep no se ofrecen en pedidos nuevos (D29: los datos originales se comparan fila por fila). Los otros 280 no son de SQLDeep, y casi todos vienen de pruebas | La tienda necesita su propia colección, y no puede enseñar todo el catálogo |
+| T3 | Para comprar, Musa exige un cliente registrado: nombre, apellido, correo único, ciudad, país y tipo | Comprar como invitado tiene que resolverlo por dentro |
+| T4 | Un correo repetido se rechaza | Un invitado que vuelve a comprar no puede toparse con un error |
+| T5 | Los países originales son 12, todos de América Latina | Un invitado de otro país no podría dar su dirección |
+| T6 | **Quien pasa el código de acceso puede pedir la lista de todos los clientes y pedidos** | En el panel interno es normal; en una tienda, un comprador vería datos de otros |
+
+### Requisitos
+
+| Quién | Qué espera | Fallo aceptable |
+|---|---|---|
+| Comprador | Ver las 24 piezas con su foto, precio y si quedan unidades | Ninguno: solo se muestran esas 24 |
+| Comprador | Saber si una pieza es original, edición numerada o lámina; su artista, técnica y medidas | Ninguno: es lo que da confianza |
+| Comprador | Comprar como invitado, sin contraseña: nombre, correo y dirección | Ninguno |
+| Comprador | Seguir su pedido con un enlace propio | Segundos de retraso |
+| Comprador | **Ver solo lo suyo**, nunca clientes ni pedidos de otros | Ninguno |
+| Decisor | Ver el pedido en Musa Web y avanzarlo | Segundos de retraso |
+
+### Restricciones del decisor
+
+- **Web:** pensada primero para computadora. En celular tiene que poder usarse, pero no es la prioridad.
+- **Aplicación nueva:** `musa-online`, en Angular, con los estilos de Vestra.
+- **De dónde sale cada cosa:** productos, precios, stock y pedidos, de Musa. Las imágenes, de `musa-online`, y solo para estas 24 piezas.
+
+### La colección: 24 piezas nuevas
+
+Nombres y artistas inventados. Precios en la escala actual de Musa, sin símbolo de moneda.
+
+| Categoría | Pieza | Precio | Unidades |
+|---|---|---|---|
+| Pintura | Óleo *Lluvia sobre Coyoacán* | 1 450 | 1 |
+| Pintura | Óleo *Barrio Alto de noche* | 980 | 1 |
+| Pintura | Acrílico *Desierto en rojo* | 620 | 1 |
+| Pintura | Acuarela *Jacarandas* | 240 | 1 |
+| Escultura | Bronce *Ave en reposo* | 890 | 5 |
+| Escultura | Madera *Raíz* | 540 | 1 |
+| Escultura | Piedra *Luna partida* | 380 | 3 |
+| Fotografía | *Niebla en el Ajusco* | 320 | 15 |
+| Fotografía | *Sal y cielo* | 280 | 15 |
+| Fotografía | *Mercado al amanecer* | 190 | 25 |
+| Fotografía | *Azotea azul* | 140 | 25 |
+| Cerámica | Vasija *Barro oscuro* | 260 | 1 |
+| Cerámica | Jarrón *Marea* | 180 | 8 |
+| Cerámica | Cuenco *Arena* | 75 | 20 |
+| Cerámica | Par de tazas *Humo* | 58 | 30 |
+| Grabado y Serigrafía | Linograbado *Colibrí negro* | 120 | 30 |
+| Grabado y Serigrafía | Serigrafía *Sol de papel* | 95 | 50 |
+| Grabado y Serigrafía | Xilografía *Monte* | 150 | 20 |
+| Grabado y Serigrafía | Litografía *Tranvía* | 170 | 20 |
+| Ilustración y Láminas | Lámina *Plantas de patio* | 38 | 100 |
+| Ilustración y Láminas | Lámina *Ciudad de agua* | 42 | 100 |
+| Hogar y Diseño (categoría nueva) | Tapiz tejido *Horizonte* | 460 | 2 |
+| Hogar y Diseño (categoría nueva) | Manta *Telar gris* | 210 | 10 |
+| Hogar y Diseño (categoría nueva) | Espejo *Cobre* | 330 | 4 |
+
+### Alcance
+
+| Primera versión | Después | Fuera |
+|---|---|---|
+| Portada, listado, ficha, bolsa, compra como invitado con pago simulado y seguimiento del pedido | Cuentas, favoritos guardados, devoluciones, correos reales, varios idiomas y monedas | Vendedores, cobro real, ropa y tallas |
+
+### Falta por responder
+
+| Pregunta | Quién |
+|---|---|
+| ¿De dónde salen las 24 imágenes, y con qué permiso de uso? | El decisor |
+| ¿Quiénes serán las tres personas de la prueba? | El decisor, antes de la estación 8 |
