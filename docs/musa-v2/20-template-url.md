@@ -2,7 +2,7 @@
 
 [← Musa v2](README.md) · [Musa Web](16-musa-web.md) · [La tienda](18-tienda.md) · [Un solo diseño](19-un-solo-diseno.md) · Plan FDE v8, estaciones 1 a 6
 
-**Estado:** estación 1 **firmada** el 31/12/2026; estaciones 2 a 6 **propuestas**. Se ensayó en una copia aparte: los dos proyectos siguen sin cambios.
+**Estado:** estaciones 1 a 6 **firmadas** el 31/12/2026. **Construido** en la rama `features/template-url` de cada proyecto ([resultados](#resultados)).
 
 ## Estación 1 · Intención
 
@@ -105,4 +105,19 @@ Más archivos: 52 en Musa Web y 33 en la tienda. Para entender un componente peq
 
 Cada proyecto es un solo commit: si algo sale mal, se deshace entero. La herramienta se usa una vez y no se guarda en los proyectos.
 
-**Pendiente de la firma de Cristian Sifuentes.**
+**Firmado por Cristian Sifuentes, 31/12/2026.**
+
+## Resultados
+
+Comprobado el 31/12/2026.
+
+| # | Resultado |
+|---|---|
+| P1 | 66 de 66 componentes con `templateUrl`: 33 y 33. Ningún `styles` dentro de un `.ts` |
+| P2 | `npm run boundaries` en Musa Web y `npm run templates` en la tienda, las dos en su CI. Vistas fallar |
+| P3 | Una dirección absoluta escrita en un `.html` hace fallar las fronteras |
+| P4 | Musa Web, como en el ensayo: 64 de 69 iguales, y las diferencias ya explicadas. La tienda, **116 de 116**, sin contar los nombres internos, la huella del archivo de traducciones ni la dirección de la letra de Google |
+| P5 | 45 y 21 en el navegador, 73 y 35 unitarias. **No se modificó ninguna prueba** |
+| P6 | 302 de 302 |
+
+El mayor archivo de lógica, `order-form-page.ts`, pasa de 658 líneas a 313.
