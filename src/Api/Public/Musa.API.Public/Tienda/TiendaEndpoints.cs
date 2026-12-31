@@ -26,6 +26,34 @@ public class ServiciosDeMusa(IHttpClientFactory http, IServiceDiscovery discover
             throw new ServicioCaido(servicio, ex);
         }
     }
+
+    /// <summary>
+    /// Envía y devuelve el estado con su cuerpo; un 5xx es un servicio caído. El cliente HTTP de Musa repite solo los fallos
+    /// pasajeros: aquí no compra dos veces, porque todo lo que se envía se puede repetir (correo único, clave de idempotencia).
+    /// </summary>
+    public async Task<(int Estado, JsonElement Cuerpo)> Enviar(string servicio, string ruta, object cuerpo, string? clave, CancellationToken ct)
+    {
+        try
+        {
+            string direccion = await discovery.GetFullAddress(servicio, ct);
+            using var peticion = new HttpRequestMessage(HttpMethod.Post, $"{direccion}{ruta}") { Content = JsonContent.Create(cuerpo) };
+            if (clave is not null) peticion.Headers.Add("Idempotency-Key", clave);
+            using HttpResponseMessage r = await http.CreateClient(Cliente).SendAsync(peticion, ct);
+            if ((int)r.StatusCode >= 500) throw new ServicioCaido(servicio);
+            return ((int)r.StatusCode, await r.Content.ReadFromJsonAsync<JsonElement>(ct));
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException or ArgumentException)
+        {
+            throw new ServicioCaido(servicio, ex);
+        }
+    }
+
+    /// <summary>Lee, o null si responde 404.</summary>
+    public async Task<T?> LeerSiExiste<T>(string servicio, string ruta, CancellationToken ct) where T : class
+    {
+        try { return await Leer<T>(servicio, ruta, ct); }
+        catch (ServicioCaido ex) when (ex.InnerException is HttpRequestException { StatusCode: System.Net.HttpStatusCode.NotFound }) { return null; }
+    }
 }
 
 /// <summary>
@@ -42,6 +70,9 @@ public static class TiendaEndpoints
         servicios.AddSingleton(new Coleccion(Lista("Shop:Collection"), Lista("Shop:Countries")));
         servicios.AddHttpClient(ServiciosDeMusa.Cliente);
         servicios.AddScoped<ServiciosDeMusa>();
+        servicios.AddSingleton(new Seguimiento(configuracion["Shop:TrackingKey"]));
+        servicios.AddScoped(s => new Compras(s.GetRequiredService<Coleccion>(), s.GetRequiredService<ServiciosDeMusa>(), s.GetRequiredService<Seguimiento>(),
+            configuracion.GetValue("Shop:CustomerTypeId", 1), s.GetRequiredService<ILogger<Compras>>()));
     }
 
     public static void MapTienda(this WebApplication app)
@@ -65,6 +96,11 @@ public static class TiendaEndpoints
 
         tienda.MapGet("/countries", async (Coleccion coleccion, ServiciosDeMusa musa, CancellationToken ct) => Results.Ok(
             coleccion.Envios(await musa.Leer<List<PaisDeOrganizacion>>(DiscoveryServices.Microservices.Customers, "/api/organization/countries", ct))));
+
+        tienda.MapPost("/orders", ([Microsoft.AspNetCore.Mvc.FromHeader(Name = "Idempotency-Key")] string? clave, Compra compra, Compras compras,
+            CancellationToken ct) => compras.Comprar(clave, compra, ct));
+
+        tienda.MapGet("/orders/{id:int}/{firma}", (int id, string firma, Compras compras, CancellationToken ct) => compras.Seguir(id, firma, ct));
     }
 
     private static async Task<List<Pieza>> Piezas(Coleccion coleccion, ServiciosDeMusa musa, CancellationToken ct)

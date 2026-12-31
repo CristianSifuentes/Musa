@@ -94,6 +94,15 @@ public class ClienteDeCatalogo(IHttpClientFactory http, IServiceDiscovery discov
 }
 
 /// <summary>
+/// Por qué no se creó un pedido, en «code» del ProblemDetails (D38). El mismo 409 quería decir «sin stock» o «en curso», y
+/// solo el texto los distinguía. Es un campo añadido: quien no lo lee sigue igual.
+/// </summary>
+public static class CodigosDeError
+{
+    public const string EnCurso = "in_progress", SinStock = "out_of_stock", NoConocido = "unknown_reference", Inactivo = "inactive_reference";
+}
+
+/// <summary>
 /// Crear un pedido (paso 6.2): la saga orquestada por Sales (D5).
 ///   1. Idempotency-Key: la misma clave en 24 h devuelve el mismo pedido.
 ///   2. Reglas del dominio (400) y copias locales (404 lo que no conoce).
@@ -116,7 +125,7 @@ public class ServicioDePedidos(SalesDb db, IAggregateRepository<Order> pedidos, 
             if (ReglasDePedido.ClaveVigente(vista.CreatedUtc, DateTime.UtcNow))
                 return await pedidos.GetByIdOrDefaultAsync(IdDePedido.AGuid(vista.OrderId), ct) is { } existente
                     ? Results.Ok(PedidoRespuesta.De(existente))
-                    : Results.Problem(statusCode: 409, title: "Un pedido con esta Idempotency-Key está en curso; reintenta en unos segundos.");
+                    : EnCurso();
             db.IdempotencyKeys.Remove(vista);   // venció: la clave crea un pedido nuevo
             await db.SaveChangesAsync(ct);
         }
@@ -130,14 +139,15 @@ public class ServicioDePedidos(SalesDb db, IAggregateRepository<Order> pedidos, 
         try { await db.SaveChangesAsync(ct); }
         catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2627 or 2601 })
         {
-            return Results.Problem(statusCode: 409, title: "Un pedido con esta Idempotency-Key está en curso; reintenta en unos segundos.");
+            return EnCurso();
         }
 
         ClienteDeCatalogo.Resultado reserva = await catalogo.Reservar(orderId, p.Lines, ct);
         if (reserva.Lineas is null)
         {
             await Olvidar(clave);
-            return Results.Problem(statusCode: (int)reserva.Estado, title: reserva.Detalle ?? "No se pudo reservar el stock.");
+            return Error((int)reserva.Estado, reserva.Detalle ?? "No se pudo reservar el stock.",
+                reserva.Estado == HttpStatusCode.Conflict ? CodigosDeError.SinStock : null);
         }
 
         try
@@ -164,6 +174,12 @@ public class ServicioDePedidos(SalesDb db, IAggregateRepository<Order> pedidos, 
             o.Lines.Select(l => new Contrato.OrderLine(l.OrderLineId, l.ProductId, l.Quantity, l.UnitPrice)).ToList()),
         Clave<Contrato.OrderCreated>(), serializer);
 
+    private static IResult EnCurso() =>
+        Error(409, "Un pedido con esta Idempotency-Key está en curso; reintenta en unos segundos.", CodigosDeError.EnCurso);
+
+    private static IResult Error(int estado, string titulo, string? codigo) => Results.Problem(statusCode: estado, title: titulo,
+        extensions: codigo is null ? null : new Dictionary<string, object?> { ["code"] = codigo });
+
     public static string Clave<T>() => $"{typeof(T).Name}.v{ContractVersionAttribute.Of(typeof(T))}";
 
     /// <summary>Lo que Sales no conoce (copias locales, D4) es 404; lo que conoce pero está inactivo, 400.</summary>
@@ -182,8 +198,8 @@ public class ServicioDePedidos(SalesDb db, IAggregateRepository<Order> pedidos, 
         var ids = p.Lines.Select(l => l.ProductId).ToList();
         var productos = await db.Products.AsNoTracking().Where(x => ids.Contains(x.ProductId)).ToDictionaryAsync(x => x.ProductId, ct);
         foreach (int id in ids) Revisar("producto", id, productos.TryGetValue(id, out var x) ? x.IsActive : null);
-        if (faltan.Count > 0) return Results.Problem(statusCode: 404, title: $"Sales no conoce: {string.Join(", ", faltan)}.");
-        if (inactivos.Count > 0) return Results.Problem(statusCode: 400, title: $"Inactivo: {string.Join(", ", inactivos)}.");
+        if (faltan.Count > 0) return Error(404, $"Sales no conoce: {string.Join(", ", faltan)}.", CodigosDeError.NoConocido);
+        if (inactivos.Count > 0) return Error(400, $"Inactivo: {string.Join(", ", inactivos)}.", CodigosDeError.Inactivo);
         return null;
     }
 

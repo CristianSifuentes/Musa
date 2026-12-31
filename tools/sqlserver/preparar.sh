@@ -16,4 +16,5 @@ for var in MUSA_SQL_SA_PASSWORD MUSA_SQL_CATALOG_PASSWORD MUSA_SQL_SALES_PASSWOR
 done
 grep -q "^MUSA_CODIGO_ACCESO=" .env || { echo "MUSA_CODIGO_ACCESO=$(openssl rand -hex 12)" >> .env; nuevas=$((nuevas+1)); }   # D35: para los invitados
 grep -q "^MUSA_CODIGO_TIENDA=" .env || { echo "MUSA_CODIGO_TIENDA=$(openssl rand -hex 12)" >> .env; nuevas=$((nuevas+1)); }   # D37: para los compradores
+grep -q "^MUSA_CLAVE_SEGUIMIENTO=" .env || { echo "MUSA_CLAVE_SEGUIMIENTO=$(openssl rand -hex 32)" >> .env; nuevas=$((nuevas+1)); }   # D39: firma los enlaces de seguimiento
 [ $nuevas -gt 0 ] && echo "Agregadas $nuevas contraseña(s) nuevas al .env (no se muestran)." || true
