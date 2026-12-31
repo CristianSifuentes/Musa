@@ -1,8 +1,8 @@
 # Nueva intención · Un solo diseño para la tienda y Musa Web
 
-[← Musa v2](README.md) · [Musa Web](16-musa-web.md) · [La tienda](18-tienda.md) · Plan FDE v8, estaciones 1 y 2
+[← Musa v2](README.md) · [Musa Web](16-musa-web.md) · [La tienda](18-tienda.md) · Plan FDE v8, estaciones 1 a 4
 
-**Estado:** estación 1 **firmada** el 30/12/2026; estación 2 **propuesta**. No se ha cambiado código.
+**Estado:** estaciones 1 y 2 **firmadas** el 30/12/2026; estaciones 3 y 4 **propuestas**, con maqueta. No se ha cambiado código.
 
 ## Estación 1 · Intención
 
@@ -97,4 +97,69 @@ Comprobado el 30/12/2026, solo leyendo.
 - Si las dos juntas convencen: lo decide el decisor al verlas.
 - Si quien opera a diario lo nota más lento: hoy no hay más operador que el decisor.
 
-**Pendiente de la confirmación de Cristian Sifuentes.**
+**Confirmada por Cristian Sifuentes, 30/12/2026.**
+
+## Estación 3 · Auditoría
+
+Qué hace quien opera, cuánto le cuesta hoy y qué cambia. Leído en el código el 30/12/2026.
+
+| Tarea | Pasos hoy | Con el diseño nuevo | Criticidad |
+|---|---|---|---|
+| Saber qué hay que atender | Pedidos → filtrar por estado | Está en el inicio | Importante |
+| Cobrar un pedido | Pedidos → Ver → Marcar como pagado | Igual, o un paso desde el inicio | **Crítica** |
+| Despachar un pedido | Pedidos → Ver → guía → Despachar | Igual | **Crítica** |
+| Cancelar un pedido | Pedidos → Ver → Cancelar, y su confirmación | Igual | **Crítica** |
+| Crear un pedido | Un formulario, con la revisión al final | Los mismos campos; el resumen acompaña al lado | **Crítica** |
+| Buscar o editar un producto | Productos → buscar → Editar | Igual, y se reconoce por su foto | Importante |
+| Llevar clientes, categorías, sucursales, empleados, países y tipos | Una lista y un formulario comunes | Igual | Importante |
+
+**Dónde está el trabajo.** La lista, el formulario y el campo comunes cubren la mayoría de las pantallas. Las que piden diseño propio son el inicio, el detalle del pedido, el pedido nuevo y la edición de un producto.
+
+**Escalón:** ningún paso necesita inteligencia artificial.
+
+## Estación 4 · Tamaño justo y decisiones
+
+**Maqueta:** `musa-web/design/maqueta.html`. Tiene inicio, pedidos, detalle, pedido nuevo y productos, en claro y oscuro. Usa datos inventados y no llama a Musa.
+
+| Comprobado en la maqueta | Resultado |
+|---|---|
+| Pedidos completos en 1440 × 900 | 11 (el criterio pide 10; hoy son 12) |
+| Productos completos en 1440 × 900 | 10, con foto (hoy son 14, sin foto) |
+| Accesibilidad automática (axe, WCAG 2.2 AA) | Sin fallos en las cinco pantallas, en claro y oscuro |
+| Celular, 390 px | Sin desborde |
+
+### D41 · Musa Web usa la misma hoja de estilos que la tienda, no una parecida
+
+| Alternativa | En contra | ¿Se elige? |
+|---|---|---|
+| Cambiar a mano los colores y las formas de Musa Web | En un mes ya no son iguales | No |
+| Una librería compartida entre las dos | Un tercer proyecto que publicar y versionar, para dos aplicaciones | No |
+| **Tailwind en Musa Web y una copia exacta de la hoja de la tienda, con una comprobación que falla si se separan** | Hay que copiarla al cambiarla | **Sí** |
+
+Lo propio del panel (tablas, estados y filtros) va en otro archivo y solo usa los valores de la tienda. **Se revisa cuando** haya una tercera aplicación.
+
+### D42 · La misma identidad, más compacta
+
+Los títulos grandes se quedan en el inicio. Las listas conservan filas de 44 px, y de 52 px donde hay foto. En los formularios, el nombre del campo siempre está visible y su línea es más oscura que en la tienda: se escribe mucho, y tiene que encontrarse rápido.
+
+### D43 · Cada estado tiene su símbolo y su palabra
+
+Un círculo que se llena: vacío es Creado, medio es Pagado, casi lleno es Despachado y lleno es Completado. Cancelado lleva una cruz y Fallido un triángulo. El rojo se reserva para fallos, errores y cancelar un pedido.
+
+### D44 · Las fotos se copian de `musa-online`, por código de producto
+
+Son las mismas 24, alrededor de 1 MB. Quien no tiene foto enseña las iniciales de su categoría. En el inicio, saber qué piezas lleva cada pedido cuesta hasta 8 lecturas más; en la lista de pedidos no se hace (U4). Descartado: pedirlas a la tienda, porque en la nube Musa Web no puede leerla (U7). **Se revisa cuando** las fotos se guarden en Musa.
+
+### D45 · Un enlace a la tienda, solo en la Mac
+
+Se abre en otra pestaña, y en la nube no aparece (U7). El tema de ambas empieza siendo el de la computadora. Si alguien lo cambia a mano en una, la otra no se entera: se acepta, porque unirlas pediría tocar la tienda.
+
+### Lo que se decide empeorar
+
+Se ve un pedido menos por pantalla y cuatro productos menos. Musa Web gana una herramienta de construcción, Tailwind, y sus fotos ocupan espacio dos veces.
+
+### Costo
+
+Cero en dinero.
+
+**Pendiente de la firma de Cristian Sifuentes.**
