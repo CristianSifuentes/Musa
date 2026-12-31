@@ -1,8 +1,8 @@
 # Nueva intención · Musa como tienda en línea
 
-[← Musa v2](README.md) · [Musa Web](16-musa-web.md) · [La demostración en la nube](17-tunel.md) · Plan FDE v8, estaciones 1 a 4
+[← Musa v2](README.md) · [Musa Web](16-musa-web.md) · [La demostración en la nube](17-tunel.md) · Plan FDE v8, estaciones 1 a 5
 
-**Estado:** estaciones 1 a 3 **firmadas** el 30/12/2026. Estación 4, decisiones **propuestas, sin firmar**. Todavía no hay diseño ni código.
+**Estado:** estaciones 1 a 4 **firmadas** el 30/12/2026. Estación 5, spec **por firmar**. Todavía no hay diseño ni código.
 
 ## Estación 1 · Intención
 
@@ -197,7 +197,7 @@ El hueco 1 existe desde la demostración de Musa Web, donde se aceptó porque qu
 
 ## Estación 4 · Tamaño justo y decisiones
 
-**Propuestas, sin firmar.** Al firmarse pasan a [04-decisiones.md](04-decisiones.md).
+**D36 a D40, firmadas por Cristian Sifuentes el 30/12/2026.** Están también en [04-decisiones.md](04-decisiones.md).
 
 ### D36 · `musa-online` es una copia de Vestra, adaptada solo donde el arte lo exige
 
@@ -222,7 +222,7 @@ Descartado: una tienda desde cero (contradice la prioridad) y añadirla dentro d
 | Un servicio nuevo para la tienda | Separación completa | Un proceso 14 en una Mac al límite de memoria | No |
 | **Un módulo pequeño en el gateway público** | Sin proceso nuevo, y una lista corta de lo permitido | El gateway deja de ser solo un paso | **Sí** |
 
-Solo cuatro cosas: ver la colección, ver una pieza, comprar y ver el pedido propio. **El código que se escribe decide qué se abre:** el de comprador, la tienda y `/api/shop`; el de operador, Musa Web como hoy (D35). Con el de comprador, las rutas del panel responden `404`.
+Solo cinco cosas: ver la colección, ver una pieza, los países de envío, comprar y ver el pedido propio. **El código que se escribe decide qué se abre:** el de comprador, la tienda y `/api/shop`; el de operador, Musa Web como hoy (D35). Con el de comprador, las rutas del panel responden `404`.
 
 **Se revisa cuando** haya cuentas o la tienda necesite guardar datos propios: entonces merece su servicio.
 
@@ -255,3 +255,52 @@ La demostración necesita dos códigos en vez de uno, y el gateway gana responsa
 ### Costo
 
 Cero en dinero: sin servicios de pago ni procesos nuevos.
+
+## Estación 5 · Spec de una página
+
+**Por firmar.** Lo que no está aquí queda fuera.
+
+**1 · Propósito.** Que alguien que no conoce Musa encuentre una obra, confíe en ella y la compre en menos de 5 minutos, sin ayuda.
+
+**2 · Usuario y disparador.** Un comprador invitado que abre el enlace y escribe el código de comprador. El operador sigue en Musa Web, con el suyo.
+
+**3 · Entradas.** Nombre, apellido, correo, calle, ciudad, país (los activos de Musa) y las piezas de la bolsa. Nada más: ni teléfono, ni tarjeta, ni contraseña. La tienda pide usar datos inventados.
+
+**4 · Pantallas.** Las de Vestra: portada, departamento, listado con filtros, artistas, ficha, bolsa y favoritos. Nuevas: el formulario de compra y el seguimiento. En español e inglés, con precios en USD.
+
+**5 · Contrato.** Todo aditivo; errores en ProblemDetails, como hoy.
+
+| Ruta | Devuelve | Si falla |
+|---|---|---|
+| `GET /api/shop/products` | Las piezas de la colección: código, nombre, categoría, precio y unidades | `503` si Catálogo no responde |
+| `GET /api/shop/products/{code}` | Una pieza | `404` si no es de la colección, aunque exista en Musa |
+| `GET /api/shop/countries` | Países activos: id y nombre | |
+| `POST /api/shop/orders`, con `Idempotency-Key` | Número, total, estado y enlace de seguimiento | `400` con el campo; `409` si se agotó o cambió el precio; `503` si no se pudo, y repetir es seguro |
+| `GET /api/shop/orders/{id}/{firma}` | Estado, piezas, total, ciudad y número de guía. **Nunca** el correo ni la calle | `404` si la firma no es correcta |
+
+El comprador envía el total que vio. Si el precio cambió entretanto, no se compra: se le enseña el nuevo.
+
+**6 · Reglas nuevas.** Cada una se verá fallar antes de construirse.
+
+| Identificador | Regla |
+|---|---|
+| R-coleccion | La tienda enseña y vende solo las piezas de su colección; una sin ficha o sin imagen no se muestra |
+| R-puerta-de-la-tienda | Con el código de comprador solo existen la tienda y `/api/shop`; lo del panel es `404`. Si falta un código o los dos son iguales, la puerta de la tienda está cerrada |
+| R-compra-de-invitado | Repetir la compra con la misma clave da el mismo pedido; un correo conocido no falla ni revela datos |
+| R-seguimiento-propio | Sin la firma correcta, un pedido ajeno responde igual que uno inexistente |
+
+**7 · Escenarios, con umbral fijado antes de medir.**
+
+| # | Escenario | Umbral |
+|---|---|---|
+| O1 | Tres personas que no conocen Musa compran sin ayuda | 3 de 3, cada una en menos de 5 minutos |
+| O2 | Un comprador nuevo pulsa «Comprar» | p95 < 4 s en 20 compras, y ninguna falla porque Ventas aún no lo conozca |
+| O3 | Dos compradores confirman a la vez la misma pieza única | 1 pedido y 1 «se agotó», en 20 de 20 intentos |
+| O4 | Un comprador prueba las rutas del panel, un pedido ajeno o un producto fuera de la colección | 0 respuestas con datos |
+| O5 | Musa sigue igual para todo lo demás | `verificar.sh` en verde y `datos.sh`, 16 de 16 |
+
+**8 · Parada.** La compra espera a Ventas 5 segundos como mucho; si no llega, responde `503` y la bolsa no se vacía. Repetir usa la misma clave.
+
+**9 · Fallos.** Catálogo caído: se dice y se puede reintentar. Una pieza se agota en la bolsa: se señala y no se cobra. Se corta la red al comprar: al reintentar, el mismo pedido. Falta una imagen: la pieza no se muestra.
+
+**10 · Lo que NO hace.** No cobra ni pide tarjeta. No envía correos: el enlace de seguimiento se ve en pantalla. Sin cuentas, devoluciones, cancelación por el comprador, rebajas, cupones, reseñas, recomendaciones con IA, otras monedas ni otros vendedores. No vende los productos de SQLDeep. No es producción.
