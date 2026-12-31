@@ -12,7 +12,9 @@ REPO=CristianSifuentes/Musa; NOMBRE=musa-demo; EN=/workspaces/Musa
 WEB="${MUSA_WEB_DIST:-$RAIZ/../../angular/musa-web/dist/musa-web/browser}"
 gh codespace list --json name >/dev/null 2>&1 || { echo "✗ Falta el permiso de Codespaces: gh auth refresh -h github.com -s codespace"; exit 1; }
 CS=$(gh codespace list --json name,displayName -q ".[]|select(.displayName==\"$NOMBRE\")|.name" | head -1)
-dentro() { gh codespace ssh -c "$CS" -- "cd $EN && $1"; }
+dentro() {   # por ssh no se cargan las rutas de la imagen (dotnet): se pide un intérprete de sesión y se le pasa la orden
+  printf 'export PATH="$PATH:/usr/share/dotnet:/usr/local/bin"; cd %s && %s\n' "$EN" "$1" | gh codespace ssh -c "$CS" -- bash -l -s
+}
 hay() { [ -n "$CS" ] || { echo "✗ No hay máquina: tools/nube/demo.sh crear"; exit 1; }; }
 lista() {   # GitHub da la máquina por creada antes de terminar de prepararla
   for _ in $(seq 1 30); do dentro 'docker info >/dev/null 2>&1 && dotnet --version >/dev/null' >/dev/null 2>&1 && break; sleep 10; done
