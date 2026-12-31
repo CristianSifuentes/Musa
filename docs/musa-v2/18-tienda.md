@@ -2,7 +2,7 @@
 
 [← Musa v2](README.md) · [Musa Web](16-musa-web.md) · [La demostración en la nube](17-tunel.md) · Plan FDE v8, estaciones 1 a 6
 
-**Estado:** estaciones 1 a 6 **firmadas** el 30/12/2026. En construcción: **fases 1 a 5 de 6 construidas; la 4 espera que el decisor apruebe el diseño** ([resultados](#resultados)).
+**Estado:** estaciones 1 a 6 **firmadas** el 30/12/2026. En construcción: **fases 1 a 5 de 6 completas**; falta la 6, la demostración ([resultados](#resultados)).
 
 ## Estación 1 · Intención
 
@@ -454,7 +454,7 @@ En vivo lo comprueba [`tools/tienda/compras.py`](../../tools/tienda/compras.py),
 
 ### Fase 4 · `musa-online`, la copia de Vestra
 
-Construida en `workspace/angular/musa-online`, solo en esta Mac. **Falta para cruzar su puerta:** que el decisor compare el diseño con el de Vestra.
+Construida en `workspace/angular/musa-online`, solo en esta Mac. **Puerta cruzada el 30/12/2026:** el decisor revisó la tienda en su Mac y aprobó el diseño.
 
 | Comprobación | Resultado |
 |---|---|
