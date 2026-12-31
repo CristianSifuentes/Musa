@@ -2,19 +2,53 @@
 
 ![Musa](assets/musa-logo.svg)
 
+**Una tienda de arte en línea, de la compra a la entrega.** Alguien elige una obra y la compra sin crear una cuenta; quien opera la cobra y la despacha, y el comprador lo ve en unos segundos. Detrás hay 13 servicios en .NET 10 y dos aplicaciones en Angular.
+
+![La portada de la tienda: tres obras para elegir entre arte, ediciones y hogar](assets/producto-tienda.jpg)
+
+| La compra aparece en el panel | Y se lleva hasta la entrega |
+|---|---|
+| ![El inicio del panel enseña la última obra comprada y los pedidos por cobrar y despachar](assets/producto-panel.jpg) | ![El detalle de un pedido pagado, con su avance y la foto de la obra](assets/producto-pedido.jpg) |
+
+| Repositorio | Qué es |
+|---|---|
+| **[musa-online](https://github.com/CristianSifuentes/musa-online)** | La tienda: 24 piezas, en español e inglés |
+| **[musa-web](https://github.com/CristianSifuentes/musa-web)** | El panel de quien opera: pedidos, productos, clientes y sucursales |
+| **Musa** (este) | Los servicios, los datos y las decisiones |
+
+### Qué está demostrado
+
+| Pregunta | Respuesta medida |
+|---|---|
+| ¿Se puede vender dos veces la última pieza? | No: 20 de 20 intentos simultáneos, un solo comprador |
+| ¿Y si se corta internet al comprar? | Al reintentar se recibe el mismo pedido, no otro |
+| ¿Cuánto tarda en confirmarse una compra? | 1,2 s en el 95 % de 20 compras, en una máquina de 2 núcleos en la nube |
+| ¿Puede un comprador ver los datos de otros? | No: 161 comprobaciones de la puerta de entrada |
+| ¿Cómo se sabe que nada se rompió? | Un comando corre 100 flujos, 326 pruebas y 44 reglas, y [guarda la evidencia](tools/verificacion/evidencia/) |
+
+**Falta por demostrar** que personas que no conocen Musa compren en menos de 5 minutos y sin ayuda: [la prueba está preparada](docs/musa-v2/18-tienda-prueba.md) y no se ha hecho.
+
+**Es una demostración.** Las piezas y los artistas son inventados, y las fotos se hicieron con inteligencia artificial. No se cobra ni se envía nada, y no es producción: faltan, entre otras cosas, las cuentas de usuario.
+
+**Cómo se construyó:** la tienda y lo que vino después empezaron por una intención firmada, con el criterio de éxito escrito antes que el código. Se puede leer completo: [la tienda](docs/musa-v2/18-tienda.md), [un solo diseño](docs/musa-v2/19-un-solo-diseno.md) y [las decisiones](docs/musa-v2/04-decisiones.md), con lo que se descartó y cuándo se revisa cada una.
+
+---
+
+## De dónde viene
+
 > **Nota:** Musa se llamó **Scattered** hasta el 30/12/2026, y nació como una copia renombrada de [Distribt](https://github.com/ElectNewt/Distribt), proyecto creado por Ivan Abad ([NetMentor](https://www.netmentor.es)) y publicado bajo licencia MIT. El curso y los artículos enlazados en este documento pertenecen al autor original. Las guías del curso y los mensajes guardados de entonces todavía muestran el nombre Scattered: el sistema los sigue leyendo.
 >
-> **Hoy (`main` = `develop` = `features/musa-v2`)** el proyecto ya no es solo el curso: evolucionó **en su lugar** hacia el dominio real de [SQLDeep](https://github.com/CristianSifuentes/SQLDeep), las 9 tablas de **Musa**, siguiendo el *Plan estratégico FDE* (diez estaciones, cada una con su entregable y su puerta). Los 17 capítulos del curso siguen en sus ramas `features/flowN` y en [docs/flow](docs/flow/README.md).
+> **Hoy** el proyecto ya no es solo el curso: evolucionó **en su lugar** hacia el dominio real de [SQLDeep](https://github.com/CristianSifuentes/SQLDeep), las 9 tablas de **Musa**, siguiendo el *Plan estratégico FDE* (diez estaciones, cada una con su entregable y su puerta). Los 17 capítulos del curso siguen en sus ramas `features/flowN` y en [docs/flow](docs/flow/README.md).
 
 ## Estado
 
 | | |
 |---|---|
 | Versión | **Musa v2 · v1 cerrada el 30/12/2026**: las cinco condiciones del criterio de éxito se cumplen, cada una con su archivo de evidencia |
-| Rama | `features/musa-v2`, igual a `develop` y `main`; CI en verde (build, pruebas y gitleaks) |
+| Después | La [tienda en línea](docs/musa-v2/18-tienda.md) y su [panel](docs/musa-v2/16-musa-web.md), en `main` desde el 31/12/2026; CI en verde (build, pruebas y gitleaks) |
 | Qué hay | 13 servicios en **.NET 10**: los del curso (Products, Orders, Subscriptions, Emails y los dos gateways) y tres contextos nuevos de Musa sobre **SQL Server**: **Catalog** (:60330), **Customers + Organization** (:60340) y **Sales** (:60350) |
 | Cómo se verifica | `tools/verificacion/verificar.sh` (todas las funciones de aptitud) y `caos.sh` (caídas de RabbitMQ y de servicios); cada corrida deja evidencia en `tools/verificacion/evidencia/` |
-| Qué queda para después | Retirar Orders y Products (decisión D24, diferida), autenticación de usuarios y otras condiciones antes de la nube, prueba de carga |
+| Qué queda para después | Retirar Orders y Products (decisión D24, diferida), autenticación de usuarios y otras condiciones antes de producción. La carga ya se probó: [1 000 pedidos a la vez](docs/musa-v2/15-carga-1000-pedidos.md) |
 | Por dónde empezar | **[docs/musa-v2/README.md](docs/musa-v2/README.md)** (el recorrido por estaciones y qué está demostrado) y **[ARCHITECTURE.md](ARCHITECTURE.md)** (módulos, decisiones, riesgos y funciones de aptitud) |
 
 ## Qué cambió con Musa v2
