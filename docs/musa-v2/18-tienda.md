@@ -2,7 +2,7 @@
 
 [← Musa v2](README.md) · [Musa Web](16-musa-web.md) · [La demostración en la nube](17-tunel.md) · Plan FDE v8, estaciones 1 a 6
 
-**Estado:** estaciones 1 a 6 **firmadas** el 30/12/2026. En construcción: **fase 1 de 6 completa** ([resultados](#resultados)).
+**Estado:** estaciones 1 a 6 **firmadas** el 30/12/2026. En construcción: **fases 1 y 2 de 6 completas** ([resultados](#resultados)).
 
 ## Estación 1 · Intención
 
@@ -403,3 +403,26 @@ Construido: [`tools/tienda/coleccion.sh`](../../tools/tienda/coleccion.sh), con 
 | Colas de muertos | 0 mensajes |
 
 **Límites.** El guion no corrige precio ni stock de una pieza que ya existe: solo avisa, porque pueden haber cambiado al vender. Se probó en esta Mac; en una máquina nueva, en la fase 6.
+
+### Fase 2 · La puerta de la tienda y sus lecturas (`4a06516`)
+
+Construido: los dos códigos (`MUSA_CODIGO_ACCESO`, el de operador, y `MUSA_CODIGO_TIENDA`, el de comprador, en `.env`) y las lecturas de `/api/shop`: piezas, una pieza y países de envío.
+
+| Comprobación | Resultado |
+|---|---|
+| La puerta en vivo, vista fallar antes de construir | 28 fallas, las nuevas; las anteriores, en verde |
+| La puerta después | `puerta.sh`, 161 de 161. Con el código de comprador, todo lo del panel responde `404`, al leer y al escribir |
+| Las reglas, rotas a propósito | 5 de 5 detectadas: el comprador llega al panel, códigos iguales, falta un código, vende todo, envía a cualquier país |
+| O4, para lecturas | 0 respuestas con datos del panel |
+| O5 | [`verificar.sh`](../../tools/verificacion/evidencia/20261231-043059-verificar.json) en verde: 100 flujos, 304 pruebas, 42 reglas y 16 de 16 tablas |
+| El operador sigue igual | Las 39 E2E de Musa Web, entrando desde fuera con su código |
+| Catálogo caído | `503` con un mensaje claro, en unos 5 segundos |
+| Tiempo de las 24 piezas | p95 de 44 ms en 20 peticiones seguidas, en esta Mac |
+
+**Encontrado al comprobar:**
+- La lista de países de envío incluía nombres que dejaron otras pruebas. Ahora son los 12 originales, por su código, en la configuración.
+- Cinco E2E de Musa Web fallaron: buscaban un campo que contuviera «Ciudad», y coincidía con la pieza *Ciudad de agua*. Era un defecto de la prueba, corregido en `musa-web`; la aplicación no cambió.
+
+**Decidido al construir:** desde fuera, `/entrar` se puede abrir siempre, para cambiar de un código al otro en el mismo navegador.
+
+**Límites.** La tienda todavía no tiene web: se comprobó con páginas de mentira que cada código abre la suya y que `/en/` da la inglesa. `demo.sh` aún no conoce el segundo código: es de la fase 6.
