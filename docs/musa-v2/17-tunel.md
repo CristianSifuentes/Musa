@@ -2,7 +2,7 @@
 
 [← Musa v2](README.md) · [Musa Web](16-musa-web.md) · [Decisiones](04-decisiones.md) · Plan FDE v7, estaciones 1 a 9
 
-**Estado:** lista para crear la demostración en la nube (**D35**, abajo). La vía de la Mac con Tailscale (D34) queda construida como alternativa. **Todavía no hay nada publicado.**
+**Estado:** la máquina de la nube (**D35**, abajo) existe y se ensayó con la tienda el 31/12/2026. Está **apagada y sin enlace abierto**. Se publicó una vez, el 30/12/2026, solo con Musa Web. La vía de la Mac con Tailscale (D34) queda construida como alternativa.
 
 ## D35 · La demostración para clientes, en la nube
 
@@ -16,14 +16,15 @@
 | N2 · Se olvida configurar el código | La puerta queda cerrada | `R-codigo-de-acceso`; la regla se vio fallar al romperla a propósito |
 | N3 · Una máquina recién creada | Musa se levanta desde cero, con datos limpios | [Ensayo en Linux limpio](https://github.com/CristianSifuentes/Musa/actions/runs/52860796077): menos de 2 minutos; 100 flujos, 87 comprobaciones de la puerta y 16 tablas iguales |
 | N4 · Un invitado usa la web | Todo funciona | Las 39 E2E, entrando con el código |
-| N5 · La máquina real de Codespaces, por internet | Lo mismo que N1 a N4 | **Pendiente**: falta crearla |
+| N5 · La máquina real de Codespaces, por internet | Lo mismo que N1 a N4 | N1, por internet el 30/12/2026. Lo demás, en la máquina real y en privado, el 31/12/2026: puerta 161 de 161, 18 de 18 comprobaciones de compra ([registro](../../tools/verificacion/evidencia/20261231-064455-tienda-compras.json)) y una compra con navegador. **Falta** repetirlo con el enlace abierto |
 
-**Uso**, desde la Mac: `tools/nube/demo.sh crear`, `publicar`, `apagar` y `borrar`.
+**Uso**, desde la Mac: `tools/nube/demo.sh crear`, `probar` (en privado), `publicar`, `apagar` y `borrar`. Lleva la rama en la que está la carpeta, con Musa Web y la tienda ya compiladas. El enlace es uno; el código decide qué se abre (D37).
 
 **Límites, para decirlos antes de que los descubra un cliente:**
 - **No es producción.** Unas 60 horas al mes, se apaga sola tras una hora sin uso y el enlace es de GitHub, no propio.
 - Quien tenga el código puede crear, cambiar y retirar datos, y Musa no sabe quién fue. Cambiar el código echa a todos.
-- El ensayo usó unos 6,4 GB en una máquina de 16 GB. En la de 8 debería caber, pero está justo y sin comprobar.
+- En la máquina de 8 GB quedan unos 2,5 GB disponibles después de 20 compras y 20 duelos. Encenderla y comprobarla tarda unos 7 minutos.
+- Si nadie la usa durante 7 días, GitHub la borra con sus datos. Se vuelve a crear con `crear`.
 - Los términos de Codespaces no mencionan las demostraciones a clientes: ni las permiten ni las prohíben de forma expresa.
 
 ---

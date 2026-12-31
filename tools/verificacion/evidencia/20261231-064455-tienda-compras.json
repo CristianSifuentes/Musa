@@ -1,0 +1,20 @@
+{
+ "herramienta": "tienda/compras",
+ "fecha_utc": "2026-12-31T06:44:55Z",
+ "commit": "2409fe2",
+ "rama": "features/tienda",
+ "arbol_limpio": true,
+ "resultado": "OK",
+ "comprobaciones": 18,
+ "fallas": [],
+ "O2": {
+  "compras": 20,
+  "p95_ms": 1165,
+  "max_ms": 1201,
+  "umbral_ms": 4000
+ },
+ "O3": {
+  "duelos": 20,
+  "correctos": 20
+ }
+}

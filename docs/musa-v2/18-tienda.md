@@ -2,7 +2,7 @@
 
 [← Musa v2](README.md) · [Musa Web](16-musa-web.md) · [La demostración en la nube](17-tunel.md) · Plan FDE v8, estaciones 1 a 6
 
-**Estado:** estaciones 1 a 6 **firmadas** el 30/12/2026. En construcción: **fases 1 a 5 de 6 completas**; falta la 6, la demostración ([resultados](#resultados)).
+**Estado:** estaciones 1 a 6 **firmadas** el 30/12/2026. En construcción: **fases 1 a 5 de 6 completas**; la 6, ensayada en la nube y a falta de abrir el enlace y de [la prueba con tres personas](18-tienda-prueba.md) ([resultados](#resultados)).
 
 ## Estación 1 · Intención
 
@@ -491,3 +491,21 @@ Se adelantó a la puerta de la fase 4, por decisión del decisor (30/12/2026): n
 **Encontrado al probar:** si se agotaba la única pieza de la bolsa al confirmar, la página decía que la bolsa estaba vacía y no el motivo. Corregido, con su prueba.
 
 **Añadido al construir, por decidir:** un botón «Poner datos de ejemplo». La spec pide datos inventados, y así nadie tiene que escribir los suyos. Acorta la compra, y eso influye en O1: conviene decidir si se queda antes de la prueba con las tres personas.
+
+### Fase 6 · La demostración en la nube
+
+Ensayada el 31/12/2026 en la máquina real de Codespaces (2 núcleos, 8 GB), **en privado**. No se ha abierto a internet.
+
+| Comprobación | Resultado |
+|---|---|
+| Desde una base sin colección | Las 24 piezas se crean solas al encender |
+| O2 · 20 compradores nuevos | p95 de 1.165 ms (límite: 4.000) |
+| O3 · dos compradores, una pieza única | 20 de 20 |
+| O4 · el código de comprador no abre el panel | `puerta.sh`, 161 de 161 |
+| Una compra con navegador, por un túnel privado | La portada, en 2,8 s; confirmar, en 0,8 s; el comprador ve el pago al marcarlo el operador |
+| Memoria | Unos 2,5 GB disponibles después de todo lo anterior |
+| Al terminar | 24 piezas con sus unidades; `datos.sh`, 16 de 16 |
+
+**Encontrado al ensayar:** la máquina trae un Python recortado y la prueba de compras no arrancaba; además, el guion seguía adelante aunque fallara. Corregidos los dos.
+
+**Pendiente:** abrir el enlace, que decide el decisor cada vez, y **O1**, la prueba con tres personas.
