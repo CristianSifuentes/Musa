@@ -4,6 +4,7 @@
 set -euo pipefail
 falta=(); for c in lsof jq curl openssl; do command -v $c >/dev/null || falta+=($c); done
 command -v pgrep >/dev/null || falta+=(procps)
+python3 -c 'import concurrent.futures' 2>/dev/null || falta+=(python3)   # la imagen trae un Python recortado, y compras.py necesita el entero
 [ ${#falta[@]} -eq 0 ] || { sudo apt-get update -qq; sudo apt-get install -y -qq "${falta[@]}"; }
 # Los puertos de Musa caen en el rango que Linux usa para conexiones salientes: sin reservarlos, una puede quitarle el suyo a un
 # servicio («address already in use»), y solo a veces. Se pierde al reiniciar; demo.sh lo repite cada vez.

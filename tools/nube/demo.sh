@@ -49,7 +49,7 @@ case "${1:-}" in
     CS=$(gh codespace create -R "$REPO" -b "${2:-$RAMA}" -m basicLinux32gb -d "$NOMBRE" --idle-timeout 60m --retention-period 168h --default-permissions) || exit 1
     levantar; echo "Creada y levantada, privada. Para enseñarla: tools/nube/demo.sh publicar" ;;
   probar) hay; levantar
-    dentro "python3 tools/tienda/compras.py; echo; free -m | head -3; tools/verificacion/memoria.sh | tail -1; tools/verificacion/datos.sh | tail -1" || { echo "✗ La tienda no pasó en esta máquina"; exit 1; }
+    dentro "python3 tools/tienda/compras.py && free -m | head -2 && tools/verificacion/datos.sh | tail -1" || { echo "✗ La tienda no pasó en esta máquina"; exit 1; }
     echo "Sigue privada y encendida. Para abrirla: tools/nube/demo.sh publicar. Para parar: tools/nube/demo.sh apagar" ;;
   publicar) hay; levantar
     # GitHub solo deja abrir un puerto que ya conoce; reenviarlo un momento a esta Mac lo registra, todavía privado.
