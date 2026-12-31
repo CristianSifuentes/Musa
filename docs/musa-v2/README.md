@@ -27,7 +27,7 @@ El trabajo sigue el *Plan estratégico FDE* (v4 desde el 29/12/2026, `Plan-estra
 | Nueva intención · Musa Web | [Operar las 9 tablas desde Angular](16-musa-web.md): huecos de la API, contrato propuesto y escenarios W1 a W4 con sus umbrales | **Completa** el 30/12/2026 para uso local: las 9 tablas se operan desde Angular, con W1 a W4 en verde y D28 a D32 firmadas |
 | Nueva intención · Demostración | [Enseñar Musa a costo cero](17-tunel.md): en la nube con GitHub Codespaces y un código de acceso (D35); alternativa desde la Mac con Tailscale (D34) | **Lista y ensayada** el 30/12/2026 en un Linux limpio. Sin publicar: falta el permiso de Codespaces |
 | Nueva intención · Tienda | [Musa como tienda en línea](18-tienda.md): que alguien que no conoce Musa compre una obra en menos de 5 minutos y sin ayuda | **En construcción**: estaciones 1 a 6 firmadas el 30/12/2026 (D36 a D40); fases 1 a 5 de 6 completas; falta la demostración |
-| Nueva intención · Un solo diseño | [La tienda y Musa Web se ven como un solo producto](19-un-solo-diseno.md) | **Construido** el 30/12/2026 (D41 a D45); falta la aprobación del decisor |
+| Nueva intención · Un solo diseño | [La tienda y Musa Web se ven como un solo producto](19-un-solo-diseno.md) | **Completa**: construida y aprobada el 31/12/2026 (D41 a D45) |
 
 ### Qué está demostrado hoy
 Lo comprobado, lo estimado y lo pendiente, por separado (regla del plan v4). Cada fila comprobada tiene su archivo en `tools/verificacion/evidencia/` (`evidencia.sh resumen`). Actualizada el 30/12/2026.

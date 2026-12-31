@@ -2,7 +2,7 @@
 
 [← Musa v2](README.md) · [Musa Web](16-musa-web.md) · [La tienda](18-tienda.md) · Plan FDE v8, estaciones 1 a 6
 
-**Estado:** estaciones 1 a 4 **firmadas** el 30/12/2026, con la maqueta aprobada. **Construido** ([resultados](#resultados)); falta que el decisor lo apruebe.
+**Estado:** estaciones 1 a 4 **firmadas** el 30/12/2026, con la maqueta aprobada. **Construido y aprobado por el decisor** el 31/12/2026 ([resultados](#resultados)).
 
 ## Estación 1 · Intención
 
@@ -43,7 +43,7 @@ Comprobado el 30/12/2026 en el código y en seis pantallas de Musa Web.
 ### Qué no es
 
 - No une las dos aplicaciones ni sus permisos: un comprador sigue sin poder entrar a Musa Web (D36 a D40).
-- No cambia Musa, sus datos ni sus reglas.
+- No cambia Musa, sus datos ni sus reglas. *Cambió el 31/12/2026: ver [el inicio](#el-inicio-solo-con-pedidos-de-la-colección).*
 - No cambia el diseño de la tienda.
 - No agrega funciones de negocio.
 
@@ -201,7 +201,7 @@ Comprobado el 30/12/2026 contra Musa real, en la rama `features/un-solo-diseno` 
 
 | # | Resultado |
 |---|---|
-| S1 | 44 pruebas en el navegador (39 de antes y 5 nuevas) y 73 unitarias (eran 64) |
+| S1 | 45 pruebas en el navegador (39 de antes y 6 nuevas) y 73 unitarias (eran 64) |
 | S2 | Las medidas de la letra, los colores, los botones y los enlaces del inicio son idénticas en las dos aplicaciones. No queda ningún color anterior en el código |
 | S3 | 11 o 12 pedidos completos, según el tema |
 | S4 | Axe sin fallos en 19 páginas, en claro y oscuro, y con errores, diálogo y avisos a la vista |
@@ -215,4 +215,12 @@ Compilada y desde fuera, con el código de operador: el inicio, sus fotos y sus 
 
 **Dos diferencias con la maqueta.** En «Nuevo pedido», las piezas se quedan junto al buscador y el recuadro lateral las resume: en el celular, si no, aparecerían lejos de donde se eligen. Y el inicio solo dice «lo último que se compró» cuando esa pieza tiene foto.
 
-**Límites.** No lo ha usado otra persona ni se ha probado con un lector de pantalla. Los pedidos recientes que enseña el inicio vienen, en su mayoría, de pruebas.
+**Límites.** No lo ha usado otra persona ni se ha probado con un lector de pantalla. Quien opera ve en el inicio solo los pedidos con alguna de las 24 piezas; los demás están en Pedidos.
+
+### El inicio, solo con pedidos de la colección
+
+El decisor lo pidió el 31/12/2026: los pedidos de pruebas anteriores, como «Idempotencia» o «Carga 123033887», se verían mal en una demostración.
+
+La lista de pedidos de Musa no dice qué productos lleva cada uno, y revisarlos uno por uno desde el navegador serían miles de lecturas. Se añadió a esa lista **un filtro opcional por producto** (`productId`, repetible). Es la única excepción a «no cambia Musa»: solo lee, y sin él la lista responde como antes. No se borró ningún pedido.
+
+Antes del cambio, pedir un producto inexistente devolvía los 16.478 pedidos; ahora, ninguno.

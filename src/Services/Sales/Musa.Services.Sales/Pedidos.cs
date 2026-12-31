@@ -358,7 +358,7 @@ public static class PedidosEndpoints
 
         // D30: la lista sale de la proyección (dbo.Orders), que puede ir unos segundos detrás; el detalle, del event store.
         app.MapGet("/api/sales/orders", async (int? page, int? pageSize, string? status, int? customerId, int? branchId, DateOnly? from,
-            DateOnly? to, SalesDb db, CancellationToken ct) =>
+            DateOnly? to, int[] productId, SalesDb db, CancellationToken ct) =>
         {
             Paginado pagina = Paginado.De(page, pageSize);
             var errores = pagina.Validar();
@@ -371,6 +371,8 @@ public static class PedidosEndpoints
             if (branchId is not null) q = q.Where(o => o.BranchId == branchId);
             if (from is { } desde) { DateTime inicio = desde.ToDateTime(TimeOnly.MinValue); q = q.Where(o => o.OrderDate >= inicio); }
             if (to is { } hasta) { DateTime fin = hasta.ToDateTime(TimeOnly.MaxValue); q = q.Where(o => o.OrderDate <= fin); }
+            // Con varios productos, basta con que el pedido lleve uno. Es un EXISTS: el pedido sale una vez aunque lleve dos.
+            if (productId.Length > 0) q = q.Where(o => db.OrderLines.Any(l => l.OrderId == o.OrderId && productId.Contains(l.ProductId)));
             int total = await q.CountAsync(ct);
             // El id desempata: sin él, dos pedidos del mismo segundo podrían repetirse o faltar entre páginas.
             var filas = await q.OrderByDescending(o => o.OrderDate).ThenByDescending(o => o.OrderId).Skip(pagina.Saltar).Take(pagina.PageSize)

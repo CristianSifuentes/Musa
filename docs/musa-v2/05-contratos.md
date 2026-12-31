@@ -113,7 +113,7 @@ El `AggregateId` (Guid) de un pedido v2 se deriva de su `OrderId` (D8); los pedi
 | Contexto | Lectura | Escritura |
 |---|---|---|
 | Catalog | `GET /api/catalog/products`, `/products/{id}`, `/categories` | `POST`/`PUT /api/catalog/products`, `PUT …/{id}/price`, `PUT …/{id}/stock` (ajuste con motivo), `POST …/{id}/retire` y `…/reactivate`, `POST`/`PUT /api/catalog/categories`, `POST …/categories/{id}/retire` y `…/reactivate` (D28). `GET /products?includeInactive=true` incluye los retirados, y `GET /products/{id}/stock-adjustments` da los últimos 50 ajustes con su motivo (D33) |
-| Sales | `GET /api/sales/orders` (paginada, desde la proyección, D30), `/orders/{id}` (con `reason`) | `POST /api/sales/orders` (con la cabecera `Idempotency-Key`), `POST …/{id}/pay`, `…/dispatch` (cuerpo `{ TrackingNumber }`, obligatorio), `…/complete`, `…/cancel` |
+| Sales | `GET /api/sales/orders` (paginada, desde la proyección, D30; `productId`, repetible, deja los que llevan alguno de esos productos), `/orders/{id}` (con `reason`) | `POST /api/sales/orders` (con la cabecera `Idempotency-Key`), `POST …/{id}/pay`, `…/dispatch` (cuerpo `{ TrackingNumber }`, obligatorio), `…/complete`, `…/cancel` |
 | Customers | `GET /api/customers/customers` (paginada, D30), `/customers/{id}`, `/customer-types` | `POST`/`PUT` de `/customers` y `/customer-types`; `POST …/customer-types/{id}/retire` y `…/reactivate` (D28) |
 | Organization | `GET /api/organization/countries`, `/branches`, `/employees` | `POST`/`PUT` de cada uno; `POST …/countries/{id}/retire` y `…/reactivate` (D28) |
 | Reports | `GET /api/reports/…` por el gateway privado | Ninguna |

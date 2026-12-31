@@ -131,6 +131,9 @@ public class TestCopiasEnVivo
         string hoy = DateTime.UtcNow.ToString("yyyy-MM-dd"), ayer = DateTime.UtcNow.AddDays(-1).ToString("yyyy-MM-dd");
         Assert.NotNull(await Esperar($"/api/sales/orders?status=Cancelled&customerId=1&from={ayer}&to={hoy}&pageSize=100", d => d.GetProperty("items")
             .EnumerateArray().Any(o => o.GetProperty("orderId").GetInt32() == pedido)));   // la proyección va por eventos
+        // El producto es nuevo y solo lo lleva este pedido. Con otro que no existe, sigue saliendo una vez; solo con el que no existe, ninguno.
+        async Task<int> Con(string productos) => (await Sales.GetFromJsonAsync<JsonElement>($"/api/sales/orders?{productos}")).GetProperty("total").GetInt32();
+        Assert.Equal((1, 1, 0), (await Con($"productId={producto}"), await Con($"productId={producto}&productId=999999"), await Con("productId=999999")));
         await Catalog.PostAsync($"/api/catalog/products/{producto}/retire", null);
     }
 
