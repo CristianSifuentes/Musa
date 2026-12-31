@@ -114,4 +114,7 @@ for s in "${SERVICIOS[@]}"; do
   for _ in $(seq 1 90); do sano "$url" && break; sleep 2; done   # hasta 3 min: un consumer puede tardar
   sano "$url" && echo "  ✓ $nombre" || { echo "  ✗ $nombre no respondió: mira $LOGS/$nombre.log"; fallo=1; }
 done
+
+echo "== La colección de la tienda (D38): crea solo lo que falte"
+[ -n "${fallo:-}" ] && echo "  se omite: hay servicios sin responder" || bash tools/tienda/coleccion.sh crear | sed 's/^/  /' || fallo=1
 exit "${fallo:-0}"
