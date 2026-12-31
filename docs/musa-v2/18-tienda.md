@@ -2,7 +2,7 @@
 
 [← Musa v2](README.md) · [Musa Web](16-musa-web.md) · [La demostración en la nube](17-tunel.md) · Plan FDE v8, estaciones 1 a 6
 
-**Estado:** estaciones 1 a 6 **firmadas** el 30/12/2026. En construcción: **fases 1 a 5 de 6 completas**; la 6, ensayada en la nube y a falta de abrir el enlace y de [la prueba con tres personas](18-tienda-prueba.md) ([resultados](#resultados)).
+**Estado:** estaciones 1 a 6 **firmadas** el 30/12/2026. En construcción: **fases 1 a 5 de 6 completas**; la 6, probada en la nube y a falta de [la prueba con tres personas](18-tienda-prueba.md) ([resultados](#resultados)).
 
 ## Estación 1 · Intención
 
@@ -494,7 +494,7 @@ Se adelantó a la puerta de la fase 4, por decisión del decisor (30/12/2026): n
 
 ### Fase 6 · La demostración en la nube
 
-Ensayada el 31/12/2026 en la máquina real de Codespaces (2 núcleos, 8 GB), **en privado**. No se ha abierto a internet.
+Ensayada el 31/12/2026 en la máquina real de Codespaces (2 núcleos, 8 GB), **en privado**, y después con el enlace abierto.
 
 | Comprobación | Resultado |
 |---|---|
@@ -508,4 +508,6 @@ Ensayada el 31/12/2026 en la máquina real de Codespaces (2 núcleos, 8 GB), **e
 
 **Encontrado al ensayar:** la máquina trae un Python recortado y la prueba de compras no arrancaba; además, el guion seguía adelante aunque fallara. Corregidos los dos.
 
-**Pendiente:** abrir el enlace, que decide el decisor cada vez, y **O1**, la prueba con tres personas.
+**Con el enlace abierto,** el mismo día y con permiso del decisor: sin código, `401`; el de comprador no abre el panel; la portada tardó 2,1 s, y confirmar una compra, 2,2 s. GitHub enseña antes un aviso propio, en inglés.
+
+**Pendiente:** **O1**, la prueba con tres personas.

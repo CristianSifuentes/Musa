@@ -18,6 +18,8 @@ Leer esto tal cual, y nada más:
 
 > «Te voy a dar un enlace y un código. Es una tienda de demostración: no se cobra ni se envía nada. Entra, elige una obra que te guste y cómprala. **Usa datos inventados**, no los tuyos. Si puedes, di en voz alta lo que piensas. Yo no voy a poder ayudarte.»
 
+**Falta decidir** si se añade esta frase: «Primero verás un aviso de GitHub en inglés; pulsa *Continue*». Ese aviso lo pone GitHub antes de la tienda, dice que solo se continúe si se confía en quien envió el enlace, y no se puede quitar. Se propone decirla, porque no es parte de lo que se prueba, y mantener el cronómetro desde que abre el enlace.
+
 El cronómetro empieza cuando abre el enlace y termina cuando ve «Gracias, tu pedido está hecho».
 
 ## Mientras compra
