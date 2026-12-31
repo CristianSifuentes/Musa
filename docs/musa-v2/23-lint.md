@@ -2,7 +2,7 @@
 
 [← Musa v2](README.md) · [Una carpeta por componente](22-una-carpeta-por-componente.md) · [Arquitectura por funcionalidades](21-feature-based.md) · Plan FDE v8, estaciones 1 a 6
 
-**Estado:** **propuesta**, sin firmar. Se ensayó en una copia, ya borrada; los dos proyectos siguen sin cambios. Va en una sola ficha porque es un cambio pequeño.
+**Estado:** **firmada** el 31/12/2026 y **construida** en la rama `features/lint` de cada proyecto ([resultados](#resultados)). Va en una sola ficha porque es un cambio pequeño.
 
 ## Estación 1 · Intención
 
@@ -76,4 +76,23 @@ No se vio ningún error que afecte a quien usa las aplicaciones.
 
 Musa Web y después la tienda, con dos commits en cada una: primero la herramienta y sus correcciones en `src`, y después los tipos de las pruebas.
 
-**Pendiente de la firma de Cristian Sifuentes.**
+**Firmado por Cristian Sifuentes, 31/12/2026.**
+
+## Resultados
+
+Comprobado el 31/12/2026, contra Musa real y con los servidores reiniciados.
+
+| # | Resultado |
+|---|---|
+| L1 | 0 avisos en las dos, en unos 4 segundos |
+| L2 | En el CI de las dos. Se vio fallar con un `any` en un `.ts` y con una imagen sin texto en un `.html` |
+| L3 | Ninguna regla apagada; una ajustada, `unbound-method`, con su motivo. 5 excepciones: 3 en Musa Web y 2 en la tienda, cada una con el suyo. Una excepción que sobra también falla |
+| L4 | 45 y 30 en el navegador, 73 y 35 unitarias. En las de antes solo se añadieron tipos |
+| L5 | 0 vulnerabilidades en lo que llega al usuario, en las dos |
+| L6 | Los dos funcionan solo con el teclado: eran falsas alarmas |
+
+En lo compilado y desde fuera, una compra en español hasta la entrega y otra en inglés, cancelada. Lo compilado de Musa Web es idéntico, archivo por archivo.
+
+**Diferencias con lo previsto.** Las pruebas del navegador de la tienda tenían 23 avisos y no 5: en el ensayo no se podían leer, y eso contaba como uno por archivo. Se añadieron 2 pruebas de teclado, porque las dos excepciones de la tienda dependen de que siga funcionando.
+
+**Visto y no cambiado:** el menú del celular no se cierra con Esc, solo con su botón. No incumple nada, pero sería más cómodo.

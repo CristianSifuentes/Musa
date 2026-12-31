@@ -31,6 +31,7 @@ El trabajo sigue el *Plan estratégico FDE* (v4 desde el 29/12/2026, `Plan-estra
 | Nueva intención · El HTML en su propio archivo | [Musa Web y la tienda con `templateUrl`](20-template-url.md) | **Construida** el 31/12/2026 (D46) |
 | Nueva intención · Arquitectura por funcionalidades | [El mismo árbol en Musa Web y la tienda](21-feature-based.md) | **Construida** el 31/12/2026 (D47 a D49) |
 | Nueva intención · Una carpeta por componente | [Los archivos de cada componente, juntos](22-una-carpeta-por-componente.md) | **Construida** el 31/12/2026 (D50) |
+| Nueva intención · Lint | [Revisar el código al escribirlo](23-lint.md) | **Construida** el 31/12/2026 (D51) |
 
 ### Qué está demostrado hoy
 Lo comprobado, lo estimado y lo pendiente, por separado (regla del plan v4). Cada fila comprobada tiene su archivo en `tools/verificacion/evidencia/` (`evidencia.sh resumen`). Actualizada el 30/12/2026.
