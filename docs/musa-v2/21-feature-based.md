@@ -1,8 +1,8 @@
 # Nueva intención · Arquitectura por funcionalidades en Musa Web y la tienda
 
-[← Musa v2](README.md) · [Musa Web](16-musa-web.md) · [La tienda](18-tienda.md) · [El HTML en su propio archivo](20-template-url.md) · Plan FDE v8, estación 1
+[← Musa v2](README.md) · [Musa Web](16-musa-web.md) · [La tienda](18-tienda.md) · [El HTML en su propio archivo](20-template-url.md) · Plan FDE v8, estaciones 1 a 6
 
-**Estado:** estación 1 **propuesta**, sin firmar. No se ha cambiado código.
+**Estado:** estación 1 **firmada** el 31/12/2026; estaciones 2 a 6 **propuestas**. No se ha cambiado código.
 
 ## Estación 1 · Intención
 
@@ -60,4 +60,133 @@ Medido el 31/12/2026, sin contar las pruebas. De poke se miró lo que está en G
 | Es un cambio grande y mecánico, igual que el anterior | Estación 6: por partes, y comparando |
 | La tienda se separa más de vestra (D36) | Estación 4: se anota |
 
-**Pendiente de la firma de Cristian Sifuentes.** El cómo no se decide aquí: es la estación 4.
+**Firmado por Cristian Sifuentes, 31/12/2026.** El cómo no se decide aquí: es la estación 4.
+
+## Estaciones 2 y 3 · Descubrimiento y auditoría
+
+Se siguió, clase por clase, quién usa qué. Leído el 31/12/2026.
+
+| # | Hallazgo | Consecuencia |
+|---|---|---|
+| F1 | De los 7 maestros de Musa Web, **3 los usa una sola funcionalidad** (categorías, clientes y tipos de cliente). Productos, sucursales, empleados y países los usan varias | Los primeros se van con la suya; los otros, a `core/` |
+| F2 | En la tienda, **todo lo de comprar** (validar, enviar, no duplicar) lo usa solo `checkout`; el seguimiento, solo `order` | Salen de `core/` a su funcionalidad |
+| F3 | La bolsa, los favoritos, lo visto y el catálogo los usan entre 2 y 9 funcionalidades y la cabecera | Se quedan en `core/`: una sola copia, una sola bolsa |
+| F4 | **6 componentes llaman a servicios por su cuenta:** 3 en Musa Web (fila de pedido, precio y stock) y 3 en la tienda (tarjeta de pieza, corazón y tarjeta de favorito) | El modelo pide que solo reciban y emitan. Es lo único que cambia lógica |
+| F5 | La lista y el formulario comunes de los maestros navegan, preguntan y avisan, y los usan 3 funcionalidades | No caben en `shared/` ni en una sola: van a `core/` |
+| F6 | En la tienda, `/art`, `/art/items` y `/art/artists` son de tres funcionalidades distintas y empiezan igual | El orden de las rutas importa: de la más larga a la más corta |
+
+**Criticidad:** comprar, cobrar, despachar y cancelar son críticas. Ninguna cambia de lógica: sus archivos solo se mueven.
+
+**Escalón:** ningún paso necesita inteligencia artificial.
+
+## Estación 4 · Decisiones
+
+### D47 · El mismo árbol en las dos aplicaciones
+
+```
+src/app/
+├── core/          una sola vez en toda la aplicación
+│   ├── layout/        cabecera, pie, avisos
+│   ├── services/      datos y estado que usan varias
+│   ├── models/        sus tipos
+│   ├── guards/  interceptors/  utils/   donde los hay
+├── shared/        piezas sin servicios: components/  pipes/  utils/
+├── features/<nombre>/
+│   ├── pages/         se conectan a los servicios
+│   ├── components/    solo reciben y emiten
+│   ├── services/      si los usa solo ella
+│   ├── models/
+│   └── <nombre>.routes.ts
+└── app.routes.ts      una línea por dirección, con loadChildren
+```
+
+- Solo se crean las carpetas que tienen algo.
+- Cada archivo conserva su nombre: `order-page.ts` en Musa Web y `order-page.component.ts` en la tienda. Cambiarlos sería otro cambio, y no ayuda a este.
+- Desaparecen `api/` en Musa Web, y `layouts/` y los `index.ts` de paso en la tienda.
+
+### D48 · Quién puede importar a quién
+
+| Carpeta | Puede importar | No puede |
+|---|---|---|
+| `features/x` | `core`, `shared` y lo suyo | Otra funcionalidad |
+| `core` | `shared` | Una funcionalidad |
+| `shared` | Nada de fuera, salvo **tipos** de `core/models` | Servicios |
+| `components/` de una funcionalidad | Lo mismo que ella | Pedir servicios o llamar a Musa |
+
+Un dato que usa una sola funcionalidad vive en ella; en cuanto lo necesita otra, sube a `core/`. **Se revisa cuando** `core/services` crezca tanto que cueste encontrar algo.
+
+Descartado: que cada funcionalidad tenga su copia de los productos (habría dos verdades sobre el stock), y permitir que una importe a otra (es justo lo que se quiere evitar).
+
+### D49 · Seis componentes dejan de llamar a servicios
+
+La página les da los datos y atiende lo que piden. Por ejemplo, la tarjeta de una pieza ya no agrega a la bolsa: avisa, y la página la agrega.
+
+### Lo que se decide empeorar
+
+- Entrar por primera vez a una sección de Musa Web con varias pantallas pide un archivo pequeño más.
+- La página que enseña piezas tiene que atender el corazón y «Agregar a la bolsa»: 9 sitios en la tienda donde antes no había que hacer nada.
+- La tienda se separa más de Vestra (D36): copiar una página de allí exigirá recolocarla.
+
+## Estación 5 · Spec: dónde queda cada cosa
+
+### Musa Web
+
+| Hoy | Queda en |
+|---|---|
+| `features/home`: inicio y fila de pedido | `features/home/pages` y `components` |
+| `features/home/not-found-page` | `features/not-found/pages` |
+| `features/sales`: 3 páginas; reglas del pedido; `OrdersApi` | `features/sales/pages`, `models` y `services` |
+| `features/catalog`: 4 páginas; precio y stock; categorías | `features/catalog/pages`, `components`, `models` y `services` |
+| `features/customers`: 4 páginas; clientes y tipos | `features/customers/pages`, `models` y `services` |
+| `features/organization`: 6 páginas | `features/organization/pages` y `models` |
+| `api/`: productos, sucursales, empleados, países, nombres de clientes y su base | `core/services` y `core/models` |
+| `shared/master`: lista y formulario comunes | `core/master` |
+| `shared/form/unsaved-changes` | `core/guards` |
+| `core/http/retry-reads` | `core/interceptors` |
+| Cabecera, hoy en `app.html`; avisos y diálogo | `core/layout`; lo que guardan, en `core/services` |
+| `shared/list`, `shared/form` y lo que solo da texto en `shared/master` | `shared/components` y `shared/utils` |
+
+### La tienda
+
+| Hoy | Queda en |
+|---|---|
+| Las 10 funcionalidades | Igual, con sus rutas. `components/` donde falta |
+| `core/orders`: comprar | `features/checkout/services` y `models` |
+| `core/orders`: seguimiento | `features/order/models` |
+| `features/listing/listing.query`, que usan otras dos | `core/utils` |
+| `shared/ui`: 2 piezas que usa solo la portada y 4 que usa solo `department` | `features/home/components` y `features/department/components` |
+| `shared/ui`: las otras 8 | `shared/components`. El campo de texto se queda, aunque hoy lo use una: es un control genérico |
+| `layouts/public-layout` | `core/layout` |
+| `core/bag`, `catalog`, `locale`, `theme` y `services` | `core/services`, `models`, `data` y `utils` |
+| Dar formato al precio, hoy en `core/locale` | `shared/utils`: lo usa el pipe |
+
+### Se acepta cuando
+
+| # | Condición |
+|---|---|
+| A1 | Las dos siguen el árbol de D47, y `app.routes.ts` solo tiene `loadChildren` y la cabecera |
+| A2 | `npm run boundaries` comprueba D48 en las dos y en su CI. Cada regla se ve fallar |
+| A3 | 45 y 21 pruebas en el navegador, y 73 y 35 unitarias. En las unitarias solo cambian las rutas de importación, y ninguna comprobación |
+| A4 | Las mismas direcciones y los mismos títulos, comparados uno por uno antes y después |
+| A5 | Primera carga: hasta 342 kB en Musa Web (hoy 326) y 411 kB en la tienda (hoy 391) |
+| A6 | Una compra completa en la versión compilada, en español y en inglés, y llevada hasta la entrega desde Musa Web |
+| A7 | Lo guardado en el navegador sigue ahí: bolsa, favoritos, tema y una compra a medias |
+
+## Estación 6 · Orden de construcción
+
+En cada proyecto, dos commits: **primero mover, después cambiar lógica.** Si algo falla, se sabe en cuál.
+
+1. **Musa Web, mover:** carpetas, rutas y fronteras. Todas las pruebas.
+2. **Musa Web, 3 componentes** (D49). Todas las pruebas.
+3. **La tienda, mover.** Todas las pruebas.
+4. **La tienda, 3 componentes** (D49). Todas las pruebas.
+5. La compra completa en lo compilado, y la documentación.
+
+| Riesgo | Respuesta |
+|---|---|
+| Una ruta de departamento tapa a otra (F6) | A4: se comparan todas |
+| La cabecera de Musa Web deja de quedarse fija al pasar a su propio componente | Se comprueba en el navegador |
+| Se pierde un favorito o la bolsa | Las claves guardadas no cambian; A7 |
+| **No se ha ensayado en una copia**, a diferencia de `templateUrl` | Cada paso se prueba entero antes del siguiente |
+
+**Pendiente de la firma de Cristian Sifuentes.**
