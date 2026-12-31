@@ -1,8 +1,8 @@
 # Nueva intención · Un solo diseño para la tienda y Musa Web
 
-[← Musa v2](README.md) · [Musa Web](16-musa-web.md) · [La tienda](18-tienda.md) · Plan FDE v8, estaciones 1 a 4
+[← Musa v2](README.md) · [Musa Web](16-musa-web.md) · [La tienda](18-tienda.md) · Plan FDE v8, estaciones 1 a 6
 
-**Estado:** estaciones 1 y 2 **firmadas** el 30/12/2026; estaciones 3 y 4 **propuestas**, con maqueta. No se ha cambiado código.
+**Estado:** estaciones 1 a 4 **firmadas** el 30/12/2026, con la maqueta aprobada. **Construido** ([resultados](#resultados)); falta que el decisor lo apruebe.
 
 ## Estación 1 · Intención
 
@@ -150,7 +150,7 @@ Un círculo que se llena: vacío es Creado, medio es Pagado, casi lleno es Despa
 
 ### D44 · Las fotos se copian de `musa-online`, por código de producto
 
-Son las mismas 24, alrededor de 1 MB. Quien no tiene foto enseña las iniciales de su categoría. En el inicio, saber qué piezas lleva cada pedido cuesta hasta 8 lecturas más; en la lista de pedidos no se hace (U4). Descartado: pedirlas a la tienda, porque en la nube Musa Web no puede leerla (U7). **Se revisa cuando** las fotos se guarden en Musa.
+Son las mismas 24, alrededor de 1 MB. Quien no tiene foto enseña el principio de su código. En el inicio, saber qué piezas lleva cada pedido cuesta hasta 8 lecturas más; en la lista de pedidos no se hace (U4). Descartado: pedirlas a la tienda, porque en la nube Musa Web no puede leerla (U7). **Se revisa cuando** las fotos se guarden en Musa.
 
 ### D45 · Un enlace a la tienda, solo en la Mac
 
@@ -164,4 +164,55 @@ Se ve un pedido menos por pantalla y cuatro productos menos. Musa Web gana una h
 
 Cero en dinero.
 
-**Pendiente de la firma de Cristian Sifuentes.**
+**D41 a D45 y la maqueta, firmadas por Cristian Sifuentes el 30/12/2026.**
+
+## Estación 5 · Spec de una página
+
+**Objetivo:** Musa Web se ve como la tienda y se usa como hoy.
+
+| # | Se acepta cuando |
+|---|---|
+| S1 | Las 39 pruebas en el navegador y las 64 unitarias pasan. Si una cambia, se dice por qué |
+| S2 | Ninguna pantalla usa los colores, las esquinas ni la letra anteriores |
+| S3 | En 1440 × 900 se ven al menos 10 pedidos completos |
+| S4 | Axe no encuentra fallos en ninguna página, en claro y oscuro |
+| S5 | Nada se sale de la pantalla en 360 px |
+| S6 | La copia de la hoja y de las fotos es idéntica a la tienda, y una comprobación falla si deja de serlo |
+| S7 | Fuera de la Mac no aparece el enlace a la tienda |
+
+**Si algo falla:** sin conexión, la letra es la del sistema. Si no se puede leer un pedido del inicio, su fila sale sin las piezas. Un producto sin foto enseña el principio de su código.
+
+## Estación 6 · Arquitectura
+
+| Pieza | Dónde, en `musa-web` |
+|---|---|
+| Hoja de la tienda, copia exacta | `src/styles/shop.css` |
+| Lo propio del panel | `src/styles/panel.css`, solo con los valores de la tienda |
+| Fotos y la lista de cuáles hay | `public/pieces`, `src/app/core/photos.ts` |
+| Copiar y comprobar | `tools/shop-sync.mjs`: `npm run shop:sync` y `npm run shop:check` |
+
+En el CI la tienda no está, porque es otro repositorio privado. Allí la comprobación solo detecta que alguien editó la copia a mano; que las dos coincidan se comprueba en la Mac.
+
+**Orden de construcción:** 1) la hoja y lo común: cabecera, listas, formularios, avisos y diálogo; 2) pedidos y productos; 3) el inicio; 4) pruebas y comparación con la tienda.
+
+## Resultados
+
+Comprobado el 30/12/2026 contra Musa real, en la rama `features/un-solo-diseno` de `musa-web`.
+
+| # | Resultado |
+|---|---|
+| S1 | 44 pruebas en el navegador (39 de antes y 5 nuevas) y 73 unitarias (eran 64) |
+| S2 | Las medidas de la letra, los colores, los botones y los enlaces del inicio son idénticas en las dos aplicaciones. No queda ningún color anterior en el código |
+| S3 | 11 o 12 pedidos completos, según el tema |
+| S4 | Axe sin fallos en 19 páginas, en claro y oscuro, y con errores, diálogo y avisos a la vista |
+| S5 | Sin desborde en 360 px en las páginas que se prueban |
+| S6 | La comprobación falla si la copia se edita a mano y si la tienda cambia; se vio fallar en los dos casos |
+| S7 | Probado con una prueba unitaria, no en la nube |
+
+Compilada y desde fuera, con el código de operador: el inicio, sus fotos y sus pedidos cargan sin errores.
+
+**Dos pruebas de antes cambiaron.** El botón del tema es ahora un icono que se llama siempre igual y dice si está activado. Y el contraste se mide con las animaciones terminadas, porque a media transición daba un color que nadie llega a leer.
+
+**Dos diferencias con la maqueta.** En «Nuevo pedido», las piezas se quedan junto al buscador y el recuadro lateral las resume: en el celular, si no, aparecerían lejos de donde se eligen. Y el inicio solo dice «lo último que se compró» cuando esa pieza tiene foto.
+
+**Límites.** No lo ha usado otra persona ni se ha probado con un lector de pantalla. Los pedidos recientes que enseña el inicio vienen, en su mayoría, de pruebas.
