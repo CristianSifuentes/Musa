@@ -48,4 +48,6 @@ lista, no falla, y pasa a `activa` en el commit del paso que la construye.
 | R-ajuste-atomico | Los ajustes de stock simultáneos se suman todos, no pisan las reservas y nunca dejan un negativo | D32, D5 | Musa Web 4 | activa |
 | R-motivo-del-ajuste | Cada ajuste manual aceptado deja su motivo, con el stock anterior y el nuevo; uno rechazado no deja nada | D33, spec §5 | Musa Web | activa |
 | R-puerta-exterior | Desde fuera de la Mac solo existen la web, /health y las cuatro APIs que usa; lo demás es 404 o la página | D34, escenario T2 | Túnel | activa |
+| R-coleccion | La tienda enseña y vende solo las piezas de su colección; un producto de fuera responde como si no existiera | D36, D38, D40 | Tienda 2 | activa |
+| R-puerta-de-la-tienda | Con el código de comprador solo existen la tienda y /api/shop; si falta un código o los dos son iguales, la tienda está cerrada | D37, escenario O4 | Tienda 2 | activa |
 | R-codigo-de-acceso | Desde fuera no se ve nada sin el código; si no hay código, la puerta está cerrada; cambiarlo echa a todos | D35 | Nube | activa |

@@ -4,7 +4,7 @@ using System.Text;
 namespace Musa.API.Public;
 
 /// <summary>
-/// El código que se da a cada invitado (D35, R-codigo-de-acceso). Lo que llega de fuera no ve nada sin él. Si no hay código
+/// Un código de los que se dan a los invitados (D35, R-codigo-de-acceso); cuál abre qué lo decide <see cref="Accesos"/>. Lo que llega de fuera no ve nada sin él. Si no hay código
 /// configurado, la puerta exterior está cerrada: olvidarlo no la abre. No es un login: no dice quién entró.
 /// </summary>
 public class CodigoDeAcceso(string? codigo)
@@ -25,30 +25,7 @@ public class CodigoDeAcceso(string? codigo)
     private static bool Iguales(string? a, string b) =>   // en tiempo constante, y sobre huellas: no revela ni el largo
         a is not null && CryptographicOperations.FixedTimeEquals(SHA256.HashData(Encoding.UTF8.GetBytes(a)), SHA256.HashData(Encoding.UTF8.GetBytes(b)));
 
-    /// <summary>Atiende a quien aún no tiene pase: le enseña el formulario o comprueba su código. Nada más.</summary>
-    public async Task Pedir(HttpContext c)
-    {
-        c.Response.Headers.CacheControl = "no-store";
-        c.Response.Headers.ContentSecurityPolicy = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'";
-        if (!Configurado) { c.Response.StatusCode = 403; await c.Response.WriteAsync("La demostración está cerrada."); return; }
-
-        bool entra = HttpMethods.IsPost(c.Request.Method) && c.Request.Path.Equals(Ruta, StringComparison.OrdinalIgnoreCase);
-        if (entra && c.Request.HasFormContentType && c.Request.ContentLength is <= 1024)
-        {
-            if (EsCorrecto((await c.Request.ReadFormAsync())["codigo"]))
-            {
-                c.Response.Cookies.Append(Cookie, Pase, new CookieOptions { HttpOnly = true, Secure = true, SameSite = SameSiteMode.Lax, MaxAge = TimeSpan.FromHours(12) });
-                c.Response.Redirect("/"); return;
-            }
-            await Task.Delay(500);
-        }
-        c.Response.StatusCode = 401;
-        if (c.Request.Path.StartsWithSegments("/api") || c.Request.Path.StartsWithSegments("/health")) return;   // a la web le basta el 401
-        c.Response.ContentType = "text/html; charset=utf-8";
-        await c.Response.WriteAsync(Pagina(entra));
-    }
-
-    private static string Pagina(bool fallo) => $$"""
+    internal static string Pagina(bool fallo) => $$"""
         <!doctype html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="robots" content="noindex"><title>Entrar · Musa</title><style>
         :root{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px/1.5 system-ui,sans-serif;background:light-dark(#f4f6f5,#101514);color:light-dark(#17211e,#e8eeec)}

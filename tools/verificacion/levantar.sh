@@ -77,8 +77,11 @@ echo "== Servicios"
 # Musa Web (D34): si está compilada, el gateway público la sirve en https://localhost:7283. Su carpeta se puede cambiar.
 # El código de los invitados (D35): sale de .env y viaja por entorno. Sin él, desde fuera no se ve nada.
 export Puerta__Codigo="$(sed -n 's/^MUSA_CODIGO_ACCESO=//p' .env)"
+export Puerta__CodigoTienda="$(sed -n 's/^MUSA_CODIGO_TIENDA=//p' .env)"   # el de los compradores (D37)
 export Web__Root="${MUSA_WEB_DIST:-$RAIZ/../../angular/musa-web/dist/musa-web/browser}"
 [ -f "$Web__Root/index.html" ] && echo "  Musa Web → https://localhost:7283" || echo "  Musa Web sin compilar: el gateway no la sirve (npm run build en su repositorio)"
+# La tienda (D36): la ve quien entra desde fuera con el código de comprador. En la Mac se abre con ng serve.
+export Shop__Root="${MUSA_ONLINE_DIST:-$RAIZ/../../angular/musa-online/dist/musa-online/browser}"
 # Telemetría: desde el capítulo 16 los servicios usan los ServiceDefaults de Aspire, que solo exportan por OTLP si existe
 # OTEL_EXPORTER_OTLP_ENDPOINT (Aspire la define; un dotnet run suelto, no). Si el perfil «observabilidad» está encendido,
 # se apunta al collector; si no, no se define y los servicios no intentan exportar.
