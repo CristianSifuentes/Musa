@@ -2,7 +2,7 @@
 
 [← Musa v2](README.md) · [Musa Web](16-musa-web.md) · [La demostración en la nube](17-tunel.md) · Plan FDE v8, estaciones 1 a 6
 
-**Estado:** estaciones 1 a 6 **firmadas** el 30/12/2026. En construcción: **fases 1 y 2 de 6 completas** ([resultados](#resultados)).
+**Estado:** estaciones 1 a 6 **firmadas** el 30/12/2026. En construcción: **fases 1 a 3 de 6 completas** ([resultados](#resultados)).
 
 ## Estación 1 · Intención
 
@@ -426,3 +426,28 @@ Construido: los dos códigos (`MUSA_CODIGO_ACCESO`, el de operador, y `MUSA_CODI
 **Decidido al construir:** desde fuera, `/entrar` se puede abrir siempre, para cambiar de un código al otro en el mismo navegador.
 
 **Límites.** La tienda todavía no tiene web: se comprobó con páginas de mentira que cada código abre la suya y que `/en/` da la inglesa. `demo.sh` aún no conoce el segundo código: es de la fase 6.
+
+### Fase 3 · La compra y el seguimiento (`1eb3520`)
+
+Construido: `POST /api/shop/orders` y `GET /api/shop/orders/{id}/{firma}`. Sales añade `code` a sus rechazos al crear un pedido. La clave que firma los enlaces (`MUSA_CLAVE_SEGUIMIENTO`) se crea sola en `.env`; sin ella la tienda no vende.
+
+| Comprobación | Resultado |
+|---|---|
+| O2 · un comprador nuevo pulsa «Comprar» | [p95 de 1 137 ms](../../tools/verificacion/evidencia/20261231-044111-tienda-compras.json) en 20 compras seguidas (umbral, 4 000); ninguna falló |
+| O3 · dos a la vez por la misma pieza única | 20 de 20: uno la obtiene y al otro se le dice cuál se agotó |
+| O4 · datos ajenos | Con la firma de otro pedido, `404`, igual que uno inexistente. Un original de SQLDeep no se vende |
+| O5 | [`verificar.sh`](../../tools/verificacion/evidencia/20261231-044337-verificar.json) en verde: 100 flujos, 326 pruebas, 44 reglas |
+| Cuatro clics a la vez de alguien nuevo | Un pedido y una unidad |
+| El mismo correo, otra vez | Compra, y es el mismo cliente |
+| El precio cambió | No queda pedido vivo, y se dice el nuevo |
+| Las reglas, rotas a propósito | 6 de 6 detectadas |
+| Después de probar | Las unidades volvieron; colas de muertos en 0 |
+
+En vivo lo comprueba [`tools/tienda/compras.py`](../../tools/tienda/compras.py), desde fuera y con el código de comprador.
+
+**Decidido al construir:** la clave que llega a Sales une la del comprador con lo que compra. La misma clave con otra bolsa es otra compra, y no puede coincidir con una del panel.
+
+**Límites.**
+- O2 se midió con compras seguidas, no simultáneas, en esta Mac.
+- Cada corrida deja pedidos cancelados y clientes `e2e-tienda-…` retirados: Musa no borra.
+- **Sin comprobar, anterior a la tienda:** si MongoDB guarda un pedido pero su respuesta se pierde, Sales libera el stock y olvida la clave. Leído en el código de `Pedidos.cs`; no se ha provocado.
