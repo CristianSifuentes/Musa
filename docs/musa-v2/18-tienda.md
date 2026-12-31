@@ -1,8 +1,8 @@
 # Nueva intención · Musa como tienda en línea
 
-[← Musa v2](README.md) · [Musa Web](16-musa-web.md) · [La demostración en la nube](17-tunel.md) · Plan FDE v8, estaciones 1 a 3
+[← Musa v2](README.md) · [Musa Web](16-musa-web.md) · [La demostración en la nube](17-tunel.md) · Plan FDE v8, estaciones 1 a 4
 
-**Estado:** estaciones 1 y 2 **firmadas** el 30/12/2026. Estación 3, auditoría **por confirmar**. Todavía no hay diseño ni código.
+**Estado:** estaciones 1 a 3 **firmadas** el 30/12/2026. Estación 4, decisiones **propuestas, sin firmar**. Todavía no hay diseño ni código.
 
 ## Estación 1 · Intención
 
@@ -149,7 +149,7 @@ Nombres y artistas inventados. Precios en la escala actual de Musa, sin símbolo
 
 ## Estación 3 · Auditoría
 
-**Por confirmar.** Qué hace el visitante en cada paso, qué se le pide a Musa y qué falta. Comprobado el 30/12/2026 leyendo el código y con lecturas al gateway; no se escribió nada.
+**Confirmada por Cristian Sifuentes el 30/12/2026**, con los 12 países originales de Musa como destino. Qué hace el visitante en cada paso, qué se le pide a Musa y qué falta. Comprobado el 30/12/2026 leyendo el código y con lecturas al gateway; no se escribió nada.
 
 ### El recorrido, paso a paso
 
@@ -194,3 +194,64 @@ El hueco 1 existe desde la demostración de Musa Web, donde se aceptó porque qu
 - La mayor parte del recorrido ya existe: navegar no necesita nada nuevo.
 - El trabajo de verdad está en los pasos 7 y 8: **una compra en una sola petición y un seguimiento que solo enseñe lo propio.**
 - La tienda necesita su propia puerta, con lo mínimo permitido, separada de la del panel.
+
+## Estación 4 · Tamaño justo y decisiones
+
+**Propuestas, sin firmar.** Al firmarse pasan a [04-decisiones.md](04-decisiones.md).
+
+### D36 · `musa-online` es una copia de Vestra, adaptada solo donde el arte lo exige
+
+| En Vestra | En `musa-online` | Por qué |
+|---|---|---|
+| Estilos, componentes, carpetas, bolsa, favoritos, tema oscuro y filtros en la dirección | **Igual** | Es la prioridad del decisor |
+| Mujer, Hombre, Niños | **Arte** (pintura, escultura, fotografía: 11), **Ediciones** (grabado, ilustración: 6) y **Hogar** (cerámica, hogar y diseño: 7) | Conserva los tres departamentos y su navegación |
+| Diseñadores | Artistas | Misma página, otro dato |
+| Tallas y edades | Se quitan; la ficha enseña técnica, medidas y tipo | Una obra no tiene talla |
+| Cuentas simuladas y rebajas | Se ocultan | Se compra como invitado, y no hay piezas rebajadas |
+| Seis idiomas | Español, que abre primero, e inglés | Cada texto nuevo pediría cinco traducciones |
+| 12 monedas con conversión fija | Una sola moneda (D40) | Musa no convierte precios |
+| Servidor propio que arma las páginas | Se compila como archivos y la sirve el gateway, igual que Musa Web | Los procesos .NET ya usan 2 063 de 2 560 MiB, y una demostración con código no necesita buscadores |
+
+Descartado: una tienda desde cero (contradice la prioridad) y añadirla dentro de Musa Web (mezcla operador y comprador). **Se revisa cuando** la tienda se publique sin código: ahí sí importan los buscadores y vuelve el servidor.
+
+### D37 · La tienda tiene su propia puerta: `/api/shop`, en el gateway público
+
+| Alternativa | A favor | En contra | ¿Se elige? |
+|---|---|---|---|
+| Ocultar botones en la web y usar las rutas del panel | Nada que construir | No protege: cualquiera puede llamar a la ruta | No |
+| Un servicio nuevo para la tienda | Separación completa | Un proceso 14 en una Mac al límite de memoria | No |
+| **Un módulo pequeño en el gateway público** | Sin proceso nuevo, y una lista corta de lo permitido | El gateway deja de ser solo un paso | **Sí** |
+
+Solo cuatro cosas: ver la colección, ver una pieza, comprar y ver el pedido propio. **El código que se escribe decide qué se abre:** el de comprador, la tienda y `/api/shop`; el de operador, Musa Web como hoy (D35). Con el de comprador, las rutas del panel responden `404`.
+
+**Se revisa cuando** haya cuentas o la tienda necesite guardar datos propios: entonces merece su servicio.
+
+### D38 · Comprar es una sola petición, y se puede repetir sin comprar dos veces
+
+La puerta busca al cliente por su correo o lo crea, espera a que Ventas lo conozca y crea el pedido con la misma `Idempotency-Key` del comprador. Resuelve los huecos 2 y 3.
+
+- **Solo vende las 24 piezas**, comprobado en el servidor. Así D29 (los datos originales de SQLDeep no se tocan) se cumple también si alguien llama a la ruta a mano.
+- Máximo 10 unidades por pieza, como en Vestra.
+- Si el correo ya existe, usa ese cliente sin cambiarlo ni mostrar sus datos.
+
+Descartado: que lo haga el navegador en dos pasos (tendría que poder leer clientes) y permitir pedidos sin cliente (rompe el modelo de las 9 tablas).
+
+### D39 · El seguimiento es un enlace que no se puede adivinar
+
+El enlace lleva el número del pedido y una firma que solo el servidor puede hacer. Sin la firma correcta responde `404`, igual que si el pedido no existiera. No guarda nada nuevo.
+
+Descartado: pedir número y correo (los números son seguidos, y un correo se conoce) y obligar a crear una cuenta. **Consecuencia aceptada:** quien tenga el enlace ve ese pedido.
+
+### D40 · Las fichas y las imágenes viven en `musa-online`; los precios se muestran en USD
+
+- Artista, técnica, medidas, tipo e imagen, por código de producto. Nombre, precio y stock, siempre de Musa.
+- Descartado: columnas nuevas en Musa. Las usaría una sola pantalla, para 24 piezas. **Se revisa cuando** haya más piezas o quien las edite no toque código.
+- En Musa Web se decidió no poner moneda. En una tienda, un precio sin moneda resta confianza: se muestra **USD**, solo en la tienda. Las cifras no se convierten.
+
+### Lo que se decide empeorar
+
+La demostración necesita dos códigos en vez de uno, y el gateway gana responsabilidad. Las piezas únicas se agotan: después de cada prueba, el decisor cancela los pedidos en Musa Web y las unidades vuelven.
+
+### Costo
+
+Cero en dinero: sin servicios de pago ni procesos nuevos.
