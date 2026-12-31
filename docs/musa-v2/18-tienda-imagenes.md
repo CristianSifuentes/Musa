@@ -2,7 +2,7 @@
 
 [← Musa como tienda en línea](18-tienda.md)
 
-**Estado:** 3 de 24 (`PINT-101`, `ESC-101` y `CER-101`), aprobadas. Las genera el decisor con una IA de imágenes y se dejan en `workspace/angular/imagenes-tienda`.
+**Estado:** las 24, generadas por el decisor con Gemini y puestas en la tienda. Los originales están en `workspace/angular/imagenes-tienda`.
 
 ## Cómo generarlas
 

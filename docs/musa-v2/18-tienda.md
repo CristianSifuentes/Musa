@@ -2,7 +2,7 @@
 
 [← Musa v2](README.md) · [Musa Web](16-musa-web.md) · [La demostración en la nube](17-tunel.md) · Plan FDE v8, estaciones 1 a 6
 
-**Estado:** estaciones 1 a 6 **firmadas** el 30/12/2026. En construcción: **fases 1 a 3 y 5 de 6 completas; la 4, construida y a falta de 21 imágenes** ([resultados](#resultados)).
+**Estado:** estaciones 1 a 6 **firmadas** el 30/12/2026. En construcción: **fases 1 a 5 de 6 construidas; la 4 espera que el decisor apruebe el diseño** ([resultados](#resultados)).
 
 ## Estación 1 · Intención
 
@@ -454,11 +454,11 @@ En vivo lo comprueba [`tools/tienda/compras.py`](../../tools/tienda/compras.py),
 
 ### Fase 4 · `musa-online`, la copia de Vestra
 
-Construida en `workspace/angular/musa-online`, solo en esta Mac. **Su puerta no está cruzada:** faltan 21 de las 24 imágenes, y que el decisor compare el diseño.
+Construida en `workspace/angular/musa-online`, solo en esta Mac. **Falta para cruzar su puerta:** que el decisor compare el diseño con el de Vestra.
 
 | Comprobación | Resultado |
 |---|---|
-| Las 24 piezas, con el nombre, el precio y el orden de Musa | Sí, en desarrollo. Compilada enseña 3: las que tienen foto |
+| Las 24 piezas, con el nombre, el precio y el orden de Musa | Sí, en desarrollo y compilada, todas con su foto |
 | Departamentos | Arte 11, Ediciones 6, Hogar 7 |
 | Pruebas | 27 unitarias y 12 en el navegador contra Musa real |
 | Accesibilidad (axe, WCAG 2.2 A y AA) | Sin fallos en 10 páginas, en claro y oscuro |
@@ -467,7 +467,7 @@ Construida en `workspace/angular/musa-online`, solo en esta Mac. **Su puerta no 
 | Dependencias que llegan a la tienda | 0 vulnerabilidades (Vestra tenía 13). Quedan 24 avisos en las herramientas de compilación |
 | Defectos medidos en Vestra | No se copiaron: ver su `ARCHITECTURE.md` |
 
-**Las tres primeras imágenes** (`PINT-101`, `ESC-101` y `CER-101`) se generaron con Gemini y combinan entre sí. Miden 864 × 1 152 px, menos de lo pedido: se ven bien, pero no admiten ampliarse.
+**Las 24 imágenes** se generaron con Gemini y combinan entre sí; se comprobó una por una que corresponden a su pieza. Miden 864 × 1 152 px, menos de lo pedido: se ven bien, pero no admiten ampliarse.
 
 **Límites.** No se ha probado con un lector de pantalla ni en otro navegador que Chrome.
 
