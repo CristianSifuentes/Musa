@@ -108,10 +108,12 @@ Qué hace quien opera, cuánto le cuesta hoy y qué cambia. Leído en el código
 | Saber qué hay que atender | Pedidos → filtrar por estado | Está en el inicio | Importante |
 | Cobrar un pedido | Pedidos → Ver → Marcar como pagado | Igual, o un paso desde el inicio | **Crítica** |
 | Despachar un pedido | Pedidos → Ver → guía → Despachar | Igual | **Crítica** |
-| Cancelar un pedido | Pedidos → Ver → Cancelar, y su confirmación | Igual | **Crítica** |
+| Cancelar un pedido | Pedidos → Ver → Cancelar | Igual | **Crítica** |
 | Crear un pedido | Un formulario, con la revisión al final | Los mismos campos; el resumen acompaña al lado | **Crítica** |
 | Buscar o editar un producto | Productos → buscar → Editar | Igual, y se reconoce por su foto | Importante |
 | Llevar clientes, categorías, sucursales, empleados, países y tipos | Una lista y un formulario comunes | Igual | Importante |
+
+Cobrar, despachar, completar, cancelar y retirar piden confirmación hoy, y la seguirán pidiendo. La maqueta solo la enseña al cancelar.
 
 **Dónde está el trabajo.** La lista, el formulario y el campo comunes cubren la mayoría de las pantallas. Las que piden diseño propio son el inicio, el detalle del pedido, el pedido nuevo y la edición de un producto.
 
