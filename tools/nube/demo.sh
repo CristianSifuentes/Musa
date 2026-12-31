@@ -35,6 +35,11 @@ case "${1:-}" in
     CS=$(gh codespace create -R "$REPO" -b "${2:-main}" -m basicLinux32gb -d "$NOMBRE" --idle-timeout 60m --retention-period 168h --default-permissions) || exit 1
     levantar; echo "Creada y levantada, privada. Para enseñarla: tools/nube/demo.sh publicar" ;;
   publicar) hay; levantar
+    # GitHub solo deja abrir un puerto que ya conoce; reenviarlo un momento a esta Mac lo registra, todavía privado.
+    if ! gh codespace ports -c "$CS" --json sourcePort -q '.[].sourcePort' | grep -qx $PUERTO; then
+      gh codespace ports forward $PUERTO:25187 -c "$CS" >/dev/null 2>&1 & R=$!
+      for _ in $(seq 1 20); do curl -s -m 3 -o /dev/null http://localhost:25187/ && break; sleep 1; done; kill $R 2>/dev/null; wait $R 2>/dev/null
+    fi
     gh codespace ports visibility $PUERTO:public -c "$CS" || exit 1
     URL=$(gh codespace ports -c "$CS" --json sourcePort,browseUrl -q '.[]|select(.sourcePort=='$PUERTO')|.browseUrl')
     for ruta in / /api/catalog/categories /swagger/index.html; do   # la prueba que decide: sin código no se ve nada
