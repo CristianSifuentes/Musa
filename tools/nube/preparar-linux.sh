@@ -8,4 +8,17 @@ command -v pgrep >/dev/null || falta+=(procps)
 dotnet dev-certs https >/dev/null 2>&1 || true
 dotnet dev-certs https --trust >/dev/null 2>&1 || true   # en Linux avisa de lo que no pudo tocar y sale con error; basta la carpeta
 [ -n "$(ls -A "$HOME/.aspnet/dev-certs/trust" 2>/dev/null)" ] || { echo "✗ .NET no dejó su certificado de confianza"; exit 1; }
+# Docker dentro de la máquina: su instalador elige iptables antiguo, y donde el núcleo ya no lo trae Docker no arranca. Se
+# pasa al actual y se vuelve a arrancar. El cambio se queda en la máquina: al apagarla y encenderla, sigue.
+if [ -x /usr/local/share/docker-init.sh ]; then
+  responde() { for _ in $(seq 1 "$1"); do docker info >/dev/null 2>&1 && return 0; sleep 2; done; return 1; }
+  responde 15 || {
+    echo "Docker no arrancó con iptables antiguo: se pasa a nft."
+    sudo update-alternatives --set iptables /usr/sbin/iptables-nft; sudo update-alternatives --set ip6tables /usr/sbin/ip6tables-nft
+    sudo pkill dockerd || true; sudo pkill containerd || true; sleep 2; sudo rm -f /var/run/docker.pid /run/docker.pid /var/run/docker/containerd/containerd.pid
+    sudo sh -c 'nohup dockerd > /tmp/dockerd.log 2>&1 &'
+    responde 30 || { echo "✗ Docker no arranca:"; sudo tail -5 /tmp/dockerd.log; exit 1; }
+  }
+  echo "Docker en marcha."
+fi
 echo "Linux listo para levantar Musa."
