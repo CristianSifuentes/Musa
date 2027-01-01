@@ -2,7 +2,7 @@
 
 [← Musa v2](README.md) · [Decisiones](04-decisiones.md) · Plan FDE v8, estaciones 1 a 6
 
-**Estado:** estaciones 1 a 6 **firmadas por Cristian Sifuentes el 01/01/2027**. Fases 1 a 6 construidas y medidas el mismo día; falta su visto bueno al [resultado](#resultado) y al cambio en D57.
+**Estado:** estaciones 1 a 6 **firmadas por Cristian Sifuentes el 01/01/2027**. Fases 1 a 6 construidas y medidas el mismo día. **[Resultado](#resultado) y ajuste de D57 aceptados por él el 01/01/2027.**
 
 ## Estación 1 · Intención
 
@@ -110,7 +110,7 @@ Se mide **primero el Catalog de hoy**, con la misma carga, y después el nuevo.
 | El contenedor de MongoDB no tiene un volumen con nombre y puede empezar vacío | La vista se reconstruye con un comando |
 | La demostración en la nube tendrá un proceso más | Se ensaya antes de publicarla |
 
-**Firma:** Cristian Sifuentes, 01/01/2027: D55 a D59 y los umbrales Q1 a Q8.
+**Firma:** Cristian Sifuentes, 01/01/2027: D55 a D59 y los umbrales Q1 a Q8. Después de medir, el mismo día: el resultado, con sus costos, y el ajuste de D57 (las fichas no pasan por el outbox).
 
 ## Resultado
 
