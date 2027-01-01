@@ -12,6 +12,7 @@
 | Parte | Patrón | Por qué ese y no otro |
 |---|---|---|
 | Altas y cambios de maestros (Catalog, Customers, Organization) | **CRUD con eventos**: guardar + outbox en una transacción | No hay proceso: un dato cambia y se avisa. Un patrón más rico no aporta nada |
+| Mirar el catálogo en la tienda *(01/01/2027, D55 a D59)* | **CQRS**: `Catalog.Api.Read` con su vista en MongoDB | Objetivo de aprendizaje, medido en [26](26-cqrs-catalogo.md): las lecturas dejan de esperar a las ventas |
 | Crear un pedido | **Saga orquestada por Sales** (D5) | Hay dos contextos que deben quedar coherentes (stock y pedido) sin 2PC |
 | Ciclo del pedido | **Máquina de estados** sobre el event store (D7, D14) | Las transiciones válidas son pocas y fijas: una tabla, no un motor de flujos |
 | Copias locales y Reportes | **Proyecciones** alimentadas por eventos, con inbox (D4, D6) | Leer lo ajeno sin depender de que el otro esté vivo |

@@ -80,6 +80,7 @@ Cada contexto publica en su exchange `musa.<context>` (tipo *topic*), con la cla
 | | `PriceChanged` | `ProductId`, `OldPrice`, `NewPrice` | Sales (copia), Reportes |
 | | `StockChanged` | `ProductId`, `OldStock`, `NewStock`, `Reason` (`Reservation`, `Release`, `Adjustment`), `OrderId?` | Reportes |
 | | `ProductRetired`, `ProductReactivated` *(Musa Web, D28)* | `ProductId` | Sales (copia), Reportes |
+| | `ProductSnapshot` *(agregado el 01/01/2027, D57)* | La ficha completa (`ProductId`, `ProductCode`, `Name`, `CategoryId`, `CategoryName`, `Price`, `Stock`, `Description?`, `IsActive`) y su `Version`. No pasa por el outbox: varios cambios seguidos pueden llegar como una sola ficha | Catalog.Api.Read |
 | | `ReservationLost` *(agregado el 29/12/2026, estación 6)* | `OrderId`, `ProductIds`, `OccurredOn`: la reserva venció antes de confirmarse y ya no hay stock para rehacerla | Sales (mueve el pedido a `Failed`), Reportes |
 | Sales | `OrderCreated` | `OrderId`, `CustomerId`, `BranchId?`, `EmployeeId?`, `OrderDate`, `Status`, `Total`, `Notes?`, `Delivery? { Street, City, Country }`, `Lines [ { OrderLineId, ProductId, Quantity, UnitPrice } ]` | Catalog (confirma la reserva), Notifications, Reportes |
 | | `OrderPaid`, `OrderCompleted` | `OrderId`, `OccurredOn` | Notifications, Reportes |

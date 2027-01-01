@@ -138,7 +138,8 @@ Musa/
 │   │   └── Private/Musa.API.Private     Gateway YARP :7022  /reports/* (exige cabecera apiKey) · /rate-limiting-test (2/hora)
 │   ├── Contracts/                     Musa.Contracts.Catalog · Customers · Organization · Sales: los mensajes de cada contexto
 │   ├── Services/
-│   │   ├── Catalog/Musa.Services.Catalog              :60330  productos, categorías y reserva de stock (musa_catalog, outbox)
+│   │   ├── Catalog/Musa.Services.Catalog.Api.Write    :60330  productos, categorías y reserva de stock (musa_catalog, outbox)
+│   │   ├── Catalog/Musa.Services.Catalog.Api.Read     :60332  solo para mirar: fichas en MongoDB, al día por eventos (musa_catalog_read)
 │   │   ├── Customers/Musa.Services.Customers          :60340  Customers + Organization: dos bases, dos outbox, un proceso
 │   │   ├── Sales/Musa.Services.Sales                  :60350  pedidos: saga con reserva, estados, copias locales e inbox (musa_sales)
 │   │   ├── Emails/Musa.Services.Emails                :60120  POST /email
