@@ -1,11 +1,11 @@
 {
   "$schema": "https://json.schemastore.org/launchsettings.json",
   "profiles": {
-    "Musa.Services.Catalog": {
+    "Musa.Services.Catalog.Api.Read": {
       "commandName": "Project",
       "dotnetRunMessages": true,
       "launchBrowser": false,
-      "applicationUrl": "https://localhost:60330;http://localhost:60331",
+      "applicationUrl": "https://localhost:60332;http://localhost:60333",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development",
         "VAULT-TOKEN": "vault-musa-token"

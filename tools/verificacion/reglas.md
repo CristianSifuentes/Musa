@@ -53,3 +53,6 @@ lista, no falla, y pasa a `activa` en el commit del paso que la construye.
 | R-seguimiento-propio | Sin la firma correcta, un pedido ajeno responde igual que uno inexistente; el seguimiento no muestra el correo ni la calle | D39 | Tienda 3 | activa |
 | R-puerta-de-la-tienda | Con el código de comprador solo existen la tienda y /api/shop; si falta un código o los dos son iguales, la tienda está cerrada | D37, escenario O4 | Tienda 2 | activa |
 | R-codigo-de-acceso | Desde fuera no se ve nada sin el código; si no hay código, la puerta está cerrada; cambiarlo echa a todos | D35 | Nube | activa |
+| R-vista-por-version | Un aviso viejo, repetido o en desorden nunca pisa una ficha más nueva del catálogo | D57, escenario Q5 | CQRS 4 | activa |
+| R-vender-decide-write | Comprar nunca pregunta a la vista de lectura: precio y stock los decide Catalog.Api.Write | D58, escenario Q6 | CQRS 5 | activa |
+| R-lectura-con-respaldo | Si Catalog.Api.Read no responde o su vista no está completa, la tienda se ve igual, leyendo de Write | D59, escenario Q2 | CQRS 5 | activa |

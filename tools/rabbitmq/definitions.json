@@ -111,6 +111,17 @@
         "dead-letter-routing-key": "catalog-sales"
       },
       "priority": 1
+    },
+    {
+      "vhost": "/",
+      "name": "DLX-catalog-read",
+      "pattern": "^catalog-read$",
+      "apply-to": "queues",
+      "definition": {
+        "dead-letter-exchange": "dead-letter.exchange",
+        "dead-letter-routing-key": "catalog-read"
+      },
+      "priority": 1
     }
   ],
   "queues": [
@@ -207,6 +218,20 @@
     },
     {
       "name": "catalog-sales.dead-letter",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "catalog-read",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "catalog-read.dead-letter",
       "vhost": "/",
       "durable": true,
       "auto_delete": false,
@@ -599,6 +624,22 @@
       "destination": "sales-copies",
       "destination_type": "queue",
       "routing_key": "ReservationLost.v1",
+      "arguments": {}
+    },
+    {
+      "source": "musa.catalog",
+      "vhost": "/",
+      "destination": "catalog-read",
+      "destination_type": "queue",
+      "routing_key": "ProductSnapshot.v1",
+      "arguments": {}
+    },
+    {
+      "source": "dead-letter.exchange",
+      "vhost": "/",
+      "destination": "catalog-read.dead-letter",
+      "destination_type": "queue",
+      "routing_key": "catalog-read",
       "arguments": {}
     }
   ]

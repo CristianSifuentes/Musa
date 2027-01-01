@@ -30,7 +30,11 @@ public class Coleccion(IEnumerable<string> codigos, IEnumerable<string> paises)
     public List<Pieza> Elegir(IEnumerable<ProductoDeCatalogo> productos, IEnumerable<CategoriaDeCatalogo> categorias)
     {
         var nombres = categorias.ToDictionary(c => c.CategoryId, c => c.Name);
-        return productos.Where(p => p.IsActive && Contiene(p.ProductCode)).OrderBy(p => _orden[p.ProductCode])
-            .Select(p => new Pieza(p.ProductCode, p.Name, nombres.GetValueOrDefault(p.CategoryId, ""), p.Price, p.Stock)).ToList();
+        return Elegir(productos.Select(p => new FichaDeCatalogo(p.ProductId, p.ProductCode, p.Name, p.CategoryId,
+            nombres.GetValueOrDefault(p.CategoryId, ""), p.Price, p.Stock, p.IsActive)));
     }
+
+    public List<Pieza> Elegir(IEnumerable<FichaDeCatalogo> fichas) =>
+        fichas.Where(p => p.IsActive && Contiene(p.ProductCode)).OrderBy(p => _orden[p.ProductCode])
+            .Select(p => new Pieza(p.ProductCode, p.Name, p.CategoryName, p.Price, p.Stock)).ToList();
 }

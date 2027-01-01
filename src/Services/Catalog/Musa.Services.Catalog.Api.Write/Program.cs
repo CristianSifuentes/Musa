@@ -12,6 +12,7 @@ WebApplication app = DefaultMusaWebApplication.Create(args, builder =>
     builder.Services.AddScoped<IOutboxStore>(sp => sp.GetRequiredService<CatalogDb>());
     builder.Services.AddOutboxRelay<IntegrationMessage>();
     builder.Services.AddServiceBusIntegrationPublisher(builder.Configuration);
+    builder.Services.AddHostedService<RelevoDeFichas>();   // D57: las fichas para Catalog.Api.Read
     // Paso 4.3: reservas de stock (solo de servicio a servicio) y su barrido de vencidas.
     builder.Services.Configure<ReservasOptions>(builder.Configuration.GetSection("Catalog:Reservations"));
     builder.Services.AddScoped<ServicioDeReservas>();
@@ -43,6 +44,7 @@ app.MapGet("/api/catalog/categories", async (CatalogDb db) =>
 
 app.MapEscrituras();
 app.MapReservas();
+app.MapFichas();
 
 DefaultMusaWebApplication.Run(app);
 

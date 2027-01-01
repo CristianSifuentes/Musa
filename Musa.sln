@@ -105,7 +105,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Musa.Tests.Shared.Communica
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Musa.Tests.Contracts", "src\Tests\Contracts\Musa.Tests.Contracts\Musa.Tests.Contracts.csproj", "{DA8A0ACF-0D03-41B6-B480-C67DC5DBC64E}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Musa.Services.Catalog", "src\Services\Catalog\Musa.Services.Catalog\Musa.Services.Catalog.csproj", "{D5ACA29B-C3A8-41DD-9B5D-DA49CBCBEAE5}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Musa.Services.Catalog.Api.Write", "src\Services\Catalog\Musa.Services.Catalog.Api.Write\Musa.Services.Catalog.Api.Write.csproj", "{D5ACA29B-C3A8-41DD-9B5D-DA49CBCBEAE5}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Contracts", "Contracts", "{A73F2606-6D4C-3EEE-1759-0E59DCFEF523}"
 EndProject
@@ -138,6 +138,8 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Api", "Api", "{81034408-37C8-1011-444E-4C15C2FADA8E}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Public", "Public", "{70CCF2E0-5E19-3BB7-C9CA-48F8486D3AA5}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Musa.Services.Catalog.Api.Read", "src\Services\Catalog\Musa.Services.Catalog.Api.Read\Musa.Services.Catalog.Api.Read.csproj", "{E23274D2-E0B7-4B79-822D-19E46C8AB454}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -665,6 +667,18 @@ Global
 		{95741657-05E3-4CAF-BA4E-CD5B83335461}.Release|x64.Build.0 = Release|Any CPU
 		{95741657-05E3-4CAF-BA4E-CD5B83335461}.Release|x86.ActiveCfg = Release|Any CPU
 		{95741657-05E3-4CAF-BA4E-CD5B83335461}.Release|x86.Build.0 = Release|Any CPU
+		{E23274D2-E0B7-4B79-822D-19E46C8AB454}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E23274D2-E0B7-4B79-822D-19E46C8AB454}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E23274D2-E0B7-4B79-822D-19E46C8AB454}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{E23274D2-E0B7-4B79-822D-19E46C8AB454}.Debug|x64.Build.0 = Debug|Any CPU
+		{E23274D2-E0B7-4B79-822D-19E46C8AB454}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{E23274D2-E0B7-4B79-822D-19E46C8AB454}.Debug|x86.Build.0 = Debug|Any CPU
+		{E23274D2-E0B7-4B79-822D-19E46C8AB454}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E23274D2-E0B7-4B79-822D-19E46C8AB454}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E23274D2-E0B7-4B79-822D-19E46C8AB454}.Release|x64.ActiveCfg = Release|Any CPU
+		{E23274D2-E0B7-4B79-822D-19E46C8AB454}.Release|x64.Build.0 = Release|Any CPU
+		{E23274D2-E0B7-4B79-822D-19E46C8AB454}.Release|x86.ActiveCfg = Release|Any CPU
+		{E23274D2-E0B7-4B79-822D-19E46C8AB454}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -731,6 +745,7 @@ Global
 		{95741657-05E3-4CAF-BA4E-CD5B83335461} = {F7DD5139-39B7-D5E7-D784-BE09AD8F558D}
 		{81034408-37C8-1011-444E-4C15C2FADA8E} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{70CCF2E0-5E19-3BB7-C9CA-48F8486D3AA5} = {81034408-37C8-1011-444E-4C15C2FADA8E}
+		{E23274D2-E0B7-4B79-822D-19E46C8AB454} = {A086B49C-F6C6-4AF1-B7F1-6A16ECA538BE}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {3532EB9C-D36A-4A7D-9494-BBC170208D46}

@@ -13,6 +13,7 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\..\..\Services\Catalog\Musa.Services.Catalog\Musa.Services.Catalog.csproj" />
+    <ProjectReference Include="..\..\..\..\Services\Catalog\Musa.Services.Catalog.Api.Write\Musa.Services.Catalog.Api.Write.csproj" />
+    <ProjectReference Include="..\..\..\..\Services\Catalog\Musa.Services.Catalog.Api.Read\Musa.Services.Catalog.Api.Read.csproj" />
   </ItemGroup>
 </Project>

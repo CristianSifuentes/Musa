@@ -11,10 +11,10 @@ public class ServiciosDeMusa(IHttpClientFactory http, IServiceDiscovery discover
     public const string Cliente = "tienda";
     private static readonly TimeSpan Tope = TimeSpan.FromSeconds(5);
 
-    public async Task<T> Leer<T>(string servicio, string ruta, CancellationToken ct)
+    public async Task<T> Leer<T>(string servicio, string ruta, CancellationToken ct, TimeSpan? espera = null)
     {
         using var tope = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        tope.CancelAfter(Tope);
+        tope.CancelAfter(espera ?? Tope);
         try
         {
             string direccion = await discovery.GetFullAddress(servicio, tope.Token);
@@ -70,6 +70,8 @@ public static class TiendaEndpoints
         servicios.AddSingleton(new Coleccion(Lista("Shop:Collection"), Lista("Shop:Countries")));
         servicios.AddHttpClient(ServiciosDeMusa.Cliente);
         servicios.AddScoped<ServiciosDeMusa>();
+        servicios.AddSingleton<PausaDeLectura>();
+        servicios.AddScoped<Escaparate>();
         servicios.AddSingleton(new Seguimiento(configuracion["Shop:TrackingKey"]));
         servicios.AddScoped(s => new Compras(s.GetRequiredService<Coleccion>(), s.GetRequiredService<ServiciosDeMusa>(), s.GetRequiredService<Seguimiento>(),
             configuracion.GetValue("Shop:CustomerTypeId", 1), s.GetRequiredService<ILogger<Compras>>()));
@@ -87,10 +89,10 @@ public static class TiendaEndpoints
             }
         });
 
-        tienda.MapGet("/products", async (Coleccion coleccion, ServiciosDeMusa musa, CancellationToken ct) => Results.Ok(await Piezas(coleccion, musa, ct)));
+        tienda.MapGet("/products", async (Escaparate escaparate, CancellationToken ct) => Results.Ok(await escaparate.Piezas(ct)));
 
-        tienda.MapGet("/products/{code}", async (string code, Coleccion coleccion, ServiciosDeMusa musa, CancellationToken ct) =>
-            coleccion.Contiene(code) && (await Piezas(coleccion, musa, ct)).Find(p => p.Code.Equals(code, StringComparison.OrdinalIgnoreCase)) is { } pieza
+        tienda.MapGet("/products/{code}", async (string code, Coleccion coleccion, Escaparate escaparate, CancellationToken ct) =>
+            coleccion.Contiene(code) && (await escaparate.Piezas(ct)).Find(p => p.Code.Equals(code, StringComparison.OrdinalIgnoreCase)) is { } pieza
                 ? Results.Ok(pieza)
                 : Results.Problem(statusCode: 404, title: "Esa pieza no está en la tienda."));
 
@@ -101,13 +103,5 @@ public static class TiendaEndpoints
             CancellationToken ct) => compras.Comprar(clave, compra, ct));
 
         tienda.MapGet("/orders/{id:int}/{firma}", (int id, string firma, Compras compras, CancellationToken ct) => compras.Seguir(id, firma, ct));
-    }
-
-    private static async Task<List<Pieza>> Piezas(Coleccion coleccion, ServiciosDeMusa musa, CancellationToken ct)
-    {
-        var productos = musa.Leer<List<ProductoDeCatalogo>>(DiscoveryServices.Microservices.Catalog, "/api/catalog/products", ct);
-        var categorias = musa.Leer<List<CategoriaDeCatalogo>>(DiscoveryServices.Microservices.Catalog, "/api/catalog/categories", ct);
-        await Task.WhenAll(productos, categorias);
-        return coleccion.Elegir(await productos, await categorias);
     }
 }

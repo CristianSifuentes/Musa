@@ -1,0 +1,28 @@
+{
+  "contrato": "ProductSnapshot.integracion.v1",
+  "origen": "musa.catalog · ProductSnapshot.v1",
+  "type": "Musa.Shared.Communication.Messages.IntegrationMessage`1[[Musa.Contracts.Catalog.ProductSnapshot, Musa.Contracts.Catalog]], Musa.Shared.Communication",
+  "nota": "Capturado de RabbitMQ el 01/01/2027 al crear un producto de prueba (D57).",
+  "cuerpo": {
+    "Content": {
+      "ProductId": 5474,
+      "ProductCode": "EJ-1798788064",
+      "Name": "Ejemplo de ficha",
+      "CategoryId": 1,
+      "CategoryName": "Pintura",
+      "Price": 150.5,
+      "Stock": 3,
+      "Description": "Óleo",
+      "IsActive": true,
+      "Version": 80387
+    },
+    "Metadata": {
+      "CorrelationId": "5827db68-4dcd-4e00-94b0-a57a13fa95c1",
+      "CreatedUtc": "2027-01-01T07:21:05.617024Z",
+      "Traceparent": null
+    },
+    "MessageIdentifier": "410a9867-79bb-4749-8a5a-3cda8160bf6b",
+    "Name": "ProductSnapshot",
+    "Version": 1
+  }
+}

@@ -23,7 +23,7 @@ TABLAS=(
   "musa_customers|CustomerTypes|CustomerTypeId||TiposCliente|TipoClienteID|CustomerTypeId, Name, Description"   # + IsActive (D28)
   "musa_customers|Customers|CustomerId||Clientes|ClienteID"
   "musa_catalog|Categories|CategoryId||Categorias|CategoriaID|CategoryId, Name, Description"   # + IsActive (D28)
-  "musa_catalog|Products|ProductId||Productos|ProductoID"
+  "musa_catalog|Products|ProductId||Productos|ProductoID|ProductId, ProductCode, Name, CategoryId, Price, Stock, Description, IsActive"   # + RowVersion (D57)
   "musa_reportes|Paises|PaisID||"
   "musa_reportes|Categorias|CategoriaID||"
   "musa_reportes|TiposCliente|TipoClienteID||"

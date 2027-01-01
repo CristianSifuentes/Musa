@@ -11,7 +11,8 @@ SERVICIOS=(
   "Services/Emails/Musa.Services.Emails|https://localhost:60120"
   "Api/Public/Musa.API.Public|https://localhost:7283"
   "Api/Private/Musa.API.Private|https://localhost:7022"
-  "Services/Catalog/Musa.Services.Catalog|https://localhost:60330"
+  "Services/Catalog/Musa.Services.Catalog.Api.Write|https://localhost:60330"
+  "Services/Catalog/Musa.Services.Catalog.Api.Read|https://localhost:60332"
   "Services/Customers/Musa.Services.Customers|https://localhost:60340"
   "Services/Sales/Musa.Services.Sales|https://localhost:60350"
 )

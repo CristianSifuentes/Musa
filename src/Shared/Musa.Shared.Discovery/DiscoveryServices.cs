@@ -14,7 +14,8 @@ public class DiscoveryServices
         public const string Emails = "EmailsApi";
         public const string Orders = "OrdersAPi";
         public const string Subscriptions = "SubscriptionsAPi";
-        public const string Catalog = "CatalogApi";
+        public const string Catalog = "CatalogApi";          // Write: vende, reserva y edita
+        public const string CatalogRead = "CatalogReadApi";  // solo para enseñar: puede ir atrasado (D58)
         public const string Customers = "CustomersApi";
         public const string Sales = "SalesApi";
 

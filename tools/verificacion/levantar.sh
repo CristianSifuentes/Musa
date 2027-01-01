@@ -29,6 +29,9 @@ until curl -s -o /dev/null http://localhost:8500/v1/status/leader; do sleep 2; d
 until curl -s -o /dev/null http://localhost:8200/v1/sys/health; do sleep 2; done
 until curl -s -o /dev/null -u MusaAdmin:MusaPass http://localhost:15672/api/overview; do sleep 2; done
 
+# Un contenedor que ya existía no relee definitions.json: se importa siempre, solo agrega lo que falte (colas nuevas, D55).
+docker exec rabbitmq rabbitmqctl import_definitions /etc/rabbitmq/definitions.json >/dev/null 2>&1 || echo "  ✗ RabbitMQ no cargó sus colas"
+
 echo "== MySQL: espera y caché de autenticación"
 # Tras reiniciar el contenedor, MySQL 8 (caching_sha2_password) rechaza la primera conexión sin SSL de cada usuario con
 # «Retrieval of the RSA public key is not enabled» hasta que ese usuario entra una vez por una vía segura. Products.Api.Write
@@ -44,7 +47,8 @@ for i in $(seq 1 60); do [ "$(docker inspect -f '{{.State.Health.Status}}' musa-
 docker exec musa-v2-sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -b -h -1 -i /scripts/crear-bases.sql' \
   | tr -d ' \r' | grep . | tr '\n' ' ' | sed 's/^/  /'; echo
 docker exec musa-v2-sqlserver bash /scripts/referencia/cargar.sh | sed 's/^/  /'   # el Musa original, vara de los ejercicios
-docker exec musa-v2-sqlserver bash /scripts/contextos/cargar.sh | sed 's/^/  /'    # tablas y datos iniciales por contexto
+docker exec musa-v2-sqlserver bash /scripts/contextos/cargar.sh | sed 's/^/  /' \
+  || { echo "✗ No se cargaron las tablas: los servicios no funcionarían bien"; exit 1; }    # tablas y datos iniciales por contexto
 ( set -a; . ./.env; set +a   # un usuario por contexto (paso 2.7); las contraseñas viajan por entorno, no en la línea de comandos
   docker exec -e MUSA_SQL_CATALOG_PASSWORD -e MUSA_SQL_SALES_PASSWORD -e MUSA_SQL_CUSTOMERS_PASSWORD \
     -e MUSA_SQL_ORGANIZATION_PASSWORD -e MUSA_SQL_REPORTES_PASSWORD musa-v2-sqlserver \
@@ -114,6 +118,9 @@ for s in "${SERVICIOS[@]}"; do
   for _ in $(seq 1 90); do sano "$url" && break; sleep 2; done   # hasta 3 min: un consumer puede tardar
   sano "$url" && echo "  ✓ $nombre" || { echo "  ✗ $nombre no respondió: mira $LOGS/$nombre.log"; fallo=1; }
 done
+
+echo "== La vista del catálogo (D56): se llena si está vacía"
+[ -n "${fallo:-}" ] && echo "  se omite: hay servicios sin responder" || bash tools/operacion/vista-catalogo.sh llenar | sed 's/^/  /' || fallo=1
 
 echo "== La colección de la tienda (D38): crea solo lo que falte"
 [ -n "${fallo:-}" ] && echo "  se omite: hay servicios sin responder" || bash tools/tienda/coleccion.sh crear | sed 's/^/  /' || fallo=1

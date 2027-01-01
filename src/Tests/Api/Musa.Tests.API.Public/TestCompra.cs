@@ -140,6 +140,15 @@ public class TestCompra
         Assert.DoesNotContain("customerId", cuerpo.GetRawText());
     }
 
+    [Fact]
+    public async Task R_vender_decide_write_comprar_nunca_pregunta_a_la_vista()
+    {
+        var musa = new MusaSimulada { ("POST /api/sales/orders", 201, Pedido()) };
+        Assert.Equal(200, (await Comprar(musa, Buena)).Estado);
+        Assert.Contains(DiscoveryServices.Microservices.Catalog, musa.Servicios);
+        Assert.DoesNotContain(DiscoveryServices.Microservices.CatalogRead, musa.Servicios);   // D58: puede ir atrasada
+    }
+
     private static string Pedido(decimal total = 1450, string estado = "Created") => JsonSerializer.Serialize(new
     {
         orderId = 16931, customerId = 9, orderDate = "2026-12-31T00:00:00Z", status = estado, total, notes = (string?)null,
@@ -161,7 +170,7 @@ public class TestCompra
     private class MusaSimulada : HttpMessageHandler, IHttpClientFactory, IServiceDiscovery, System.Collections.IEnumerable
     {
         private readonly List<(string Ruta, int Estado, string Cuerpo)> _respuestas = [];
-        public readonly List<string> Peticiones = [], Claves = [];
+        public readonly List<string> Peticiones = [], Claves = [], Servicios = [];
         public string Clientes = """{"items":[]}""", UltimoPedido = "";
         public string? Pedido;
         public int Stock = 1;
@@ -169,7 +178,7 @@ public class TestCompra
         public void Add((string, int, string) respuesta) => _respuestas.Add(respuesta);
         public System.Collections.IEnumerator GetEnumerator() => _respuestas.GetEnumerator();
         public HttpClient CreateClient(string name) => new(this, disposeHandler: false);
-        public Task<string> GetFullAddress(string serviceKey, CancellationToken cancellationToken = default) => Task.FromResult("https://musa");
+        public Task<string> GetFullAddress(string serviceKey, CancellationToken cancellationToken = default) { Servicios.Add(serviceKey); return Task.FromResult("https://musa"); }
         public Task<DiscoveryData> GetDiscoveryData(string serviceKey, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage p, CancellationToken ct)

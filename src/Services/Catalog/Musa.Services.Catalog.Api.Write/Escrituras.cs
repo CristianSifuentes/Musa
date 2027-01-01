@@ -128,6 +128,7 @@ public static class Escrituras
         if (errores.Count > 0) return Results.ValidationProblem(errores);
         return await ConCategoria(id, db, async categoria =>
         {
+            if (categoria.Name != c.Name.Trim()) await Fichas.RenovarVersiones(db, id);   // va dentro de sus fichas (D56)
             (categoria.Name, categoria.Description) = (c.Name.Trim(), c.Description);
             db.Outbox.Add(Mensaje(new CategoryUpdated(id, categoria.Name, categoria.Description), s));
             await db.SaveChangesAsync();
@@ -168,7 +169,9 @@ public static class Escrituras
 
     /// <summary>El mensaje de integración para el outbox, con la clave de enrutado del anexo: «Name.vVersion».</summary>
     public static OutboxMessage Mensaje<T>(T evento, ISerializer s) where T : notnull =>
-        OutboxMessage.Integration(evento, $"{typeof(T).Name}.v{ContractVersionAttribute.Of(typeof(T))}", s);
+        OutboxMessage.Integration(evento, Clave<T>(), s);
+
+    public static string Clave<T>() => $"{typeof(T).Name}.v{ContractVersionAttribute.Of(typeof(T))}";
 
     private static Task<IResult> ConProducto(int id, CatalogDb db, Func<Product, Task<IResult>> cambio) =>
         EnTransaccion(db, async () =>

@@ -103,7 +103,7 @@ tools/verificacion/levantar.sh > /dev/null 2>&1
 sano https://localhost:60350 && echo "  Sales arrancado de nuevo" || { echo "  FALLA  Sales no volvió"; fallas=$((fallas+1)); }
 # C.2 Catalog caído al vender: Sales no puede reservar y responde 503, sin pedido ni reserva. Con Catalog de vuelta, el
 # MISMO pedido con la MISMA clave de idempotencia se vende una sola vez (la comprobación de stock lo exige al final).
-pkill -f 'net10.0/Musa.Services.Catalog$'; pkill -f 'Musa.Services.Catalog --launch-profile'
+pkill -f 'net10.0/Musa.Services.Catalog.Api.Write$'; pkill -f 'Musa.Services.Catalog.Api.Write --launch-profile'
 echo "  Catalog detenido"
 rechazados=0
 for i in $(seq 1 "$N"); do

@@ -30,3 +30,11 @@ public record CategoryReactivated(int CategoryId);
 /// pedido a Failed.
 /// </summary>
 public record ReservationLost(int OrderId, List<int> ProductIds, DateTime OccurredOn);
+
+/// <summary>
+/// La ficha completa de un producto después de un cambio (D57), para quien enseña el catálogo (Catalog.Api.Read). Version la
+/// pone SQL Server y solo crece: quien recibe aplica la ficha solo si es mayor que la que tiene, así que el orden de llegada y
+/// las repeticiones no importan.
+/// </summary>
+public record ProductSnapshot(int ProductId, string ProductCode, string Name, int CategoryId, string CategoryName, decimal Price,
+    int Stock, string? Description, bool IsActive, long Version);
