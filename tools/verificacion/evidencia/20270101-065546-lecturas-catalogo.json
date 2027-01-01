@@ -1,0 +1,55 @@
+{
+ "herramienta": "lecturas-catalogo",
+ "fecha_utc": "2027-01-01T06:55:47Z",
+ "commit": "a4e3c6b",
+ "rama": "features/tienda",
+ "arbol_limpio": false,
+ "dotnet_sdk": "11.0.101",
+ "resultado": "OK",
+ "etiqueta": "despues",
+ "conexiones": "reutilizadas",
+ "lecturas": 3000,
+ "pedidos": 1000,
+ "hilos": [
+  25,
+  25
+ ],
+ "vueltas": [
+  {
+   "lecturas_con_pedidos": 3000,
+   "p50_ms": 34.6,
+   "p95_ms": 58.5,
+   "p99_ms": 82.7,
+   "pedidos_p95_ms": 874.2,
+   "segundos_pedidos": 15.8,
+   "lecturas_mal": 0,
+   "pedidos_mal": 0,
+   "codigos_mal": []
+  },
+  {
+   "lecturas_con_pedidos": 3000,
+   "p50_ms": 35.1,
+   "p95_ms": 56.9,
+   "p99_ms": 83.0,
+   "pedidos_p95_ms": 1494.4,
+   "segundos_pedidos": 15.4,
+   "lecturas_mal": 0,
+   "pedidos_mal": 0,
+   "codigos_mal": []
+  },
+  {
+   "lecturas_con_pedidos": 3000,
+   "p50_ms": 33.0,
+   "p95_ms": 58.3,
+   "p99_ms": 93.5,
+   "pedidos_p95_ms": 1344.3,
+   "segundos_pedidos": 15.0,
+   "lecturas_mal": 0,
+   "pedidos_mal": 0,
+   "codigos_mal": []
+  }
+ ],
+ "p95_mediana_ms": 58.3,
+ "p50_mediana_ms": 34.6,
+ "respuestas_mal": 0
+}
